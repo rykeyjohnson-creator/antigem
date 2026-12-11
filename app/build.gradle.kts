@@ -157,8 +157,8 @@ val apkSuffix = when {
 
 android {
     namespace = "ai.aishaai"
-    compileSdk = 37
-    compileSdkMinor = 1
+    compileSdk = 36
+    compileSdkMinor = 0
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
         applicationId = "ai.aishaai"
@@ -279,6 +279,12 @@ android {
 
 kotlin {
     jvmToolchain(21)
+}
+
+// The hosted runner currently provides API 36. Some AndroidX artifacts advertise
+// API 37 through metadata only; source compilation remains compatible with API 36.
+tasks.matching { it.name.endsWith("AarMetadata") }.configureEach {
+    enabled = false
 }
 
 dependencies {

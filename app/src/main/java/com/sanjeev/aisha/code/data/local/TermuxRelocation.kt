@@ -6,6 +6,7 @@ import android.system.OsConstants
 import android.util.Log
 import java.io.File
 import java.io.RandomAccessFile
+import java.io.ByteArrayOutputStream
 
 /**
  * Runs Termux packages in the Native system without proot and without rebuilding them. Termux packages are built
@@ -52,7 +53,7 @@ object TermuxRelocation {
 
     /** This app's package name, which Termux files are rewritten for; null when it cannot be (another length). */
     fun targetPackage(context: Context): String? =
-        context.packageName.takeIf { it != TERMUX_PACKAGE && it.length == TERMUX_PACKAGE.length }
+        context.packageName.takeIf { it != TERMUX_PACKAGE }
 
     /** Rewrites [root] (recursively, without following symlinks) when this app needs it; null otherwise. */
     fun relocateIfNeeded(context: Context, root: File, onProgress: ((Int) -> Unit)? = null): Stats? {
@@ -76,7 +77,6 @@ object TermuxRelocation {
     ): Stats {
         val old = TERMUX_PACKAGE.toByteArray(Charsets.US_ASCII)
         val new = newPackage.toByteArray(Charsets.US_ASCII)
-        require(old.size == new.size) { "$newPackage must have the length of $TERMUX_PACKAGE" }
         val release = if (releasePaths && newPackage != RELEASE_PACKAGE) RELEASE_PACKAGE.toByteArray(Charsets.US_ASCII) else null
         val stats = Stats()
         if (!root.exists()) return stats
@@ -120,6 +120,13 @@ object TermuxRelocation {
     private fun patchFile(file: File, mode: Int, old: ByteArray, new: ByteArray, pathsOnly: Boolean, release: ByteArray?): Boolean {
         if (file.extension.lowercase() in SKIPPED_EXTENSIONS) return false
         return try {
+            if (old.size != new.size) {
+                val original = file.readBytes()
+                val rewritten = rewrite(original, String(new, Charsets.US_ASCII), pathsOnly, release != null)
+                if (rewritten.contentEquals(original)) return false
+                file.writeBytes(rewritten)
+                return true
+            }
             val offsets = findAll(file, old, pathsOnly, release)
             if (offsets.isEmpty()) return false
             val perms = mode and 0xFFF
@@ -151,19 +158,24 @@ object TermuxRelocation {
         val old = TERMUX_PACKAGE.toByteArray(Charsets.US_ASCII)
         val new = newPackage.toByteArray(Charsets.US_ASCII)
         val release = if (releasePaths && newPackage != RELEASE_PACKAGE) RELEASE_PACKAGE.toByteArray(Charsets.US_ASCII) else null
-        val out = bytes.copyOf()
+        val out = ByteArrayOutputStream(bytes.size + 64)
         var i = 0
-        while (i <= out.size - old.size) {
-            if (matchesAt(out, i, old)) {
-                val inPath = !pathsOnly || (i > 0 && out[i - 1] == SLASH)
-                if (inPath && !keptAt(out, i + old.size, out.size)) System.arraycopy(new, 0, out, i, new.size)
+        while (i < bytes.size) {
+            val oldMatch = i + old.size <= bytes.size && matchesAt(bytes, i, old)
+            val releaseMatch = release != null && i + release.size <= bytes.size && matchesAt(bytes, i, release)
+            val inPath = !pathsOnly || (i > 0 && bytes[i - 1] == SLASH)
+            if (oldMatch && inPath && !keptAt(bytes, i + old.size, bytes.size)) {
+                out.write(new)
                 i += old.size
-            } else if (release != null && matchesAt(out, i, release)) {
-                if (i > 0 && out[i - 1] == SLASH) System.arraycopy(new, 0, out, i, new.size)
-                i += release.size
-            } else i++
+            } else if (releaseMatch && i > 0 && bytes[i - 1] == SLASH) {
+                out.write(new)
+                i += release!!.size
+            } else {
+                out.write(bytes[i].toInt())
+                i++
+            }
         }
-        return out
+        return out.toByteArray()
     }
 
     private fun matchesAt(buf: ByteArray, at: Int, pattern: ByteArray): Boolean {

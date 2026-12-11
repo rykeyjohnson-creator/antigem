@@ -27,9 +27,7 @@ object Donate {
     class Link(val emoji: String, val name: () -> String, val note: String, val url: String)
 
     /** Every way to donate, in the order the Donate page shows them; the first is also the ask's button. */
-    val links: List<Link> = emptyList() /*
-        Link("🥟", { L.donate.page.buyMeAMomo }, "", ""), */
-    )
+    val links: List<Link> = emptyList()
 
     const val CONTRIBUTORS_URL = ""
     const val ISSUES_URL = ""

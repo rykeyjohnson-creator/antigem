@@ -199,7 +199,7 @@ class AppUpdateManager(private val context: Context) {
     }
 
     private fun apkUrl(versionName: String, suffix: String) =
-        """/releases/download/v$versionName/Aisha-v$versionName$suffix.apk"
+        ""
 
     /** Whether the release file is on GitHub (a release is published before CI has uploaded its APKs). */
     private fun isPublished(url: String): Boolean = try {

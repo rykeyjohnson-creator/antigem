@@ -10638,10 +10638,7 @@ private fun AboutSubScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(""""))
-                            context.startActivity(intent)
-                        }
+                        .clickable(enabled = false) { }
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -10686,10 +10683,7 @@ private fun AboutSubScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("""/releases"))
-                            context.startActivity(intent)
-                        }
+                        .clickable(enabled = false) { }
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),

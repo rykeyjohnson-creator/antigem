@@ -283,7 +283,7 @@
         <activity
             android:name=".ui.bubble.FloatingChatActivity"
             android:exported="false"
-            android:theme="@style/Theme.AntiGem.FloatingTranslucent"
+            android:theme="@style/Theme.Aisha.FloatingTranslucent"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:excludeFromRecents="true"
             android:noHistory="true"
@@ -595,13 +595,13 @@
         <activity
             android:name="ai.aishaai.ui.miniapps.MiniAppsActivity"
             android:exported="true"
-            android:theme="@style/Theme.AntiGem.MiniApp"
+            android:theme="@style/Theme.Aisha.MiniApp"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize" />
         <!-- "Get apps": the mini apps of AntiGem's GitHub catalog -->
         <activity
             android:name="ai.aishaai.ui.miniapps.MiniAppStoreActivity"
             android:exported="false"
-            android:theme="@style/Theme.AntiGem.MiniApp"
+            android:theme="@style/Theme.Aisha.MiniApp"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize" />
         <!-- The mini app installer (like Android's for .apk): opening an .agapp from any app (WhatsApp, Telegram, Gmail,
              Files, a browser's downloads, AntiGem's file explorer) shows the install / update screen over that app -->
@@ -664,13 +664,13 @@
             android:name="ai.aishaai.ui.miniapps.MiniAppActivity"
             android:exported="false"
             android:documentLaunchMode="intoExisting"
-            android:theme="@style/Theme.AntiGem.MiniApp"
+            android:theme="@style/Theme.Aisha.MiniApp"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|fontScale" />
         <activity
             android:name="ai.aishaai.ui.miniapps.MiniAppPageActivity"
             android:exported="false"
-            android:theme="@style/Theme.AntiGem.MiniApp"
+            android:theme="@style/Theme.Aisha.MiniApp"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|fontScale" />
         <!-- Mini app home-screen shortcuts and notification taps: bring the app forward as it was (or start it) -->

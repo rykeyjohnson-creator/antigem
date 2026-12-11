@@ -78,57 +78,57 @@ Each one is the real CLI of its maker, running in the app's Linux environment. T
 
 | Agent | In short |
 | :--- | :--- |
-| [**Antigravity**]() | Google's `agy` CLI on your Google plan: live quota, security presets and cloud agents. |
-| [**Claude Code**]() | Anthropic's `claude` CLI: your Claude plan or Console account, or OpenRouter, Kimi, DeepSeek and GLM with your own key. |
-| [**OpenCode**]() | The open-source agent: 200+ providers, local models with Ollama or LM Studio, and free models with no account. |
-| [**Codex**]() | OpenAI's `codex` CLI with your ChatGPT account: plan mode, `/review` and queued messages. |
-| [**DeepSeek Harness**]() | DeepSeek's `dsh`: 24 built-in providers or your own OpenAI, Anthropic or Gemini endpoint. In the normal (arm64) app for now. |
+| **Antigravity** | Google's `agy` CLI on your Google plan: live quota, security presets and cloud agents. |
+| **Claude Code** | Anthropic's `claude` CLI: your Claude plan or Console account, or OpenRouter, Kimi, DeepSeek and GLM with your own key. |
+| **OpenCode** | The open-source agent: 200+ providers, local models with Ollama or LM Studio, and free models with no account. |
+| **Codex** | OpenAI's `codex` CLI with your ChatGPT account: plan mode, `/review` and queued messages. |
+| **DeepSeek Harness** | DeepSeek's `dsh`: 24 built-in providers or your own OpenAI, Anthropic or Gemini endpoint. In the normal (arm64) app for now. |
 
-- [**Bring your own models**](): use other providers, local models and free models with your own keys.
-- [**On-device models**](): chat offline with a model that runs on the phone's GPU.
+- **Bring your own models**: use other providers, local models and free models with your own keys.
+- **On-device models**: chat offline with a model that runs on the phone's GPU.
 
 ### Chat and voice
 
-- [**Chat**](): streaming replies, tool cards with diffs, approvals, plan mode, subagents, images, costs and slash commands.
-- [**Jarvis**](): use the whole app by voice and hand over long tasks, even with the screen off.
-- [**Teams**](): AI members you work with like colleagues, each with a role, a memory and their own agent.
-- [**Global context**]() and [**agent memory**](): standing instructions and memory shared by every agent.
+- **Chat**: streaming replies, tool cards with diffs, approvals, plan mode, subagents, images, costs and slash commands.
+- **Jarvis**: use the whole app by voice and hand over long tasks, even with the screen off.
+- **Teams**: AI members you work with like colleagues, each with a role, a memory and their own agent.
+- **Global context** and **agent memory**: standing instructions and memory shared by every agent.
 
 ### Build on the phone
 
-- [**Linux terminal**](): Termux packages with `pkg`, Python, Node, Git and Go. No root and no proot.
-- [**Code editor and Git**](): a touch-friendly editor, diffs, commit, pull and push, plus [GitHub]() sign-in.
-- [**Browser**](): preview your site, let the agent click around, or drive it with Playwright and Puppeteer.
-- [**Build Android apps**](): Kotlin / Compose, Flutter and React Native, built on the phone.
-- [**Ubuntu chroot**](): on rooted phones, a real Ubuntu with `apt`, `glibc` and `sudo` at full speed.
-- [**Linux desktop**](): XFCE or LXQt and Linux GUI apps through Termux:X11.
-- [**Checkpoints**](): a hidden copy of the project before every message, to undo what an agent did.
+- **Linux terminal**: Termux packages with `pkg`, Python, Node, Git and Go. No root and no proot.
+- **Code editor and Git**: a touch-friendly editor, diffs, commit, pull and push, plus GitHub sign-in.
+- **Browser**: preview your site, let the agent click around, or drive it with Playwright and Puppeteer.
+- **Build Android apps**: Kotlin / Compose, Flutter and React Native, built on the phone.
+- **Ubuntu chroot**: on rooted phones, a real Ubuntu with `apt`, `glibc` and `sudo` at full speed.
+- **Linux desktop**: XFCE or LXQt and Linux GUI apps through Termux:X11.
+- **Checkpoints**: a hidden copy of the project before every message, to undo what an agent did.
 
 ### Tools for your agents
 
-- [**Built-in MCP servers**](): one tap gives every agent the browser, the terminal, your phone, your notes, themes, pets and more.
-- [**Plugins**]() and [**skills**](): add tools and know-how to the agents, from a ZIP or a GitHub repository ([Plugin SDK](extension_docs/README.md)).
-- [**Mini apps**](): small apps that run like real Android apps, from the store or built by an agent.
-- [**Reverse engineering**](): REA lets agents unpack APKs and dig into Flutter, React Native and native code.
-- [**Android automation**](): agents tap, type and read the phone, or use apps on a hidden virtual screen (beta).
-- [**Network Interceptor**](): see, edit and replay what the apps on your phone send, and let agents read the traffic.
+- **Built-in MCP servers**: one tap gives every agent the browser, the terminal, your phone, your notes, themes, pets and more.
+- **Plugins** and **skills**: add tools and know-how to the agents, from a ZIP or a GitHub repository ([Plugin SDK](extension_docs/README.md)).
+- **Mini apps**: small apps that run like real Android apps, from the store or built by an agent.
+- **Reverse engineering**: REA lets agents unpack APKs and dig into Flutter, React Native and native code.
+- **Android automation**: agents tap, type and read the phone, or use apps on a hidden virtual screen (beta).
+- **Network Interceptor**: see, edit and replay what the apps on your phone send, and let agents read the traffic.
 
 ### Your phone, your way
 
-- [**Themes**](): light, dark and custom themes, with drawn wallpapers or your own picture.
-- [**Pets**](): Gemmy and friends show which chats need you, even over other apps, with more in the Pet Store.
-- [**Floating chat**](): chat and keep notes on top of any other app.
-- [**Home screen**](): widgets for chats and scripts, any chat as an icon, and your files in other apps.
-- [**Private Space**](): passwords, API keys and 2FA codes, encrypted and out of reach of the agents.
-- [**Your language**](): languages made by the community, or let an agent translate the app.
-- [**Notes and files**](): notes, to-dos and a file manager, also open to the agents.
-- [**Backups**]() and [**data protection**](): back up the environment, projects and chats, and guard against an accidental uninstall.
+- **Themes**: light, dark and custom themes, with drawn wallpapers or your own picture.
+- **Pets**: Gemmy and friends show which chats need you, even over other apps, with more in the Pet Store.
+- **Floating chat**: chat and keep notes on top of any other app.
+- **Home screen**: widgets for chats and scripts, any chat as an icon, and your files in other apps.
+- **Private Space**: passwords, API keys and 2FA codes, encrypted and out of reach of the agents.
+- **Your language**: languages made by the community, or let an agent translate the app.
+- **Notes and files**: notes, to-dos and a file manager, also open to the agents.
+- **Backups** and **data protection**: back up the environment, projects and chats, and guard against an accidental uninstall.
 
 ### Run the agents elsewhere
 
-- [**Connect to PC**](): use the agents on your PC from the phone, with [Aisha Code for PC](https://github.com/antigem/antigem_for_pc) (a VS Code extension, or in your browser without VS Code). Same chats on both.
-- [**Server mode**](): run the agents on your own VPS, so they keep working while the phone sleeps. Full guide: [docs/remote-server.md](docs/remote-server.md).
-- **Cloud agents**: run [Antigravity]() chats on a Google cloud machine.
+- **Connect to PC**: use the agents on your PC from the phone, with [Aisha Code for PC](https://github.com/antigem/antigem_for_pc) (a VS Code extension, or in your browser without VS Code). Same chats on both.
+- **Server mode**: run the agents on your own VPS, so they keep working while the phone sleeps. Full guide: [docs/remote-server.md](docs/remote-server.md).
+- **Cloud agents**: run Antigravity chats on a Google cloud machine.
 
 > [!CAUTION]
 > A server on the internet is a target. Before you put the bridge on one, read the security part of the [server guide](docs/remote-server.md) and test your protections yourself.
@@ -137,7 +137,7 @@ Each one is the real CLI of its maker, running in the app's Linux environment. T
 
 ## Download
 
-Get the latest APK from [Releases](). [Which APK to pick](), and [how to install it](). Coming from the old `com.termux` build? See [Moving from the old app]().
+Get the latest APK from Releases. Which APK to pick, and how to install it. Coming from the old `com.termux` build? See Moving from the old app.
 
 **Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `com.sanjeev.aisha.code` next to the Termux app, rewrites each package for its own path, and keeps its companion intents under the Aisha package ID.
 

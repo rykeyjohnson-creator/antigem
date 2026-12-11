@@ -16,7 +16,7 @@ import android.net.Uri
  */
 object Donate {
     /**
-     * Turn on once the donate page (buymemomo.com/antigem) is verified and public. While off, release builds show no
+     * Donation support is disabled in this build. While off, release builds show no
      * Donate row or page in Settings and never ask; debug builds always have it, to try it out.
      */
     private const val LINK_VERIFIED = false

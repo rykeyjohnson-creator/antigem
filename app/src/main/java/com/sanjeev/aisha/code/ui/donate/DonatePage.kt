@@ -69,7 +69,7 @@ internal fun DonatePage(cardBg: Color, cardBorder: BorderStroke) {
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        SearchableSetting(SettingsSection.DONATE, L.donate.page.heroTitle, keywords = "donate sponsor support momo money tip buymemomo") {
+        SearchableSetting(SettingsSection.DONATE, L.donate.page.heroTitle, keywords = "removed support page") {
             HeroCard(cardBg) { Donate.open(context, Donate.links.first().url) }
         }
 

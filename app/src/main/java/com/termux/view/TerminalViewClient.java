@@ -29,7 +29,7 @@ public interface TerminalViewClient {
     void onSingleTapUp(MotionEvent e);
 
     /**
-     * On a double tap. The second tap of a quick pair never reaches {@link #onSingleTapUp}; AntiGem uses this to still
+     * On a double tap. The second tap of a quick pair never reaches {@link #onSingleTapUp}; Aisha uses this to still
      * show the keyboard. Default: nothing (as before).
      */
     default void onDoubleTap(MotionEvent e) {

@@ -339,7 +339,7 @@ public final class TerminalView extends View {
             @Override
             public boolean onDoubleTap(MotionEvent event) {
                 // Do not treat is as a single confirmed tap - it may be followed by zoom.
-                // Still tell the client (AntiGem: show the keyboard if hidden), unless it ends a text selection.
+                // Still tell the client (Aisha: show the keyboard if hidden), unless it ends a text selection.
                 if (mEmulator != null && !isSelectingText()) mClient.onDoubleTap(event);
                 return false;
             }

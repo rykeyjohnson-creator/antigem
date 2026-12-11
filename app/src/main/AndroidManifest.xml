@@ -51,7 +51,7 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
     <application
-        android:name=".AntiGemApplication"
+        android:name=".AishaApplication"
         android:allowBackup="false"
         android:largeHeap="true"
         android:hasFragileUserData="true"
@@ -63,7 +63,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gemini">
-        <!-- WorkManager sets itself up on first use from AntiGemApplication.workManagerConfiguration, not from the
+        <!-- WorkManager sets itself up on first use from AishaApplication.workManagerConfiguration, not from the
              startup provider: Android may create the app without running providers first (it crashed then). Only
              WorkManager's entry is removed; the provider's other startup entries stay. -->
         <provider
@@ -568,7 +568,7 @@
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <provider
-            android:name="com.sanjeev.aisha.code.data.files.AntiGemFileProvider"
+            android:name="com.sanjeev.aisha.code.data.files.AishaFileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -580,7 +580,7 @@
         <!-- AntiGem's home (and the Ubuntu chroot's) in Android's file picker and Files app. Only the system picker
              (MANAGE_DOCUMENTS) can browse it; Settings → Files in other apps disables this component. -->
         <provider
-            android:name="com.sanjeev.aisha.code.data.files.AntiGemDocumentsProvider"
+            android:name="com.sanjeev.aisha.code.data.files.AishaDocumentsProvider"
             android:authorities="${applicationId}.documents"
             android:exported="true"
             android:grantUriPermissions="true"
@@ -743,7 +743,7 @@
 
         <!-- Device Admin Receiver for Accidental Uninstall Protection -->
         <receiver
-            android:name="com.sanjeev.aisha.code.data.admin.AntiGemDeviceAdminReceiver"
+            android:name="com.sanjeev.aisha.code.data.admin.AishaDeviceAdminReceiver"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
             android:exported="true">
             <meta-data

@@ -749,7 +749,7 @@ abstract class GenerateChangelogTask : DefaultTask() {
             |}
             |""".trimMargin()
 
-        val out = outputDir.get().asFile.resolve("ai/antigem/data/changelog/GeneratedChangelog.kt")
+        val out = outputDir.get().asFile.resolve("com/sanjeev/aisha/code/data/changelog/GeneratedChangelog.kt")
         // Anything else in the folder is left over from an older build (e.g. the com/example/gemini one from master)
         // and would be compiled too
         outputDir.get().asFile.walkBottomUp()
@@ -877,7 +877,7 @@ abstract class GenerateStringsTask : DefaultTask() {
         write(top, "", "    ")
         out.append("}\n")
 
-        val target = outputDir.get().asFile.resolve("ai/antigem/i18n/L.kt")
+        val target = outputDir.get().asFile.resolve("com/sanjeev/aisha/code/i18n/L.kt")
         outputDir.get().asFile.walkBottomUp()
             .filter { it != target && it != outputDir.get().asFile && !target.startsWith(it) }
             .forEach { it.delete() }
@@ -1022,7 +1022,7 @@ abstract class GenerateSettingsIndexTask : DefaultTask() {
         whenFun("hint", "String?", "null") { it.hint ?: "null" }
         out.append("}\n")
 
-        val dir = outputDir.get().asFile.resolve("ai/antigem/ui/settings/search")
+        val dir = outputDir.get().asFile.resolve("com/sanjeev/aisha/code/ui/settings/search")
         dir.mkdirs()
         dir.resolve("GeneratedSettingsIndex.kt").writeText(out.toString())
         logger.info("Settings search index: ${list.size} rows")

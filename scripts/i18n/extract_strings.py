@@ -11,7 +11,7 @@ Usage (from the repo root):
     python3 scripts/i18n/extract_strings.py prune                drop en.json keys no code uses, and unused imports of L
 Add --data to treat the given data/ and domain/ files like UI files (for files whose texts are all shown to the user).
 Texts by hand: scripts/i18n/add_text.py.
-Paths default to app/src/main/java/ai/antigem. Leftovers go to /tmp/i18n_leftovers.txt.
+Paths default to app/src/main/java/com/sanjeev/aisha/code. Leftovers go to /tmp/i18n_leftovers.txt.
 
 What it takes: in ui/, theme/ and the app's root files, every string literal that reads like text for people
 (several words, or one capitalized word; in a clear UI place like Text(...) or title = also short ones like "OK").
@@ -35,7 +35,7 @@ import sys
 from collections import OrderedDict, defaultdict
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-JAVA = os.path.join(ROOT, 'app/src/main/java/ai/antigem')
+JAVA = os.path.join(ROOT, 'app/src/main/java/com/sanjeev/aisha/code')
 EN_JSON = os.path.join(ROOT, 'app/src/main/assets/i18n/en.json')
 LEFTOVERS = '/tmp/i18n_leftovers.txt'
 

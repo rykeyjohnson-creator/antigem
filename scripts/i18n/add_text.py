@@ -2,7 +2,7 @@
 """
 Adds an English text for a Kotlin file and prints the accessor to use.
 
-    python3 scripts/i18n/add_text.py app/src/main/java/ai/antigem/ui/notes/NotesScreen.kt "Delete {name}?"
+    python3 scripts/i18n/add_text.py app/src/main/java/com/sanjeev/aisha/code/ui/notes/NotesScreen.kt "Delete {name}?"
       -> L.notes.screen.deleteName(name)        (en.json gets "notes.screen.deleteName": "Delete {name}?")
     python3 scripts/i18n/add_text.py <file.kt> --plural "{count} note" "{count} notes"
       -> L.notes.screen.countNote(count)

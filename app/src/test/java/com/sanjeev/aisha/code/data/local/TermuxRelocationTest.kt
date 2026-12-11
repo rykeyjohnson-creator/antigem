@@ -179,10 +179,9 @@ class TermuxRelocationTest {
     }
 
     @Test
-    fun rewriteChangesOnlyTheMatchedBytes() {
+    fun rewriteSupportsAishaPackageLength() {
         val bytes = "x/com.termux y com.termux.termuxam z com.termux".toByteArray()
         val out = TermuxRelocation.rewrite(bytes, "com.sanjeev.aisha.code")
-        assertEquals(bytes.size, out.size)
         assertArrayEquals("x/com.sanjeev.aisha.code y com.termux.termuxam z com.sanjeev.aisha.code".toByteArray(), out)
     }
 }

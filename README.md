@@ -70,7 +70,7 @@ A full tour on a real phone: launch, chats, settings and themes, then Claude Cod
 
 ## What you get
 
-A short tour of everything in the app. Every title opens its full guide on the [website](). For AI tools, the whole documentation is also one text file: [llms-full.txt]() (index: [llms.txt]()).
+A short tour of everything in the app. The repository contains the user guides and build notes.
 
 ### Five coding agents
 
@@ -139,13 +139,13 @@ Each one is the real CLI of its maker, running in the app's Linux environment. T
 
 Get the latest APK from [Releases](). [Which APK to pick](), and [how to install it](). Coming from the old `com.termux` build? See [Moving from the old app]().
 
-**Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `com.sanjeev.aisha.code` next to the Termux app, and rewrites each package for its own path instead of using proot, so everything runs at full speed. The common `termux-*` commands are built in; for the rest, install Aisha Code's [Termux:API](https://github.com/antigem/termux-api/releases) and [Termux:X11](https://github.com/antigem/termux-x11/releases/latest) companions ([details]()).
+**Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `com.sanjeev.aisha.code` next to the Termux app, rewrites each package for its own path, and keeps its companion intents under the Aisha package ID.
 
 ---
 
 ## How it works
 
-The app talks to a local Go server, the bridge, which starts the agents and relays their work. More on the website: [How it works]().
+The app talks to a local Go server, the bridge, which starts the agents and relays their work.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -187,9 +187,9 @@ git submodule update --init --depth 1 termux-am termux-terminal-emulator
 ./gradlew assembleDebug -Pabi=x86_64
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. The arm64 debug build is its own app, **Aisha Code Dev** (`com.sanjeev.aisha.code`), so it installs next to the release one. Debug builds include the Ubuntu chroot's bridge; a release build adds it with `-Pchroot=true`. `./scripts/build_all_apks.sh` builds and copies the APK to `output/` (`--release`, `--x86_64` and `--chroot` choose the build). The project layout and more: [Build from source]().
+The APK is written to `app/build/outputs/apk/debug/`. Debug builds use the Aisha Code package ID and include the Ubuntu chroot bridge. `./scripts/build_all_apks.sh` builds and copies the APK to `output/` (`--release`, `--x86_64` and `--chroot` choose the build).
 
-**Your own package name, app name or icon:** the package name must be exactly 10 characters, the length of `com.termux`, or the Linux terminal and the agents break. What to change and why: [docs/change-package-name-and-icon.md](docs/change-package-name-and-icon.md).
+The Termux relocator supports the variable-length Aisha package ID and rewrites bootstrap, package, bridge and companion paths during installation.
 
 ---
 

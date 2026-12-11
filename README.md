@@ -12,15 +12,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Go](https://img.shields.io/badge/Bridge-Go-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
-[![Releases](https://img.shields.io/github/v/release/antigem/antigem?style=flat-square&label=Download)]()
-
-[Download]() · [Website]() · [Docs & guides]() · [Changelog](CHANGELOG.md) · [Aisha Code for PC](https://github.com/antigem/antigem_for_pc) · [Plugin SDK](extension_docs/README.md) · [Discord]() · [WhatsApp community]() · [Donate]()
-
-<br>
-
-[![Join the Aisha Code Discord](https://img.shields.io/badge/Join%20the%20Aisha Code%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)]()
-
-**Get help, share what you build, request features and hear about new releases first.**
+[Changelog](CHANGELOG.md) · [Plugin SDK](extension_docs/README.md)
 
 <br>
 
@@ -217,25 +209,11 @@ Aisha Code comes in parts that link to each other:
 
 ## Contributing
 
-Issues, ideas and pull requests are welcome. Before you open an issue, read the [issue guide](ISSUE_GUIDE.md). Before you write code, read [CONTRIBUTING.md](CONTRIBUTING.md): every pull request needs an issue that a maintainer approved first. **Translations** go to [Aisha Code Languages](https://github.com/antigem/antigem_languages): its README shows how to add or update a language, with or without git. For help, join the [Discord server]() or the [WhatsApp community](?s=cl&p=a&mlu=4&ilr=4).
+Issues, ideas and pull requests are welcome. Before you open an issue, read the [issue guide](ISSUE_GUIDE.md). Before you write code, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Docs and guides:** the user guide lives on the [website](): how to install and set up Aisha Code, every screen and setting, the agents, MCP, plugins, mini apps, how-to guides and troubleshooting. Its source is a separate repository, [antigem/antigem_website](https://github.com/antigem/antigem_website). The docs are new and need improvement: if you figured something out, found a page that's wrong or unclear, or want to add a guide or screenshots, please contribute there (every docs page has an **Edit this page on GitHub** link).
+## License and attribution
 
-## Privacy
-
-Versions before **2.0.8-beta.2** used [TelemetryDeck](https://telemetrydeck.com) to count installs and updates (never chats, prompts, code, files, account emails or API keys). From **2.0.8-beta.2** on it is removed: the app has no analytics or tracking at all and sends nothing about you or how you use it.
-
-Why? Honestly, you showed up too fast. So many of you installed Aisha Code that the monthly limit of the analytics plan was used up within a few days, and the bigger plan costs more than the maintainer's monthly momo budget 🥟. So we stopped counting you and decided to just be happy you're here.
-
-## Support Aisha Code
-
-Aisha Code is free, open-source, has no ads and no tracking. It runs on tea, late nights, help from kind [contributors](https://github.com/antigem/antigem/graphs/contributors), and an alarming amount of electricity. Agents don't run on air — they run on electricity, and electricity (and momos) run on money.
-
-If Aisha Code has saved you some time, rescued you from a laptop-less emergency, or just made coding on your phone feel unfairly cool, you can help restore the maintainer's momo budget:
-
-[![Buy Me a Momo](https://img.shields.io/badge/Buy%20Me%20a%20Momo-%F0%9F%A5%9F%20buymemomo.com%2Fantigem-FF6B8A?style=for-the-badge)]()
-
-**Broke too?** Totally fair. Starring the repo, telling a friend about Aisha Code, or reporting a bug helps just as much — no momos were harmed in this decision.
+Aisha Code is distributed under the GNU GPLv3. This project was modified from AntiGem on 2026-12-11. Original copyright notices and third-party licenses remain in this repository.
 
 ## Disclaimer
 

@@ -37,7 +37,7 @@ That path is compiled into the binaries, libraries, scripts and symlinks. Androi
 `/data/data/<your package>/files`. So AntiGem rewrites every `com.termux` in those files to its own package name. It
 does this **byte for byte**, without moving anything inside a binary. That is only possible when the new name has the
 **same length as `com.termux`: 10 characters**. The code is in
-`app/src/main/java/ai/antigem/data/local/TermuxRelocation.kt`:
+`app/src/main/java/ai/aishaai/data/local/TermuxRelocation.kt`:
 
 ```kotlin
 fun targetPackage(context: Context): String? =
@@ -52,8 +52,8 @@ exist in your app. Then bash, apt, `pkg install`, the IDE bridge and the agents 
 | Package name | Length | Works? |
 |---|---|---|
 | `com.termux` | 10 | the length to match |
-| `com.sanjeev.aisha.code` | 10 | yes (AntiGem release) |
-| `com.sanjeev.aisha.code` | 10 | yes (AntiGem debug) |
+| `ai.aishaai` | 10 | yes (AntiGem release) |
+| `ai.aishaai` | 10 | yes (AntiGem debug) |
 | `io.mycoder` | 10 | yes |
 | `dev.agentx` | 10 | yes |
 | `com.mycode` | 10 | yes |
@@ -84,16 +84,16 @@ Below, `io.mycoder` stands for your 10-character package name. Use your own name
 
 ```kotlin
 android {
-    namespace = "com.sanjeev.aisha.code"          // KEEP this
+    namespace = "ai.aishaai"          // KEEP this
     ...
     defaultConfig {
-        applicationId = "io.mycoder"  // CHANGE this (was "com.sanjeev.aisha.code")
+        applicationId = "io.mycoder"  // CHANGE this (was "ai.aishaai")
 ```
 
 - **`applicationId`** is the package name Android sees: the app's identity on the phone, its data folder
   (`/data/data/io.mycoder`) and the Play Store ID. Termux files are rewritten for this name.
 - **`namespace`** is only the Kotlin/Java package of the generated `R` and `BuildConfig` classes. Leave it as
-  `com.sanjeev.aisha.code`. If you change it, you must move and edit every source file in `app/src/main/java/ai/antigem/` and
+  `ai.aishaai`. If you change it, you must move and edit every source file in `app/src/main/java/ai/aishaai/` and
   you gain nothing. The code already reads the real package name at run time (`context.packageName`,
   `BuildConfig.APPLICATION_ID`). The manifest already uses `${applicationId}` for the shared user, permissions,
   content-provider authorities and task affinities, so those follow your new name automatically.
@@ -104,11 +104,11 @@ Debug builds get their own name so they can be installed next to the release app
 `androidComponents { onVariants { … } }`:
 
 ```kotlin
-if (variant.buildType == "debug" && !isX86) variant.applicationId.set("com.sanjeev.aisha.code")
+if (variant.buildType == "debug" && !isX86) variant.applicationId.set("ai.aishaai")
 ```
 
-Change `"com.sanjeev.aisha.code"` to a second 10-character name of your own (for example `io.mycodev`). If you want debug and
-release to be the same app, delete the line. Do **not** leave it as `com.sanjeev.aisha.code`: your debug build would then be the
+Change `"ai.aishaai"` to a second 10-character name of your own (for example `io.mycodev`). If you want debug and
+release to be the same app, delete the line. Do **not** leave it as `ai.aishaai`: your debug build would then be the
 same app as AntiGem's debug build.
 
 ### 2.3 The `am` command (termux-am)
@@ -120,7 +120,7 @@ and Android refuses the intent when that name is not the app that runs it. When 
 `termux-am-build/build.gradle.kts`:
 
 ```kotlin
-buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"io.mycoder\"")   // was "\"com.sanjeev.aisha.code\""
+buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"io.mycoder\"")   // was "\"ai.aishaai\""
 ```
 
 This one value is used for both debug and release builds of `am`. Set it to the package name of the build you
@@ -136,7 +136,7 @@ am startservice -a "io.mycoder.service_wake_lock" "io.mycoder/io.mycoder.app.Ter
 ```
 
 So a class named **`io.mycoder.app.TermuxService`** must exist. AntiGem has these small wrapper classes in
-`app/src/main/java/ai/antigem/app/`:
+`app/src/main/java/ai/aishaai/app/`:
 
 | File | Classes | Used by |
 |---|---|---|
@@ -147,15 +147,15 @@ So a class named **`io.mycoder.app.TermuxService`** must exist. AntiGem has thes
 
 What to change:
 
-1. Move the folder `app/src/main/java/ai/antigem/app/` to `app/src/main/java/io/mycoder/app/` and change the first line
-   of each of the 4 files from `package com.sanjeev.aisha.code.app` to `package io.mycoder.app`. Their imports are already fully
-   written out (`com.sanjeev.aisha.code.data.…`), so nothing else in them changes.
+1. Move the folder `app/src/main/java/ai/aishaai/app/` to `app/src/main/java/io/mycoder/app/` and change the first line
+   of each of the 4 files from `package ai.aishaai.app` to `package io.mycoder.app`. Their imports are already fully
+   written out (`ai.aishaai.data.…`), so nothing else in them changes.
 2. `app/src/main/AndroidManifest.xml`: change the class names of these components:
-   - `android:name="com.sanjeev.aisha.code.app.TermuxOpenActivity"` → `"io.mycoder.app.TermuxOpenActivity"`
-   - `android:name="com.sanjeev.aisha.code.app.TermuxSystemReceiver"` → `"io.mycoder.app.TermuxSystemReceiver"`
-   - `android:name="com.sanjeev.aisha.code.app.TermuxOpenReceiver"` → `"io.mycoder.app.TermuxOpenReceiver"`
-   - `android:name="com.sanjeev.aisha.code.app.TermuxService"` → `"io.mycoder.app.TermuxService"`
-3. In the same manifest, change the intent-filter **actions** that start with `com.sanjeev.aisha.code.app.` to use the placeholder,
+   - `android:name="ai.aishaai.app.TermuxOpenActivity"` → `"io.mycoder.app.TermuxOpenActivity"`
+   - `android:name="ai.aishaai.app.TermuxSystemReceiver"` → `"io.mycoder.app.TermuxSystemReceiver"`
+   - `android:name="ai.aishaai.app.TermuxOpenReceiver"` → `"io.mycoder.app.TermuxOpenReceiver"`
+   - `android:name="ai.aishaai.app.TermuxService"` → `"io.mycoder.app.TermuxService"`
+3. In the same manifest, change the intent-filter **actions** that start with `ai.aishaai.app.` to use the placeholder,
    so they always match the installed package name (debug or release):
    ```xml
    <action android:name="${applicationId}.app.TermuxUrlOpenActivity" />
@@ -166,10 +166,10 @@ What to change:
    ```
    `termux-setup-storage` sends `io.mycoder.app.reload_style` to your package **without** a class name, so only this
    action filter can catch it.
-4. `app/src/main/java/ai/antigem/data/service/AntiGemService.kt`: it uses `com.sanjeev.aisha.code.app.TermuxService::class.java`
+4. `app/src/main/java/ai/aishaai/data/service/AntiGemService.kt`: it uses `ai.aishaai.app.TermuxService::class.java`
    in 4 places. Change them to `io.mycoder.app.TermuxService::class.java`.
 
-You do not need to change the `com.sanjeev.aisha.code.…` action names in the Kotlin code (`com.sanjeev.aisha.code.service_wake_lock` and
+You do not need to change the `ai.aishaai.…` action names in the Kotlin code (`ai.aishaai.service_wake_lock` and
 others). The app only sends those to itself. `AntiGemService` and `TermuxSystemReceiver` also accept the same actions
 with any package prefix.
 
@@ -178,11 +178,11 @@ with any package prefix.
 
 ### 2.5 What you do **not** need to change
 
-- The Kotlin package `com.sanjeev.aisha.code` and the `app/src/main/java/ai/antigem/` folder structure.
+- The Kotlin package `ai.aishaai` and the `app/src/main/java/ai/aishaai/` folder structure.
 - `com/termux/view/…` (the terminal view's source code).
 - `TermuxRelocation.kt` itself. It reads the package name at run time.
-- The many `"com.sanjeev.aisha.code.…"` strings in the code (intent actions, extras, notification groups, class names such as
-  `com.sanjeev.aisha.code.MainActivity`). They are names inside the app, not the package name, and they still work.
+- The many `"ai.aishaai.…"` strings in the code (intent actions, extras, notification groups, class names such as
+  `ai.aishaai.MainActivity`). They are names inside the app, not the package name, and they still work.
 
 ---
 
@@ -257,15 +257,15 @@ Your app has its own package name, so it installs as a separate app. Two things 
 
   | Build | `BRIDGE_PORT` | `HUB_PORT` | `BROWSER_MCP_PORT` |
   |---|---|---|---|
-  | AntiGem release (`com.sanjeev.aisha.code`) | 1236 | 1237 | 8767 |
-  | AntiGem debug (`com.sanjeev.aisha.code`) | 1238 | 1239 | 8768 |
+  | AntiGem release (`ai.aishaai`) | 1236 | 1237 | 8767 |
+  | AntiGem debug (`ai.aishaai`) | 1238 | 1239 | 8768 |
   | the old `com.termux` build | 1234 | 1235 | 8765 |
 
   If your build uses the same ports as an AntiGem that is installed and running, they block each other. Pick unused
   numbers, for example 1250/1251/8770 for release and 1252/1253/8771 for debug. The Ubuntu chroot uses the bridge and
   hub ports + 100 (`CHROOT_PORT_OFFSET` in `AuthPreferences.kt`), so those must be free too.
 - **The Ubuntu chroot folder (rooted phones only).** Both apps use `/data/local/antigem` (`BASE_DIR` in
-  `app/src/main/java/ai/antigem/data/local/chroot/ChrootManager.kt`). If both apps use the chroot, change it.
+  `app/src/main/java/ai/aishaai/data/local/chroot/ChrootManager.kt`). If both apps use the chroot, change it.
 
 ---
 
@@ -275,10 +275,10 @@ None of these break your build. Change them when you publish your own app:
 
 | What | Where | Why |
 |---|---|---|
-| In-app updater | `DEFAULT_VERSION_URL` in `app/src/main/java/ai/antigem/data/updater/AppUpdateManager.kt`, and the APK URL in the same file | It reads AntiGem's `version.json` and offers **AntiGem's** APKs. Those have another package name and install as a second app. Point it to your own `version.json` and releases, or turn off update checks. |
-| "Report a crash" link | `ISSUES_URL` in `app/src/main/java/ai/antigem/crash/CrashActivity.kt` | Crash reports would go to AntiGem's issue tracker. |
+| In-app updater | `DEFAULT_VERSION_URL` in `app/src/main/java/ai/aishaai/data/updater/AppUpdateManager.kt`, and the APK URL in the same file | It reads AntiGem's `version.json` and offers **AntiGem's** APKs. Those have another package name and install as a second app. Point it to your own `version.json` and releases, or turn off update checks. |
+| "Report a crash" link | `ISSUES_URL` in `app/src/main/java/ai/aishaai/crash/CrashActivity.kt` | Crash reports would go to AntiGem's issue tracker. |
 | About and GitHub links | `SettingsDialog.kt`, `AppUpdateDialog.kt`, `ChrootBuildScreen.kt` (search for `github.com/antigem`) | They open AntiGem's pages. |
-| Bundled helper scripts | `app/src/main/assets/bin/` (`backup_*`, `restore_*`, `git_clone`) | Their first line is `#!/data/data/com.sanjeev.aisha.code/files/usr/bin/bash`. The app runs them through bash, so they work. You only need to change this line if users run these scripts directly in the terminal. |
+| Bundled helper scripts | `app/src/main/assets/bin/` (`backup_*`, `restore_*`, `git_clone`) | Their first line is `#!/data/data/ai.aishaai/files/usr/bin/bash`. The app runs them through bash, so they work. You only need to change this line if users run these scripts directly in the terminal. |
 
 ---
 
@@ -291,11 +291,11 @@ name is not 10 characters.
 - **Minimal** (the official Termux bootstrap) is built for `com.termux`. It is rewritten completely for your package
   name, and so is every package you install later with `pkg`/`apt`/`dpkg`. Nothing else is needed.
 - **Full environment** (AntiGem's ready-made rootfs from its GitHub release) was made by the AntiGem app, so its files
-  say `com.sanjeev.aisha.code` instead of `com.termux`. The **paths** in it (`/data/data/com.sanjeev.aisha.code/…`) are rewritten for your
-  package name, so the shell, apt and the agents work. But a few `termux-tools` scripts also contain `com.sanjeev.aisha.code` as the
+  say `ai.aishaai` instead of `com.termux`. The **paths** in it (`/data/data/ai.aishaai/…`) are rewritten for your
+  package name, so the shell, apt and the agents work. But a few `termux-tools` scripts also contain `ai.aishaai` as the
   **app name**, and those are not rewritten. As a result, `termux-open`, `xdg-open`, `termux-wake-lock`,
   `termux-wake-unlock`, `termux-setup-storage`, `termux-reload-settings`, `termux-reset` and `termux-info` still try
-  to reach `com.sanjeev.aisha.code`. To fix it once, run this in your app's terminal:
+  to reach `ai.aishaai`. To fix it once, run this in your app's terminal:
 
   ```sh
   pkg reinstall termux-tools
@@ -338,8 +338,8 @@ From the PC, `adb shell pm list packages | grep mycoder` should list your packag
 |---|---|---|
 | The setup never shows "Adapting Termux files for …". The terminal shows `No such file or directory` for `/data/data/com.termux/…`, or `pkg`/`apt` fail and name `com.termux` | The package name is not 10 characters, so nothing was rewritten (section 1) | Use a 10-character `applicationId` (and debug name), reinstall, set up the Linux environment again |
 | Debug build works but release doesn't (or the other way round) | Only one of the two names is 10 characters | Check both `applicationId` and the debug `variant.applicationId.set(…)` line (2.2) |
-| `termux-open`, `termux-wake-lock` or `termux-setup-storage` do nothing, and `am` or logcat shows a `SecurityException` naming `com.sanjeev.aisha.code` | `am` still sends as `com.sanjeev.aisha.code` | Section 2.3 |
-| Same commands fail and logcat says the component or class is not found (`…/io.mycoder.app.TermuxService`) | The shim classes still have the `com.sanjeev.aisha.code.app` names | Section 2.4 |
-| Same commands try to reach `com.sanjeev.aisha.code` (logcat) after a **Full environment** install | The hosted rootfs's scripts still name AntiGem | `pkg reinstall termux-tools` (section 8) |
+| `termux-open`, `termux-wake-lock` or `termux-setup-storage` do nothing, and `am` or logcat shows a `SecurityException` naming `ai.aishaai` | `am` still sends as `ai.aishaai` | Section 2.3 |
+| Same commands fail and logcat says the component or class is not found (`…/io.mycoder.app.TermuxService`) | The shim classes still have the `ai.aishaai.app` names | Section 2.4 |
+| Same commands try to reach `ai.aishaai` (logcat) after a **Full environment** install | The hosted rootfs's scripts still name AntiGem | `pkg reinstall termux-tools` (section 8) |
 | The bridge or agents don't start while the real AntiGem is also running | Both apps use the same local ports | Section 6 |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` or `INSTALL_FAILED_SHARED_USER_INCOMPATIBLE` | A build with the same package name but another signing key is already installed | Uninstall the old one first (this deletes its data) |

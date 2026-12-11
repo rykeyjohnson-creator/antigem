@@ -1,6 +1,6 @@
 # Phases
 
-Each phase ends with a short test on the phone (`com.sanjeev.aisha.code`, Android 16), main flow once, then a report. No release
+Each phase ends with a short test on the phone (`ai.aishaai`, Android 16), main flow once, then a report. No release
 builds; compile check is `:app:compileDebugKotlin`, and only when the user allows it.
 
 ## Phase 0: spike, no app code

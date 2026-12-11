@@ -1,6 +1,6 @@
 # 06 · Android app side
 
-## New Kotlin files (`app/src/main/java/ai/antigem/data/netcap/`)
+## New Kotlin files (`app/src/main/java/ai/aishaai/data/netcap/`)
 
 | File | Job |
 |---|---|

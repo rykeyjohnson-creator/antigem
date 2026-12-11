@@ -23,7 +23,7 @@ All three modes end with the app holding the same `IBinder` to a `VScreenService
    `processNameSuffix("vscreen")`, `daemon(false)`. Same code path as `ShizukuShell` uses for `DeviceShellService`.
    Shizuku hands the binder to `onServiceConnected`.
 2. **ADB** (wireless adb to itself, `AdbConnectManager`) and **root** (`su`): run
-   `CLASSPATH=<applicationInfo.sourceDir> app_process /system/bin com.sanjeev.aisha.code.data.vscreen.VScreenMain <token>` detached
+   `CLASSPATH=<applicationInfo.sourceDir> app_process /system/bin ai.aishaai.data.vscreen.VScreenMain <token>` detached
    (`setsid`/`nohup`, so it outlives the shell command). `VScreenMain` creates the service and sends its binder to the
    app through `VScreenBinderProvider.call("binder", token, Bundle(binder))`, using the hidden
    `IActivityManager.getContentProviderExternal` from the shell side. Shizuku itself delivers its binder this way.
@@ -36,7 +36,7 @@ The provider is exported (shell must reach it) but accepts the call only when `B
 - `VScreenService.onTransact` serves only the AntiGem uid (`getCallingUid()` check). Any other caller gets an error.
 - The helper never runs arbitrary shell commands; it has fixed transactions only (create, destroy, launch, inject,
   move, list tasks, set surface, resize, ping).
-- AntiGem itself (all of `com.sanjeev.aisha.code*`) is never launched on or moved to the virtual screen.
+- AntiGem itself (all of `ai.aishaai*`) is never launched on or moved to the virtual screen.
 - The ongoing notification makes the hidden screen visible to the user (README decision 6).
 
 ## Creating the display

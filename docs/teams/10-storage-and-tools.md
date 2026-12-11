@@ -72,7 +72,7 @@ stay warm; refusals come at call time.
 ## Code layout (app)
 
 ```
-com.sanjeev.aisha.code.data.teams/
+ai.aishaai.data.teams/
   TeamCore.kt              start/stop, state flows, actions (the only entry for UI)
   store/                   TeamsDb (SQLite), MemberFiles, TeamFiles, migrations, redaction
   mail/                    Letters, Scheduler, priorities, coalescing
@@ -86,7 +86,7 @@ com.sanjeev.aisha.code.data.teams/
   timers/                  routines, WorkManager / AlarmManager glue
   mcp/TeamMcp.kt           the 7 tools
   safety/                  broker, outward rules, guards, budgets
-com.sanjeev.aisha.code.ui.teams/       TeamsPage, TeamPage, MemberPage, TeamChatScreen, NeedsYouSheet, TaskPage, editors, OfficeStrip
+ai.aishaai.ui.teams/       TeamsPage, TeamPage, MemberPage, TeamChatScreen, NeedsYouSheet, TaskPage, editors, OfficeStrip
 ```
 
 Rule: no file above ~600 lines; every module has JVM unit tests with a fake engine (`app/src/test`, junit +

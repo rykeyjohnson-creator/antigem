@@ -1,10 +1,10 @@
 #!/system/bin/sh
 # gen.sh <claude|codex|opencode|agy> : builds a long test chat for docs/chat_fixes Phase 0.3 (one prompt per line of prompts.txt)
 A=$1
-T=/data/user/0/com.sanjeev.aisha.code/files/usr/tmp
+T=/data/user/0/ai.aishaai/files/usr/tmp
 LOG=$T/gen_$A.log
 ID_FILE=$T/gen_$A.id
-export RUN_DIR=/data/user/0/com.sanjeev.aisha.code/files/home/projects/perftest
+export RUN_DIR=/data/user/0/ai.aishaai/files/home/projects/perftest
 n=0
 while IFS= read -r P; do
   n=$((n+1))

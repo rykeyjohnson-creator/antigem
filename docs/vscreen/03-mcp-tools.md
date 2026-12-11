@@ -41,7 +41,7 @@ It isn't listed in `tools()` when the feature is off. Tool lists are built per r
 | `android_swipe` | Helper injection on N. |
 | `android_global_action` | `back` → BACK key injected on N. `home` → error: "the virtual screen has no home screen; use android_launch_app or android_virtual_screen stop". `recents`, `notifications`, `quick_settings`, `power_dialog`, `lock_screen`, `split_screen` → always the main screen; the result says so. |
 | `android_list_apps` | Unchanged. |
-| `android_launch_app` | Helper `LAUNCH` on N. Refuses `com.sanjeev.aisha.code*`. |
+| `android_launch_app` | Helper `LAUNCH` on N. Refuses `ai.aishaai*`. |
 | `android_open_intent` | Helper `LAUNCH` on N with the built intent. |
 | `android_wait_for` | Searches windows of N; idle wait uses N's last event time (events filtered by `AccessibilityEvent.getDisplayId()`). |
 | `android_press_key` | Helper key injection on N (BACK, ENTER, DEL, … all work without the `input` command). Hardware-ish keys (VOLUME_*, POWER, MEDIA_*) still go through the main screen path. |

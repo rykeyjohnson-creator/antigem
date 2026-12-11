@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.sanjeev.aisha.code.netcaptest"
+    namespace = "ai.aishaai.netcaptest"
     compileSdk = 37
     compileSdkMinor = 1
     defaultConfig {
-        applicationId = "com.sanjeev.aisha.code.netcaptest"
+        applicationId = "ai.aishaai.netcaptest"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

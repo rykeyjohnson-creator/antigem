@@ -1,10 +1,10 @@
-#!/data/data/com.sanjeev.aisha.code/files/usr/bin/bash
+#!/data/data/ai.aishaai/files/usr/bin/bash
 # If invoked by a different shell or missing shebang interpreter, auto-detect and switch to bash
 if [ -z "${BASH_VERSION:-}" ]; then
     if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/bash" ]; then
         exec "$PREFIX/bin/bash" "$0" "$@"
-    elif [ -x "/data/data/com.sanjeev.aisha.code/files/usr/bin/bash" ]; then
-        exec "/data/data/com.sanjeev.aisha.code/files/usr/bin/bash" "$0" "$@"
+    elif [ -x "/data/data/ai.aishaai/files/usr/bin/bash" ]; then
+        exec "/data/data/ai.aishaai/files/usr/bin/bash" "$0" "$@"
     elif command -v bash >/dev/null 2>&1; then
         exec bash "$0" "$@"
     fi
@@ -26,7 +26,7 @@ fi
 # ==============================================================================
 set -euo pipefail
 
-HOME_DIR="${HOME:-/data/data/com.sanjeev.aisha.code/files/home}"
+HOME_DIR="${HOME:-/data/data/ai.aishaai/files/home}"
 BACKUP_DIR="/sdcard/Download/Antigem/backups"
 TIMESTAMP="$(date +"%Y-%m-%d-%H-%M-%S")"
 

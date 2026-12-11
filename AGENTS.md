@@ -2,7 +2,7 @@
 ## For every AI agent (all models)
 
 ### Settings search: tag every new Settings row
-Settings has a search (`app/src/main/java/ai/antigem/ui/settings/search/`). Pages are found automatically (the
+Settings has a search (`app/src/main/java/ai/aishaai/ui/settings/search/`). Pages are found automatically (the
 `SettingsSection` enum and the agents' sub-page enums); a single row is found only when it is tagged.
 When you add a row to any Settings page (switch, slider, choice, text field, action button, card title), tag it where
 it is written, with the same `L.…` title text the row shows:

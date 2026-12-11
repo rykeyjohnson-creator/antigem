@@ -7,7 +7,7 @@ post() { curl -s -m ${3:-120} -H "$H" -H 'Content-Type: application/json' --data
 if [ -z "$ID" ]; then
   ID="session-$(uuidgen | tr A-Z a-z)"; echo $ID > /tmp/phonescripts/gen_dsh.id
   post /start '{}' 300 >> $LOG; echo >> $LOG
-  post /rpc "{\"method\":\"session/working-directory/set\",\"params\":{\"sessionId\":\"$ID\",\"path\":\"/data/user/0/com.sanjeev.aisha.code/files/home/projects/perftest\"}}" >> $LOG; echo >> $LOG
+  post /rpc "{\"method\":\"session/working-directory/set\",\"params\":{\"sessionId\":\"$ID\",\"path\":\"/data/user/0/ai.aishaai/files/home/projects/perftest\"}}" >> $LOG; echo >> $LOG
   post /approvals "{\"session_id\":\"$ID\",\"mode\":\"full\"}" >> $LOG; echo >> $LOG
 fi
 n=0

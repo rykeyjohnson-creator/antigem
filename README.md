@@ -139,7 +139,7 @@ Each one is the real CLI of its maker, running in the app's Linux environment. T
 
 Get the latest APK from Releases. Which APK to pick, and how to install it. Coming from the old `com.termux` build? See Moving from the old app.
 
-**Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `com.sanjeev.aisha.code` next to the Termux app, rewrites each package for its own path, and keeps its companion intents under the Aisha package ID.
+**Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `ai.aishaai` next to the Termux app, rewrites each package for its own path, and keeps its companion intents under the Aisha package ID.
 
 ---
 

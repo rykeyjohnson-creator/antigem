@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drives the open Antigravity chat in com.sanjeev.aisha.code over adb: turns 2..20 of prompts.txt (docs/chat_fixes Phase 0.3)."""
+"""Drives the open Antigravity chat in ai.aishaai over adb: turns 2..20 of prompts.txt (docs/chat_fixes Phase 0.3)."""
 import re, subprocess, time, sys, os
 LOG = '/tmp/phonescripts/gen_agy.log'
 prompts = [l.rstrip('\n') for l in open('/tmp/phonescripts/prompts.txt') if l.strip()]

@@ -83,7 +83,7 @@ Request:
 ```
 
 - `publicKey` is a single OpenSSH line: `ecdsa-sha2-nistp256 AAAA… antigem-phone:<phoneId>`.
-- `app` (optional, added 2026-12-07) is the app's package name: `com.sanjeev.aisha.code` (release) or `com.sanjeev.aisha.code` (debug). One phone
+- `app` (optional, added 2026-12-07) is the app's package name: `ai.aishaai` (release) or `ai.aishaai` (debug). One phone
   can pair both, each with its own `phoneId`; the PC lists them as "<phoneName> · AntiGem" / "· AntiGem Dev".
 - The PC checks `confirm` (in constant time) and that `box.phoneId` equals the `phoneId` sent in `start`.
 

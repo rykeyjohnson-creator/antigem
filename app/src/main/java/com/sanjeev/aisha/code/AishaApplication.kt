@@ -117,8 +117,6 @@ class AishaApplication : Application(), coil.ImageLoaderFactory, androidx.work.C
         com.sanjeev.aisha.code.ui.components.pet.pack.PackPower.start(this)
         // the app language (Settings → Language), from its cache, before the first screen draws
         com.sanjeev.aisha.code.i18n.LanguageManager.init(this)
-        UpdateCheckWorker.schedule(this)
-        PluginUpdateCheckWorker.schedule(this)
         // mini app reminders and exact-time tasks: alarms again (Android may have dropped them), off the main thread
         com.sanjeev.aisha.code.data.miniapps.MiniAppScheduler.rearmAsync(this)
         Thread { com.sanjeev.aisha.code.ui.miniapps.MiniAppShortcuts.migrate(this) }.start()

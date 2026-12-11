@@ -10631,7 +10631,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/antigem/antigem"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(""""))
                             context.startActivity(intent)
                         }
                 ) {
@@ -10679,7 +10679,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/antigem/antigem/releases"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("""/releases"))
                             context.startActivity(intent)
                         }
                 ) {

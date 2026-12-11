@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 import com.sanjeev.aisha.code.i18n.L
 
 private const val TAG = "AppUpdateManager"
-private const val DEFAULT_VERSION_URL = "https://raw.githubusercontent.com/antigem/antigem/standalone/version.json"
+private const val DEFAULT_VERSION_URL = ""
 // the updater's prefs (UpdateCheckWorker keeps its "last notified" version there too)
 private const val UPDATE_PREFS = "app_update_prefs"
 // the version_code beta updates were turned on at (on a beta build: the beta's own, kept up to date by offNoticeDue)
@@ -113,6 +113,7 @@ class AppUpdateManager(private val context: Context) {
     ): Result<AppUpdateInfo?> = withContext(Dispatchers.IO) {
         // a debug build is its own app (com.sanjeev.aisha.code, debug key): a release APK can't install over it, so it never checks
         if (BuildConfig.DEBUG) return@withContext Result.failure(Exception("Update checks are off in debug builds."))
+        if (versionJsonUrl.isBlank()) return@withContext Result.success(null)
         try {
             val request = Request.Builder()
                 .url(versionJsonUrl)
@@ -198,7 +199,7 @@ class AppUpdateManager(private val context: Context) {
     }
 
     private fun apkUrl(versionName: String, suffix: String) =
-        "https://github.com/antigem/antigem/releases/download/v$versionName/Aisha-v$versionName$suffix.apk"
+        """/releases/download/v$versionName/Aisha-v$versionName$suffix.apk"
 
     /** Whether the release file is on GitHub (a release is published before CI has uploaded its APKs). */
     private fun isPublished(url: String): Boolean = try {

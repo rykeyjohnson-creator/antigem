@@ -86,7 +86,7 @@ object UserConfirm {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notif_antigem)
+            .setSmallIcon(R.drawable.ic_notif_aisha)
             .setContentTitle(L.security.userConfirm.antigemNeedsYourOk)
             .setContentText(L.security.userConfirm.openAntigemToAnswerTitle(title))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

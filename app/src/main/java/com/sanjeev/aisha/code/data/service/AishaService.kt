@@ -287,7 +287,7 @@ open class AishaService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedS
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Aisha")
             .setContentText(notificationText)
-            .setSmallIcon(R.drawable.ic_notif_antigem)
+            .setSmallIcon(R.drawable.ic_notif_aisha)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setShowWhen(false)

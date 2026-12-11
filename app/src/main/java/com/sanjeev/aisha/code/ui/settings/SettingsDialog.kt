@@ -10148,6 +10148,14 @@ private fun AboutSubScreen(
             }
         }
 
+        Text(
+            text = "Modified from AntiGem · 2026-12-11",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+
         // What's new: this version's changes, opens the full timeline
         WhatsNewCard(cardBg = cardBg, cardBorder = cardBorder, onClick = onOpenChangelog)
 

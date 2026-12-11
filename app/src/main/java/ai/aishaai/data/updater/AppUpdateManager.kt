@@ -111,7 +111,7 @@ class AppUpdateManager(private val context: Context) {
         versionJsonUrl: String = DEFAULT_VERSION_URL,
         forceCheck: Boolean = false
     ): Result<AppUpdateInfo?> = withContext(Dispatchers.IO) {
-        // a debug build is its own app (ai.aishaai, debug key): a release APK can't install over it, so it never checks
+        // a debug build is its own app (ai.aishadv, debug key): a release APK can't install over it, so it never checks
         if (BuildConfig.DEBUG) return@withContext Result.failure(Exception("Update checks are off in debug builds."))
         if (versionJsonUrl.isBlank()) return@withContext Result.success(null)
         try {

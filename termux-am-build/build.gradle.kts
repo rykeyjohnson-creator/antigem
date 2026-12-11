@@ -20,10 +20,17 @@ android {
         targetSdk = 27
         versionCode = 2
         versionName = "0.8.1"
-        buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"ai.aishaai\"")
     }
     buildFeatures {
         buildConfig = true
+    }
+    buildTypes {
+        debug {
+            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"ai.aishadv\"")
+        }
+        release {
+            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"ai.aishaai\"")
+        }
     }
     sourceSets {
         named("main") {

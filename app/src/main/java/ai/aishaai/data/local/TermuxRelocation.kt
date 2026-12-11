@@ -27,7 +27,7 @@ object TermuxRelocation {
 
     /**
      * The release app's package name. A rootfs or backup made by it holds /data/data/ai.aishaai paths instead of
-     * com.termux ones; a debug install (ai.aishaai) rewrites those paths too ([relocateTree] with releasePaths).
+     * com.termux ones; a debug install (ai.aishadv) rewrites those paths too ([relocateTree] with releasePaths).
      */
     private const val RELEASE_PACKAGE = "ai.aishaai"
 

@@ -63,7 +63,7 @@ There are only two exceptions:
 - **A very small change** of a few lines whose effect is clear just from reading it (a typo, a text, a one-line fix).
 - **A maintainer agreed to it on the issue.** In rare cases, for example when you have no computer or phone you can build and test on, a maintainer may say on the issue that you can open the pull request untested, and they will test it. Ask first: don't assume it. Even then, check everything you can yourself.
 
-- Build and install a debug build (see *Building from source* in the [README](README.md#building-from-source)): `./gradlew installDebug`. It installs as **AntiGem Dev** (`ai.aishaai`), next to the release app.
+- Build and install a debug build (see *Build from source* in the [README](README.md#build-from-source)): `./gradlew installDebug`. It installs as **Aisha Code Dev** (`ai.aishadv`), next to the release app.
 - **Test on a real phone,** with the agent, setting or screen you changed, and the normal use around it. Say in the pull request which phone and Android version you used and what you tried.
 - **Bridge changes:** also run `go vet ./...` and `go test ./...` in `agy_ide_bridge/`.
 - **Check you didn't make things slower:** app start, chat scrolling, long chats.

@@ -354,7 +354,7 @@ object PcConnect {
         }
 
         progress.step("Exchanging keys… (on a Windows PC: approve the admin prompt there)")
-        // "app": which Aisha paired (release ai.aishaai, debug ai.aishaai can both be on one phone): the PC lists them apart
+        // "app": which Aisha paired (release ai.aishaai, debug ai.aishadv can both be on one phone): the PC lists them apart
         val box = PcPairingCrypto.seal(keys.phoneToPc, JSONObject()
             .put("phoneId", phoneId).put("phoneName", phoneName).put("publicKey", publicKey)
             .put("app", appContext?.packageName.orEmpty())

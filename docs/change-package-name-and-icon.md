@@ -53,7 +53,7 @@ exist in your app. Then bash, apt, `pkg install`, the IDE bridge and the agents 
 |---|---|---|
 | `com.termux` | 10 | the length to match |
 | `ai.aishaai` | 10 | yes (AntiGem release) |
-| `ai.aishaai` | 10 | yes (AntiGem debug) |
+| `ai.aishadv` | 10 | yes (Aisha Code debug) |
 | `io.mycoder` | 10 | yes |
 | `dev.agentx` | 10 | yes |
 | `com.mycode` | 10 | yes |
@@ -104,10 +104,10 @@ Debug builds get their own name so they can be installed next to the release app
 `androidComponents { onVariants { … } }`:
 
 ```kotlin
-if (variant.buildType == "debug" && !isX86) variant.applicationId.set("ai.aishaai")
+if (variant.buildType == "debug") variant.applicationId.set("ai.aishadv")
 ```
 
-Change `"ai.aishaai"` to a second 10-character name of your own (for example `io.mycodev`). If you want debug and
+Change `"ai.aishadv"` to a second 10-character name of your own (for example `io.mycodev`). If you want debug and
 release to be the same app, delete the line. Do **not** leave it as `ai.aishaai`: your debug build would then be the
 same app as AntiGem's debug build.
 
@@ -258,7 +258,7 @@ Your app has its own package name, so it installs as a separate app. Two things 
   | Build | `BRIDGE_PORT` | `HUB_PORT` | `BROWSER_MCP_PORT` |
   |---|---|---|---|
   | AntiGem release (`ai.aishaai`) | 1236 | 1237 | 8767 |
-  | AntiGem debug (`ai.aishaai`) | 1238 | 1239 | 8768 |
+  | Aisha Code debug (`ai.aishadv`) | 1238 | 1239 | 8768 |
   | the old `com.termux` build | 1234 | 1235 | 8765 |
 
   If your build uses the same ports as an AntiGem that is installed and running, they block each other. Pick unused

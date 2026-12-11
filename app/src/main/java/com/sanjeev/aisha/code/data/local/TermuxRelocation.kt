@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Runs Termux packages in the Native system without proot and without rebuilding them. Termux packages are built
- * for /data/data/com.termux; this app's package name (com.sanjeev.aisha.code) has the same length (10 bytes), so every
+ * for /data/data/com.termux; this app's package name (com.sanjeev.aisha.code) has a different length, so the relocator rewrites package paths as variable-length text
  * "com.termux" in their files can be rewritten byte for byte: nothing inside a binary moves. Termux scripts then
  * call this app's components by the rewritten names (com.sanjeev.aisha.code/com.sanjeev.aisha.code.app.TermuxService, ...), which the
  * manifest declares.

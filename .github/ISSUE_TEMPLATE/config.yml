@@ -10,7 +10,7 @@ contact_links:
     url: https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV
     about: '"How do I…?" questions go here, not in issues. You get an answer faster there.'
   - name: 📖 User guide
-    url: https://antigem.github.io/docs/
+    url: README.md
     about: Read this first. Many "bugs" are explained here.
   - name: 🖥️ Server mode (VPS) guide
     url: https://github.com/antigem/antigem/blob/standalone/docs/remote-server.md

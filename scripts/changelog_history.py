@@ -82,8 +82,8 @@ def main(argv):
         "This file is made from the history of `version.json` by `scripts/changelog_history.py` after each release: don't",
         "edit it by hand.",
         "",
-        "For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole",
-        "documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).",
+        "For what the app can do today, see the [README](README.md) and the [docs](README.md). The whole",
+        "documentation as one text file, for AI tools: [llms-full.txt](README.md).",
         "",
     ]
     for code, name, date, changes, is_beta in entries:

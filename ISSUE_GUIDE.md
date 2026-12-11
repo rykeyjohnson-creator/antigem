@@ -7,13 +7,13 @@ Issues are how we find and fix real problems in AntiGem. A small team reads ever
 ## 1. Is it really an issue?
 
 - **A question** ("How do I…?", "Why does…?") is not an issue. Ask on [Discord](https://discord.gg/pJvvTDTc6G) or in the [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV): you get an answer faster there.
-- **Read the docs first.** The [guides on the website](https://antigem.github.io/docs/) explain every screen and setting, and [Troubleshooting](https://antigem.github.io/docs/help/troubleshooting/) and the [FAQ](https://antigem.github.io/docs/help/faq/) answer the common problems.
+- **Read the docs first.** The [guides on the website](README.md) explain every screen and setting, and [Troubleshooting](README.mdhelp/troubleshooting/) and the [FAQ](README.mdhelp/faq/) answer the common problems.
 - **A security problem** must not go in a public issue: report it privately (see [CONTRIBUTING.md](CONTRIBUTING.md#security-problems)).
 - **A translation** goes to [AntiGem Languages](https://github.com/antigem/antigem_languages). A **plugin, mini app or pet** goes to its own repository.
 
 ## 2. Check before you write
 
-- **Update first.** Install the [latest release](https://github.com/antigem/antigem/releases/latest) and try again. Many problems are already fixed.
+- **Update first.** Install the [latest release](README.md) and try again. Many problems are already fixed.
 - **Search the [existing issues](https://github.com/antigem/antigem/issues?q=is%3Aissue)**, open and closed. If yours is there, add a 👍 to it, or a comment with **new** details (your phone, your version, what you found). Don't open a second issue, and don't comment only "same here".
 - **One problem per issue.** Two problems are two issues.
 

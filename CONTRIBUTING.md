@@ -7,7 +7,7 @@ Thank you for wanting to help. AntiGem is run by a small team, and every change 
 - **Report a bug or a crash:** read the [issue guide](ISSUE_GUIDE.md), then [open an issue](https://github.com/antigem/antigem/issues/new/choose) with the matching template, and include what the template asks for (phone, Android version, app version, steps, logs).
 - **Translate the app:** translations live in [AntiGem Languages](https://github.com/antigem/antigem_languages), not here.
 - **Make a plugin, a mini app or a pet:** keep it in your own repository and list it in [antigem_plugins](https://github.com/antigem/antigem_plugins), [antigem_mini_apps](https://github.com/antigem/antigem_mini_apps) or [antigem_pets](https://github.com/antigem/antigem_pets) (each has a `community/README.md`).
-- **Improve the docs:** every page on the [website](https://antigem.github.io/docs/) has an *Edit this page* link.
+- **Improve the docs:** every page on the [website](README.md) has an *Edit this page* link.
 - **Help other people** on [Discord](https://discord.gg/pJvvTDTc6G).
 
 ## What we focus on

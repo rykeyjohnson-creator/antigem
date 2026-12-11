@@ -530,7 +530,7 @@ documentation as one text file, for AI tools: [llms-full.txt](https://antigem.gi
 
 ## 2.0.0 · 2026-11-19
 
-1. New app package ai.antigem: AntiGem now runs its own Linux environment, the separate com.termux build is no longer needed
+1. New app package com.sanjeev.aisha.code: AntiGem now runs its own Linux environment, the separate com.termux build is no longer needed
 2. Added rootfs v2 (Nov 19) with a choice of GitHub or Hugging Face download, and a link to each page to download the zip by hand
 3. Added on-the-fly rewriting of Termux packages for AntiGem, so pkg/apt installs work under the new package name
 4. Added Skills and Plugins management for Codex, OpenCode and Claude: install, update and remove from GitHub

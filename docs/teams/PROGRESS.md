@@ -54,7 +54,7 @@ first when picking the work up.
 - Bridge: `go build ./...`, `go vet ./pkg/claude ./pkg/opencode`, `go test ./pkg/claude ./pkg/opencode` pass (new
   `pkg/claude/crew_test.go`, `TestCrewAgentsAndServerGoIntoTheConfig` incl. policies + permissions side by side).
   The bridge helper agent stopped without writing anything (interrupted turn); the port was done by hand.
-- App: `:app:compileDebugKotlin` OK; `TeamsPhase0Test` 8/8 pass; `:app:assembleDebug` installed on the phone (ai.antidev).
+- App: `:app:compileDebugKotlin` OK; `TeamsPhase0Test` 8/8 pass; `:app:assembleDebug` installed on the phone (com.sanjeev.aisha.code).
 - Phone (`/team/admin` via `adb forward tcp:18768 tcp:8768`, helper scripts in /tmp/teams_test/): one member per agent
   answered "[Name] …" (persona) and used `team_info` (state lines only the tool knows) — OpenCode 9 s, Codex 12 s,
   Claude (haiku) 8 s, Antigravity 19 s, DeepSeek Harness 27 s. `team_note` wrote Lin's MEMORY.md. A dsh session
@@ -121,7 +121,7 @@ first when picking the work up.
 - Not yet: chat ⋮ "Continue with a member…" / "Make this chat X's" UI (core `adoptChat` exists), Needs-you sheet
   (DM approvals use the normal chat panel + notifications), "Start fresh now" by hand, fresh line shown in the chat.
 
-### Phone test (2026-12-05, ai.antidev)
+### Phone test (2026-12-05, com.sanjeev.aisha.code)
 - Empty chat → "or chat with a team member" faces → Raj → strip "New chat with Raj: your first message starts it" →
   first message runs in the core, the chat opens on screen, Raj answers in persona.
 - Raj did something in another topic (admin DM "codename BLUE FALCON", saved with `team_note`), then on screen
@@ -177,7 +177,7 @@ first when picking the work up.
   (lines with faces, markdown, digests, replies, long-press Reply / Copy, working row + Stop, queue strip, @ suggestions,
   holds dialog, side-chat banner).
 
-### Phone test (2026-12-05, ai.antidev)
+### Phone test (2026-12-05, com.sanjeev.aisha.code)
 - Team "Core" (lead Raj · Claude, Lin · Codex, Ola · OpenCode, Ava · Antigravity) made with `team_admin_create_team`:
   team chat created, People tab shows the team section with "Team chat ●".
 - `@all` → Raj (lead) first, then Lin, Ola, Ava, each one line, ~8 s per member; levels L2 for Raj, L1 for the rest.
@@ -330,7 +330,7 @@ first when picking the work up.
 - Unit tests: TeamsPhase5Test (3).
 - Unit tests: 27/27 for Teams (Phases 0–5).
 
-### Phone test (2026-12-05, ai.antidev)
+### Phone test (2026-12-05, com.sanjeev.aisha.code)
 - Core chat: 👎 on Raj's "Tuesday.", "Tell Raj what was wrong" on "Blue." ("also say why you picked it"), 👍 on
   "Hello!" → `team_admin_feedback` listed all three → a plain DM to Raj ("what colour would you paint the office?") got
   them: Raj answered with a reason and saved ONE lesson ("When asked for a colour, always add a few words on why I picked
@@ -394,7 +394,7 @@ first when picking the work up.
   you, Settings → Teams → Morning summary. Admin tools `team_admin_routine_*`, `_held`, `_held_do`, `_company`.
 - Unit tests TeamsPhase6Test (3).
 
-### Phone test (2026-12-05, ai.antidev)
+### Phone test (2026-12-05, com.sanjeev.aisha.code)
 - Background: routine "Clock" (once, 14:06) for Raj; AntiGem swiped from recents (process + service alive), screen
   off → ran at 14:06:05, posted "It is 14:06." once in "⏰ Raj · Routines"; next: none.
 - Missed: routine due 14:09, app force-stopped 14:06:47, started 14:09:32 → "missed while AntiGem was closed", no run.
@@ -445,7 +445,7 @@ first when picking the work up.
 - The system file picker showed "No items" in a folder that had files (Pictures/JarvisAvatarTest/edge): a picker
   quirk, not ours; the import filter is now `*/*` anyway (shared files often come with odd types).
 
-### Phone test (2026-12-05, ai.antidev)
+### Phone test (2026-12-05, com.sanjeev.aisha.code)
 - Template: New → From a template → chips Dev squad / Research desk / Review pair; members pre-set to the new-chat
   agent (Antigravity) and "Agent's default"; switched Ben and Vera to Claude Code → Create → team "Review pair" (lead
   Ben) with their faces; Ben answered in persona naming Vera.

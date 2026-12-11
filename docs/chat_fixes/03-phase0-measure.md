@@ -26,13 +26,13 @@ Plus, while streaming, a running summary every 10 s: emits per second, average m
 
 ## 0.2 Memory baseline
 
-On the phone (`ai.antidev`), for each agent's big chat:
-1. App started, no chat open: `adb shell dumpsys meminfo ai.antidev` → Java heap, native heap, total PSS.
+On the phone (`com.sanjeev.aisha.code`), for each agent's big chat:
+1. App started, no chat open: `adb shell dumpsys meminfo com.sanjeev.aisha.code` → Java heap, native heap, total PSS.
 2. Big chat opened and settled: same.
 3. Scrolled to the top and back to the bottom twice: same.
 4. **Soak:** a long agent task streaming in that chat for 30–60 min, `dumpsys meminfo` every 60 s into a CSV (script
    in [11-testing.md](11-testing.md#memory-soak-script)).
-5. One heap dump after the soak (`adb shell am dumpheap ai.antidev /data/local/tmp/chat.hprof`, pull, open in Android
+5. One heap dump after the soak (`adb shell am dumpheap com.sanjeev.aisha.code /data/local/tmp/chat.hprof`, pull, open in Android
    Studio) → the top 10 retainers by retained size. Expected suspects: `String` (tool outputs), `JsonObject` /
    `JsonPrimitive` trees, `MarkdownBlock`, `ChatMessage`, `ToolCall`, `AnnotatedString`.
 

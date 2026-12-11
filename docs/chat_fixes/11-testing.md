@@ -1,7 +1,7 @@
 # 11 · Testing
 
 Three layers: JVM unit tests (fast, run on the Mac when a compile is allowed), short phone tests on the debug app
-`ai.antidev`, and one memory soak test per phase that changes memory. Keep phone tests short: the main flow once, then
+`com.sanjeev.aisha.code`, and one memory soak test per phase that changes memory. Keep phone tests short: the main flow once, then
 report; an error on screen is fixed before going on.
 
 ## Unit tests (JVM, `app/src/test/…`; bridge: `go test` in `agy_ide_bridge`)
@@ -21,7 +21,7 @@ report; an error on screen is fixed before going on.
 
 ## Phone tests
 
-Setup once (see the memories / `docs/` notes on phone testing): `ai.antidev` installed by the user, the bridge
+Setup once (see the memories / `docs/` notes on phone testing): `com.sanjeev.aisha.code` installed by the user, the bridge
 deployed, the Phase 0 test chats present. `CHAT_PERF` logs read with
 `adb logcat -s CHAT_PERF`.
 
@@ -46,7 +46,7 @@ Samples the app's memory every 60 s into a CSV while a long agent task streams i
 ```bash
 #!/bin/sh
 # usage: soak.sh <minutes> <out.csv>
-PKG=ai.antidev
+PKG=com.sanjeev.aisha.code
 MIN=${1:-30}; OUT=${2:-soak.csv}
 echo "time,java_kb,native_kb,total_pss_kb" > "$OUT"
 i=0

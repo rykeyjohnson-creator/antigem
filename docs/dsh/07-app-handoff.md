@@ -11,7 +11,7 @@ file is what was built.
   models.dev/Ollama hooks, attention answers), agent `dsh` in `pkg/attention`, one exported helper in
   `pkg/opencode/capabilities.go`, new go.mod dependency `github.com/klauspost/compress`.
   `go vet` + `go test ./pkg/dsh/ ./pkg/opencode/` pass. Nothing committed (part staged by the user).
-- **App: phases 4–6 written, compile, installed on `ai.antidev` and mostly phone-tested** (2026-12-04; 00-README
+- **App: phases 4–6 written, compile, installed on `com.sanjeev.aisha.code` and mostly phone-tested** (2026-12-04; 00-README
   status lists what passed and the "To test next" items). Bridge also changed: `pkg/plugins/agentskills.go` (dsh
   skills), `pkg/memory/history.go` + `store.go` (dsh name), `pkg/handlers/debug_report.go` (dsh processes).
 
@@ -109,7 +109,7 @@ dsh chat by id (root ids `session-…`).
 
 ## Phone test setup
 
-- Dev app `ai.antidev` (debuggable, `run-as` works). Bridge: `adb shell ps -A -o PID,ARGS | grep agy_ide_bridge`
+- Dev app `com.sanjeev.aisha.code` (debuggable, `run-as` works). Bridge: `adb shell ps -A -o PID,ARGS | grep agy_ide_bridge`
   → `--token <t> -p 1238`; `adb forward tcp:18238 tcp:1238`; header `x-ag<t>_9qx: 1`.
 - New bridge: `GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w"`, `run-as … cat >
   files/usr/bin/agy_ide_bridge.new`, mv, `kill <pid>`; **in a separate adb call** `setsid sh

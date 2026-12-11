@@ -2,7 +2,7 @@
 
 Every phase leaves something the user can use every day. Each phase: JVM unit tests with a fake engine
 (`app/src/test`), `:app:compileDebugKotlin`, bridge `go vet` + `go test` when the bridge changes, then a phone test on the
-debug app (`ai.antidev`, see the phone testing notes). No release builds. No commits unless the user asks.
+debug app (`com.sanjeev.aisha.code`, see the phone testing notes). No release builds. No commits unless the user asks.
 
 | # | Phase | Delivers | Done when (phone) |
 |---|---|---|---|

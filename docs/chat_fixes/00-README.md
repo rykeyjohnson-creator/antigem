@@ -103,7 +103,7 @@ first steps.
 - One step at a time; each step is small enough to review alone. Explain the step to the user before editing.
 - Never a release build. Compile check only when the user allows it for the task (`:app:compileDebugKotlin`; the
   bridge with `go build` / `go vet` / `go test` in `agy_ide_bridge`). No `git push`.
-- Test on the phone with the debug app `ai.antidev` (run-as works). Keep phone tests short: main flow once, report.
+- Test on the phone with the debug app `com.sanjeev.aisha.code` (run-as works). Keep phone tests short: main flow once, report.
   An error on a screenshot is a blocker: fix it before going on.
 - `ChatScreen`'s big content lambda is at the JVM 255-capture limit: **never add a captured local inside it** (see
   [04-phase1-ui.md § 1.9](04-phase1-ui.md#19-the-chatscreen-capture-limit)).

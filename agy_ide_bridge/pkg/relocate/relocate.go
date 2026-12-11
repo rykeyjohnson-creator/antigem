@@ -1,5 +1,5 @@
 // Package relocate rewrites Termux .deb packages for an app with another package name of the same length
-// (com.termux -> ai.antigem), in one streaming pass per package and several packages at once. It is the bridge's
+// (com.termux -> com.sanjeev.aisha.code), in one streaming pass per package and several packages at once. It is the bridge's
 // `relocate-debs` command (see Main).
 //
 // AntiGem's apt hook (libexec/antigem/relocate-debs, written by TermuxRelocation.kt) runs

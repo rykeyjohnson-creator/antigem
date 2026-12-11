@@ -65,7 +65,7 @@ It's an exception to the "logic in the bridge" rule, for the same reason `androi
 
 - 2026-12-04: plan written.
 - 2026-12-04: built (Phases 1–4; Phase 5 = Android 11–13 emulators not done) and tested on the phone (OnePlus, Android 16,
-  `ai.antidev`) in **Root** mode. Decisions 1–6 taken as proposed.
+  `com.sanjeev.aisha.code`) in **Root** mode. Decisions 1–6 taken as proposed.
 
 ### Phase 0 results (Android 16, scrcpy + adb)
 

@@ -146,7 +146,7 @@ Each one is the real CLI of its maker, running in the app's Linux environment. T
 
 Get the latest APK from [Releases](https://github.com/antigem/antigem/releases). [Which APK to pick](https://antigem.github.io/docs/getting-started/downloads/), and [how to install it](https://antigem.github.io/docs/getting-started/installation/). Coming from the old `com.termux` build? See [Moving from the old app](https://antigem.github.io/docs/getting-started/moving-from-the-old-app/).
 
-**Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `ai.antigem` next to the Termux app, and rewrites each package for its own path instead of using proot, so everything runs at full speed. The common `termux-*` commands are built in; for the rest, install AntiGem's [Termux:API](https://github.com/antigem/termux-api/releases) and [Termux:X11](https://github.com/antigem/termux-x11/releases/latest) companions ([details](https://antigem.github.io/docs/other-apps/termux-companions/)).
+**Termux inside, not a Termux fork.** The app is written from scratch and uses Termux's terminal libraries, bootstrap and packages. It installs as `com.sanjeev.aisha.code` next to the Termux app, and rewrites each package for its own path instead of using proot, so everything runs at full speed. The common `termux-*` commands are built in; for the rest, install AntiGem's [Termux:API](https://github.com/antigem/termux-api/releases) and [Termux:X11](https://github.com/antigem/termux-x11/releases/latest) companions ([details](https://antigem.github.io/docs/other-apps/termux-companions/)).
 
 ---
 
@@ -194,7 +194,7 @@ git submodule update --init --depth 1 termux-am termux-terminal-emulator
 ./gradlew assembleDebug -Pabi=x86_64
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. The arm64 debug build is its own app, **AntiGem Dev** (`ai.antidev`), so it installs next to the release one. Debug builds include the Ubuntu chroot's bridge; a release build adds it with `-Pchroot=true`. `./scripts/build_all_apks.sh` builds and copies the APK to `output/` (`--release`, `--x86_64` and `--chroot` choose the build). The project layout and more: [Build from source](https://antigem.github.io/docs/developers/build-from-source/).
+The APK is written to `app/build/outputs/apk/debug/`. The arm64 debug build is its own app, **AntiGem Dev** (`com.sanjeev.aisha.code`), so it installs next to the release one. Debug builds include the Ubuntu chroot's bridge; a release build adds it with `-Pchroot=true`. `./scripts/build_all_apks.sh` builds and copies the APK to `output/` (`--release`, `--x86_64` and `--chroot` choose the build). The project layout and more: [Build from source](https://antigem.github.io/docs/developers/build-from-source/).
 
 **Your own package name, app name or icon:** the package name must be exactly 10 characters, the length of `com.termux`, or the Linux terminal and the agents break. What to change and why: [docs/change-package-name-and-icon.md](docs/change-package-name-and-icon.md).
 

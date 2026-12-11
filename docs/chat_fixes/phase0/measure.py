@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Phase 0.2/0.3 measurement on ai.antidev (docs/chat_fixes): cold open + re-open of one chat, CHAT_PERF lines and
+"""Phase 0.2/0.3 measurement on com.sanjeev.aisha.code (docs/chat_fixes): cold open + re-open of one chat, CHAT_PERF lines and
 meminfo at each step, two scroll passes. Usage: measure.py "Tab/title substring" <out prefix> ["Tab/other chat"]"""
 import re, subprocess, sys, time, json
-PKG = 'ai.antidev'
+PKG = 'com.sanjeev.aisha.code'
 title, out = sys.argv[1], sys.argv[2]
 other = sys.argv[3] if len(sys.argv) > 3 else None
 res = {'chat': title, 'steps': []}
@@ -58,7 +58,7 @@ def scroll_pass():
     time.sleep(2)
 # 1. cold start, nothing open
 sh('am', 'force-stop', PKG); time.sleep(2)
-sh('am', 'start', '-n', f'{PKG}/ai.antigem.MainActivity'); time.sleep(25)
+sh('am', 'start', '-n', f'{PKG}/com.sanjeev.aisha.code.MainActivity'); time.sleep(25)
 mem('empty app (25 s after cold start)')
 # 2. open the chat (first open after a cold start)
 open_chat(title); perf('open (cold)'); mem('after open')

@@ -2,7 +2,7 @@
 
 ## Where it runs
 
-The **Team core** is Kotlin in the app process, next to Jarvis (`ai.antigem.data.teams`). It is UI-free: Compose
+The **Team core** is Kotlin in the app process, next to Jarvis (`com.sanjeev.aisha.code.data.teams`). It is UI-free: Compose
 screens only read its state flows and call its actions. It drives the agents through the same screenless chat backends
 Jarvis tasks use today (`JarvisTasks`: one `ClaudeChatBackend` / `CodexChatBackend` / `OpenCodeChatBackend` /
 `DshChatBackend` per hidden chat, AGY through `AgyHubClient`). That code is moved into a shared `EngineRunner` used by

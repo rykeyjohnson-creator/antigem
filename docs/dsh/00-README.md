@@ -35,12 +35,12 @@ Read in this order:
 - 2026-12-04: phase 1 code written: bridge `pkg/dsh` (`install.go`, `runtime.go`, `config.go` layout, `manager.go`,
   `handlers.go` with `/status` and `/cli/{job,install,update,remove}`, `dsh_test.go`) and `--dsh-bin` / `--no-dsh` in
   `main.go`. Pinned dsh 0.2.2-rc.5 with sharp-wasm32 0.35.5 (the sharp dsh-attachment-local pins). `go vet` +
-  `go test` pass. **Phone-tested on `ai.antidev`:** install through `POST /api/dsh/cli/install` (6 min, 673 packages,
+  `go test` pass. **Phone-tested on `com.sanjeev.aisha.code`:** install through `POST /api/dsh/cli/install` (6 min, 673 packages,
   1.1 GB, npm cache removed), all six device checks pass, `~/.local/bin/dsh --version` → 0.2.2-rc.5 in 0.4 s; a
   changed `flock.js` export list is refused and the file left as it was. Remove is unit-tested only. dsh stays
   installed on the phone for phase 2.
 - 2026-12-04: phase 2 code written and phone-tested (bridge `manager.go`, `handlers.go`, `config.go`, `runtime.go`
-  plugin v2 + patch, `sessions.go` resume helpers). On `ai.antidev` with Sail as a custom provider: warm start 7–16 s;
+  plugin v2 + patch, `sessions.go` resume helpers). On `com.sanjeev.aisha.code` with Sail as a custom provider: warm start 7–16 s;
   multi-tool prompt (bash/read/grep/write/edit, exit codes via `job/settled`, model title); live `tool` items ~0.7 s
   before `tool/call`; question → `/requests/r1/reply` → answer; Stop on `sleep 40` kills the job (no later notice);
   `/models` 0.5 s, 413 models with context + efforts; `/model` effort switch survives `/restart` (bridge re-selects the
@@ -93,7 +93,7 @@ Read in this order:
   answers from outside the chat. Phone-tested (question answered through `/api/attention/answer`). App side in
   07-app-handoff.md.
 - 2026-12-04: **phases 4 and 5 (app) written; `:app:compileDebugKotlin` passes; main flow phone-tested on
-  `ai.antidev`** (debug build installed, dsh turned on as an agent, Sail / DeepSeek V4.1 Flash, folder `~/dsh-p2test`):
+  `com.sanjeev.aisha.code`** (debug build installed, dsh turned on as an agent, Sail / DeepSeek V4.1 Flash, folder `~/dsh-p2test`):
   new dsh chat from the agent picker; a ls / read / grep / python3 / edit / todo prompt → 9 right cards (exit codes,
   edit diff), answer, token footer, "Context 1%" and "To-dos 5/5" chips; dsh started when typing began, not at chat
   open; `sleep 40` + Stop → turn ended, bridge `running_jobs` 0, no `sleep` process left; app killed and reopened →
@@ -131,7 +131,7 @@ Read in this order:
     chat on dsh are refused for now (phase 6). Not done (phase 6): backups, EGM, skills install, Jarvis skill,
     "load older turns" on scroll (the backend has it; the chat UI has no such hook for any agent).
   - i18n: 477 new keys appended to en.json (untranslated); a few small fragments stay English (Node "not found").
-- 2026-12-04 (later): **the remaining pieces built, the untried cases tested on `ai.antidev`.** Compiles; the last debug
+- 2026-12-04 (later): **the remaining pieces built, the untried cases tested on `com.sanjeev.aisha.code`.** Compiles; the last debug
   build is installed on the phone and the bundled bridge runs (Settings showed "Update the IDE bridge" → Restart server).
   - Built: Jarvis on dsh (tasks with their own backend, Jarvis's own chat on dsh, dsh in every Jarvis tool's agent list,
     models / efforts / stop / read, dsh approvals in Jarvis's permission list, Jarvis settings offer dsh with its MCP
@@ -171,7 +171,7 @@ Read in this order:
        is shared with plan reviews, so (2) covers its UI.
   - Test leftovers on the phone: `~/dsh-p2test/picture.png`, `hello.txt`, skill `~/.dsh/skills/say-hello`, MCP server
     `network_mcp` in dsh's settings, new dsh test chats. Nothing committed.
-- 2026-12-04 (evening): **fixes after the user's phone test, all phone-tested on `ai.antidev`** (bridge pushed by hand
+- 2026-12-04 (evening): **fixes after the user's phone test, all phone-tested on `com.sanjeev.aisha.code`** (bridge pushed by hand
   and in the debug APK):
   - `/compact`, `/plan`, `/goal`, skills, subagents (and bash/file tools) were missing in app chats while **browser
     access is on**: dsh's web bundle moves them into agent presets, which only its web UI mounts. The companion plugin
@@ -204,7 +204,7 @@ Read in this order:
 - Later: install speed (6 min is too long). Ideas to measure on the phone: a pinned lockfile + `npm ci` (skips
   resolving ~670 packages), pnpm with `node-linker=hoisted`, or the bridge downloading the pinned tarballs in
   parallel and unpacking them itself.
-- Study copy on the phone: `ai.antidev` `~/dsh-study` (dsh 0.2.2-rc.5, ~1.4 GB, test keys). Delete when not needed.
+- Study copy on the phone: `com.sanjeev.aisha.code` `~/dsh-study` (dsh 0.2.2-rc.5, ~1.4 GB, test keys). Delete when not needed.
 
 ## Next
 

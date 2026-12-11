@@ -157,8 +157,8 @@ val apkSuffix = when {
 
 android {
     namespace = "ai.aishaai"
-    compileSdk = 37
-    compileSdkMinor = 1
+    compileSdk = 36
+    compileSdkMinor = 0
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
         applicationId = "ai.aishaai"

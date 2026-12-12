@@ -26,9 +26,11 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 162,
-    "version_name": "2.0.9-beta.1",
+    "version_code": 163,
+    "version_name": "2.0.9-beta.2",
     "changelog": [
+      "Fixed Linux environment setup downloads and restored the official GitHub and Hugging Face sources",
+      "Rebranded the Linux bootstrap relocation for ai.aishaai while preserving same-length binary paths",
       "Jump-to-bottom button (↓) in chats: now sits on the bottom-right by default with a translucent look, gently fades after 1s while you read, brightens again as soon as you scroll, and stays at full contrast with TalkBack on",
       "Customize the jump-to-bottom button in Settings → Appearance → Jump to Bottom Button: set Left, Center or Right, edge distance, height above the input box, background opacity, idle opacity and fade delay with a live preview"
     ]

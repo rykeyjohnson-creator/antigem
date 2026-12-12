@@ -15,6 +15,15 @@ class TermuxRelocationTest {
 
     private val old = "com.termux".toByteArray()
 
+    @Test
+    fun aishaPackageKeepsTermuxByteLayout() {
+        assertEquals(old.size, "ai.aishaai".toByteArray().size)
+        assertEquals(
+            "/data/data/ai.aishaai/files/usr/bin/sh",
+            String(TermuxRelocation.rewrite("/data/data/com.termux/files/usr/bin/sh".toByteArray(), "ai.aishaai"))
+        )
+    }
+
     /** Reference: left to right, non-overlapping, same rules as TermuxRelocation, on the whole array at once. */
     private fun reference(bytes: ByteArray, pathsOnly: Boolean): List<Long> {
         val keptList = listOf(".termuxam", ".x11.").map { it.toByteArray() }

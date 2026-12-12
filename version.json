@@ -26,9 +26,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 163,
-    "version_name": "2.0.9-beta.2",
+    "version_code": 164,
+    "version_name": "2.0.9-beta.3",
     "changelog": [
+      "Fixed local Linux shell startup by exposing the Termux library directory to Android's linker",
       "Fixed Linux environment setup downloads and restored the official GitHub and Hugging Face sources",
       "Rebranded the Linux bootstrap relocation for ai.aishaai while preserving same-length binary paths",
       "Jump-to-bottom button (↓) in chats: now sits on the bottom-right by default with a translucent look, gently fades after 1s while you read, brightens again as soon as you scroll, and stays at full contrast with TalkBack on",

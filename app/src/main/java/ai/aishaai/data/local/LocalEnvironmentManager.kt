@@ -2498,6 +2498,7 @@ All files created here persist inside the application.
                 val pb = ProcessBuilder(sshKeygen.absolutePath, "-A")
                 pb.environment()["PREFIX"] = prefixDir.absolutePath
                 pb.environment()["HOME"] = homeDir.absolutePath
+                pb.environment()["LD_LIBRARY_PATH"] = File(prefixDir, "lib").absolutePath
                 pb.environment()["PATH"] = "${binDir.absolutePath}:/system/bin"
                 val process = pb.start()
                 process.waitForCompat(5, java.util.concurrent.TimeUnit.SECONDS)
@@ -2531,6 +2532,9 @@ All files created here persist inside the application.
 
             env["PREFIX"] = prefix.absolutePath
             env["HOME"] = home.absolutePath
+            // Termux executables such as bash use libraries from $PREFIX/lib. Android's linker does not search
+            // that directory automatically when we start the executable directly from ProcessBuilder.
+            env["LD_LIBRARY_PATH"] = lib.absolutePath
             env["PATH"] = "${home.absolutePath}/.local/bin:${bin.absolutePath}:${bin.absolutePath}/applets:/system/bin:/system/xbin"
             env["TMPDIR"] = tmp.absolutePath
             env["TERM"] = "xterm-256color"
@@ -2731,6 +2735,7 @@ All files created here persist inside the application.
         env["PREFIX"] = prefixDir.absolutePath
         env["HOME"] = homeDir.absolutePath
         env["TMPDIR"] = tmpDir.absolutePath
+        env["LD_LIBRARY_PATH"] = File(prefixDir, "lib").absolutePath
         env["PATH"] = "${homeDir.absolutePath}/.local/bin:${binDir.absolutePath}:${prefixDir.absolutePath}/bin:/system/bin:/system/xbin"
         env["TERM"] = "xterm-256color"
         env["COLORTERM"] = "truecolor"
@@ -2803,6 +2808,7 @@ All files created here persist inside the application.
         env["PREFIX"] = prefixDir.absolutePath
         env["HOME"] = homeDir.absolutePath
         env["TMPDIR"] = tmpDir.absolutePath
+        env["LD_LIBRARY_PATH"] = File(prefixDir, "lib").absolutePath
         env["PATH"] = "${homeDir.absolutePath}/.local/bin:${binDir.absolutePath}:${prefixDir.absolutePath}/bin:/system/bin:/system/xbin"
         env["DEBIAN_FRONTEND"] = "noninteractive"
         env["TERM"] = "xterm-256color"

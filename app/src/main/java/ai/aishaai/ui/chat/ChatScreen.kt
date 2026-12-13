@@ -527,6 +527,10 @@ fun ChatScreen(
     val enabledModelIds by viewModel.enabledModelIds.collectAsState()
     val isRefreshingModels by viewModel.isRefreshingModels.collectAsState()
     val quotas by viewModel.quotas.collectAsState()
+    val isSmartAutoActive by viewModel.isSmartAutoActive.collectAsState()
+    val activeManualOverride by viewModel.activeManualOverride.collectAsState()
+    val fallbackWaitingNotice by viewModel.fallbackWaitingNotice.collectAsState()
+    val openCodeAvailableModels by viewModel.openCodeAvailableModels.collectAsState()
     val userEmail by viewModel.userEmail.collectAsState()
     val projectId by viewModel.projectId.collectAsState()
     val tier by viewModel.tier.collectAsState()
@@ -1697,8 +1701,13 @@ fun ChatScreen(
             },
             family = ai.aishaai.domain.model.ModelFamily.OTHER
         )
-    } else AiModel.findInList(enabledModels, selectedModelId, preferredModelName)
-    val currentQuota = quotas.find { it.modelId == selectedModelId }
+    } else {
+        val manualModel = activeManualOverride?.let { oid ->
+            openCodeAvailableModels.find { it.id == oid } ?: enabledModels.find { it.id == oid }
+        }
+        manualModel ?: AiModel.findInList(enabledModels, selectedModelId, preferredModelName)
+    }
+    val currentQuota = if (activeManualOverride != null) null else quotas.find { it.modelId == selectedModelId }
 
     val activeChatProject by IdeDaemonManager.activeProject.collectAsState()
     val usedProjects by IdeDaemonManager.projects.collectAsState()
@@ -3644,6 +3653,25 @@ fun ChatScreen(
                     ai.aishaai.ui.claude.ReadOnlySubagentNote(currentConv?.subagentTypeName)
                 }
 
+                fallbackWaitingNotice?.let { notice ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = GeminiBlue.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, GeminiBlue.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = notice,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+
                 // Chat Input Bar with Bottom Model & Thinking Selector Pills (Claude Android Style)
                 if (!isReadOnlyChat) ChatInputBar(
                     isOnline = if (ai.aishaai.ui.local.isLocalChatOnScreen()) ai.aishaai.ui.local.localStateOnScreen() == ai.aishaai.data.agent.local.LocalState.READY
@@ -3672,9 +3700,10 @@ fun ChatScreen(
                     } else if (agyNotInstalled) L.chat.screen.antigravityAgyIsNotInstalledInstall
                     else L.chat.screen.serverIsOfflineStartTheServer,
                     // an Antigravity model the hub groups by thinking level: the pill names the model, its Thinking chip the level
-                    selectedModel = if (isAgyChat && currentModel.groupKey.isNotBlank() && currentModel.baseName.isNotBlank() &&
+                    selectedModel = if (isAgyChat && activeManualOverride == null && currentModel.groupKey.isNotBlank() && currentModel.baseName.isNotBlank() &&
                         enabledModels.count { it.groupKey == currentModel.groupKey } > 1
                     ) currentModel.copy(displayName = currentModel.baseName) else currentModel,
+                    isAutoMode = !isReadOnlyChat && (isAgyChat || isOpenCodeChat) && isSmartAutoActive,
                     quota = currentQuota,
                     thinkingPreference = thinkingPref,
                     textFieldState = inputState,
@@ -3849,17 +3878,37 @@ fun ChatScreen(
     } else if (showModelSelector && isOpenCodeChat) {
         ai.aishaai.ui.opencode.OpenCodeModelSheet(
             viewModel.openCodeBackend,
+            isAutoActive = isSmartAutoActive,
+            onSelectAuto = { viewModel.setAutoModeForCurrentChat() },
+            onSelectModel = { modelId -> viewModel.selectModelFromUnifiedPicker(modelId) },
+            onOpenRotationSettings = {
+                requestedSettingsSection = ai.aishaai.ui.settings.SettingsSection.SMART_ROUTING
+                showSettingsDialog = true
+            },
             onOpenSettings = { openCodeSettingsPage = ai.aishaai.ui.opencode.OpenCodeSettingsPage.PROVIDERS; showSettingsDialog = true }
         ) { showModelSelector = false }
     } else if (showModelSelector) {
         ModelSelectorBottomSheet(
-            selectedModelId = selectedModelId,
+            selectedModelId = activeManualOverride ?: selectedModelId,
             availableModels = enabledModels,
             quotas = quotas,
             quotaSummary = quotaSummary,
             isRefreshing = isRefreshingModels,
             onRefresh = { viewModel.refreshQuotas(force = true, showToastFeedback = true) },
-            onSelectModel = { modelId -> viewModel.selectModel(modelId) },
+            onSelectModel = { modelId -> viewModel.selectModelFromUnifiedPicker(modelId) },
+            isAutoActive = isSmartAutoActive,
+            onSelectAuto = { viewModel.setAutoModeForCurrentChat() },
+            freeFallbackModels = openCodeAvailableModels,
+            openCodeEnabled = ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgents,
+            onEnableOpenCode = { viewModel.enableOpenCodeAndRestart() },
+            onOpenProvidersSettings = {
+                openCodeSettingsPage = ai.aishaai.ui.opencode.OpenCodeSettingsPage.PROVIDERS
+                showSettingsDialog = true
+            },
+            onOpenSmartRoutingSettings = {
+                requestedSettingsSection = ai.aishaai.ui.settings.SettingsSection.SMART_ROUTING
+                showSettingsDialog = true
+            },
             onDismiss = { showModelSelector = false }
         )
     }

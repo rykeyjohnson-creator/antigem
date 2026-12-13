@@ -247,7 +247,13 @@ data class AiModel(
      * Antigravity: the most context a chat with this model may use before it is compacted (the hub's `max_token_limit`,
      * e.g. 256k for a model that takes 1M); 0 = not known.
      */
-    val contextLimit: Int = 0
+    val contextLimit: Int = 0,
+    /** Whether the model is free (null = not known / subscription, true = free, false = paid). */
+    val isFree: Boolean? = null,
+    /** Whether the model supports tool calling (false = chat only, filtered from coding pickers). */
+    val supportsTools: Boolean? = null,
+    /** Provider identifier ("openrouter", "opencode", ...), when known. */
+    val providerId: String = ""
 ) {
     companion object {
         val DEFAULT_MODELS = emptyList<AiModel>()

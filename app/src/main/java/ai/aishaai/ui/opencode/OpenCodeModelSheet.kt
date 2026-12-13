@@ -2,6 +2,7 @@ package ai.aishaai.ui.opencode
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,9 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,18 +47,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.aishaai.data.agent.opencode.OpenCodeChatBackend
+import ai.aishaai.data.routing.SmartRoutingPreferences
 import ai.aishaai.domain.model.AgentKind
 import ai.aishaai.ui.agents.AgentSheetHeader
 import ai.aishaai.ui.components.OpenCodeAccent
+import ai.aishaai.ui.models.ModelCapabilityBadges
 import ai.aishaai.ui.models.ProviderChip
 import ai.aishaai.ui.models.ProviderFilterRow
 import ai.aishaai.i18n.L
 
-/** OpenCode's model picker: every model of the connected providers, grouped by provider, with provider chips and search. */
+/** OpenCode's model picker: chat + tool-capable models of connected providers, with Free/Paid & Image badges. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
-    val models by backend.availableModels.collectAsState()
+fun OpenCodeModelSheet(
+    backend: OpenCodeChatBackend,
+    isAutoActive: Boolean = false,
+    onSelectAuto: (() -> Unit)? = null,
+    onSelectModel: ((String) -> Unit)? = null,
+    onOpenRotationSettings: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val rawModels by backend.availableModels.collectAsState()
+    val models = remember(rawModels) {
+        rawModels.filter { SmartRoutingPreferences.isModelChatAndToolCapable(it) }
+    }
     val selected by backend.selectedModelId.collectAsState()
     val refreshing by backend.isRefreshingModels.collectAsState()
     val error by backend.modelsError.collectAsState()
@@ -109,6 +125,40 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             }
             val groups = shown.groupBy { it.baseName.ifBlank { it.id.substringBefore('/') } }
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                if (onSelectAuto != null) {
+                    item(key = "oc_smart_auto") {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isAutoActive) OpenCodeAccent.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                if (isAutoActive) 1.5.dp else 1.dp,
+                                if (isAutoActive) OpenCodeAccent.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .selectable(selected = isAutoActive, role = Role.RadioButton) {
+                                    onSelectAuto()
+                                    onDismiss()
+                                }
+                        ) {
+                            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.AutoAwesome, null, tint = OpenCodeAccent, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Hybrid Smart Auto", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Light kaam free model par · Heavy kaam Antigravity par · Auto fallback",
+                                        fontSize = 11.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    )
+                                }
+                                if (isAutoActive) Icon(Icons.Outlined.Check, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
                 groups.forEach { (provider, list) ->
                     item(key = "h_$provider") {
                         Text(
@@ -118,14 +168,14 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                         )
                     }
                     items(list, key = { it.id }) { m ->
-                        val isOn = m.id == selected
+                        val isOn = !isAutoActive && m.id == selected
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = if (isOn) OpenCodeAccent.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, if (isOn) OpenCodeAccent.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                             // selectable: TalkBack says "Selected" / "Not selected" (same tap and ripple as clickable)
                             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp)).selectable(selected = isOn, role = Role.RadioButton) {
-                                backend.selectModel(m.id)
+                                if (onSelectModel != null) onSelectModel(m.id) else backend.selectModel(m.id)
                                 onDismiss()
                             }
                         ) {
@@ -136,6 +186,8 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                                         m.description + if (m.isDefault) " · default" else "",
                                         fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis
                                     )
+                                    Spacer(Modifier.height(6.dp))
+                                    ModelCapabilityBadges(m)
                                 }
                                 if (isOn) Icon(Icons.Outlined.Check, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
                             }
@@ -144,10 +196,19 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                 }
             }
             Spacer(Modifier.height(6.dp))
-            TextButton(onClick = { onDismiss(); onOpenSettings() }) {
-                Icon(Icons.Outlined.Settings, null, Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(L.opencode.model.connectProvidersOrAddAnOpenai)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { onDismiss(); onOpenSettings() }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Outlined.Settings, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(L.opencode.model.connectProvidersOrAddAnOpenai, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (onOpenRotationSettings != null) {
+                    TextButton(onClick = { onDismiss(); onOpenRotationSettings() }) {
+                        Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Rotation")
+                    }
+                }
             }
         }
     }

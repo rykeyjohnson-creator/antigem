@@ -32,6 +32,9 @@ jobs:
         run: |
           sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.1.12297006"
 
+      - name: Run routing unit tests
+        run: ./gradlew :app:testDebugUnitTest --tests "ai.aishaai.data.routing.*" --no-daemon
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
 

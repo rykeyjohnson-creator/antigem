@@ -24,6 +24,37 @@ import ai.aishaai.i18n.L
 
 val OpenCodeJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true; isLenient = true }
 
+enum class OpenCodeErrorKind {
+    AUTH_401,
+    CREDITS_402,
+    RATE_LIMIT_429,
+    OTHER
+}
+
+fun classifyOpenCodeError(err: JsonObject?, rawMessage: String? = null): OpenCodeErrorKind {
+    val status = err.long("status")
+    val type = err.str("type").orEmpty().lowercase()
+    val text = buildString {
+        append(err.str("message").orEmpty())
+        append(' ')
+        append(err.o("response").str("body").orEmpty())
+        append(' ')
+        append(rawMessage.orEmpty())
+    }.lowercase()
+    return when {
+        status == 401L ||
+            listOf("401", "unauthorized", "invalid api key", "invalid_api_key", "incorrect api key", "invalid key", "no auth credentials").any { text.contains(it) } ->
+            OpenCodeErrorKind.AUTH_401
+        status == 402L ||
+            listOf("402", "insufficient credits", "insufficient_credits", "credit balance", "more credits", "payment required", "out of credits").any { text.contains(it) } ->
+            OpenCodeErrorKind.CREDITS_402
+        status == 429L || type.contains("rate-limit") ||
+            listOf("429", "rate limit", "rate-limit", "too many requests", "resource_exhausted", "overloaded", "temporarily unavailable").any { text.contains(it) } ->
+            OpenCodeErrorKind.RATE_LIMIT_429
+        else -> OpenCodeErrorKind.OTHER
+    }
+}
+
 internal fun JsonElement?.obj(): JsonObject? = this as? JsonObject
 internal fun JsonElement?.arr(): JsonArray? = this as? JsonArray
 internal fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
@@ -178,6 +209,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
         retryNotice = null
         compacting = false
         lastTitle = null
+        lastTurnError = null
     }
 
     val isEmpty get() = messages.isEmpty()
@@ -401,10 +433,10 @@ class OpenCodeTranscript(var sessionId: String = "") {
     /** Applies one event of this session; returns true when something visible changed. */
     fun apply(type: String, d: JsonObject): Boolean {
         when (type) {
-            "session.execution.started" -> { isTurnActive = true; retryNotice = null; retries = 0 }
+            "session.execution.started" -> { isTurnActive = true; retryNotice = null; retries = 0; lastTurnError = null }
             "session.execution.succeeded", "session.idle" -> endTurn(null)
             "session.execution.interrupted" -> endTurn(null)
-            "session.execution.failed" -> endTurn(d.o("error"))
+            "session.execution.failed" -> endTurn(d.o("error") ?: lastTurnError)
             "session.inbox.enqueued" -> {
                 val id = d.str("inboxID") ?: return false
                 val item = d.o("item")
@@ -436,7 +468,10 @@ class OpenCodeTranscript(var sessionId: String = "") {
             }
             "session.step.failed" -> {
                 val msg = messages[d.str("assistantMessageID")] ?: return false
-                d.o("error")?.let { setError(msg, it) }
+                d.o("error")?.let {
+                    lastTurnError = it
+                    setError(msg, it)
+                }
                 msg.parts.forEach { it.streaming = false }
             }
             "session.text.started", "session.text.delta", "session.text.ended",
@@ -495,7 +530,9 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "session.retry.scheduled" -> {
                 // "attempt" is the attempt about to run: attempt 2 is the first retry
                 retries = d.long("attempt")?.let { (it - 1).toInt() } ?: (retries + 1)
-                val why = d.o("error").str("message").orEmpty().take(160)
+                val errObj = d.o("error")
+                if (errObj != null) lastTurnError = errObj
+                val why = errObj.str("message").orEmpty().take(160)
                 retryNotice = L.agent.openCodeTranscript.theProviderIsBusyRetryRetries(retries, MAX_RETRIES) + if (why.isNotBlank()) ": $why" else ""
                 lastRetryError = why
             }
@@ -629,9 +666,14 @@ class OpenCodeTranscript(var sessionId: String = "") {
 
     fun removeForm(id: String) { pendingForms.remove(id) }
 
-    /** The last retry's reason (shown when the app gives up). */
+    /** Last retry's reason (shown when the app gives up). */
     var lastRetryError: String = ""
         private set
+    /** Last error object from the current/just-ended turn (used for 401/402/429 fallback classification). */
+    var lastTurnError: JsonObject? = null
+        private set
+    /** Last user prompt text in this transcript. */
+    fun lastUserPromptText(): String? = messages.values.lastOrNull { it.role == "user" }?.text
 
     /** A failure the app found itself (could not send, gave up after retries, no answer): an error card at the end. */
     fun addError(title: String, message: String) {
@@ -685,17 +727,24 @@ class OpenCodeTranscript(var sessionId: String = "") {
     }
 
     private fun setError(msg: Msg, err: JsonObject) {
-        msg.errorTitle = errorTitle(err)
-        msg.error = err.str("message") ?: err.toString()
+        val kind = classifyOpenCodeError(err)
+        msg.errorTitle = if (kind == OpenCodeErrorKind.AUTH_401) "API key galat hai (401)" else errorTitle(err)
+        msg.error = if (kind == OpenCodeErrorKind.AUTH_401) {
+            "API key galat hai — kripya Settings me apni API key check karein.\n" + (err.str("message") ?: "")
+        } else {
+            err.str("message") ?: err.toString()
+        }
         msg.errorAuth = isAuthError(err)
     }
 
     private fun isAuthError(err: JsonObject): Boolean {
+        val kind = classifyOpenCodeError(err)
+        if (kind == OpenCodeErrorKind.AUTH_401) return true
         val type = err.str("type").orEmpty().lowercase()
         val status = err.long("status")
         val text = (err.str("message").orEmpty() + " " + err.o("response").str("body").orEmpty()).lowercase()
-        return type.contains("auth") || status == 401L || status == 403L ||
-            listOf("unauthorized", "invalid api key", "invalid_api_key", "incorrect api key", "expired", "not signed in", "invalid token", "authentication").any { text.contains(it) }
+        return type.contains("auth") || status == 403L ||
+            listOf("expired", "not signed in", "invalid token", "authentication").any { text.contains(it) }
     }
 
     private fun errorTitle(err: JsonObject): String = when {

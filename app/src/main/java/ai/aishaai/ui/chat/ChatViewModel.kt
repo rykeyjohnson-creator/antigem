@@ -101,6 +101,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // chats opened before show their kept newest part at once while their agent loads them (see messages)
         ChatTails.init(application)
+        ai.aishaai.data.routing.SmartRoutingPreferences.init(application)
+        ai.aishaai.data.routing.ChatContinuationStore.init(application)
+        agyBackend.onQuotaExhaustedFallback = { convId, lastPrompt, rawErr ->
+            handleAgyQuotaExhausted(convId, lastPrompt, rawErr)
+        }
+        openCodeBackend.onTurnErrorForFallback = { sessionId, modelId, kind, msg, lastPrompt ->
+            handleOpenCodeFallbackError(sessionId, modelId, kind, msg, lastPrompt)
+        }
         // an opened card whose output came cut (a preview, an Antigravity step without its detail): the open chat's
         // agent reads it whole
         ai.aishaai.domain.model.ToolDetailRequests.handler = { tc -> backendOf(store.currentConversation.value?.agent).requestToolDetail(tc) }
@@ -432,6 +440,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** New chat with [agent] (e.g. `/clear` in a Claude chat), without changing the new-chat default. */
     fun startNewChat(agent: AgentKind) {
         flushMemoryWait()
+        fallbackRetryJob?.cancel()
+        _fallbackWaitingNotice.value = null
+        _activeRootChatId.value = null
         when (agent) {
             AgentKind.CLAUDE -> {
                 agyBackend.detach()
@@ -487,6 +498,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun selectConversation(id: String, agent: AgentKind = agentOf(id)) {
         ChatPerf.tap(id, agent.name)
         flushMemoryWait()
+        fallbackRetryJob?.cancel()
+        _fallbackWaitingNotice.value = null
+        val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)
+        val lastSeg = thread?.segments?.lastOrNull()
+        if (lastSeg != null) {
+            _activeRootChatId.value = id
+            selectSegmentInternal(lastSeg.sessionId, lastSeg.agent)
+            return
+        }
+        _activeRootChatId.value = id
+        selectSegmentInternal(id, agent)
+    }
+
+    private fun selectSegmentInternal(id: String, agent: AgentKind) {
         when (agent) {
             AgentKind.CLAUDE -> {
                 agyBackend.detach()
@@ -638,6 +663,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startPersistentStream(conversationId: String) = agyBackend.startPersistentStream(conversationId)
     fun deleteConversation(id: String) {
+        ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)?.segments?.forEach { seg ->
+            if (seg.sessionId != id) {
+                when (seg.agent) {
+                    AgentKind.OPENCODE -> openCodeBackend.deleteConversation(seg.sessionId)
+                    AgentKind.AGY -> agyBackend.deleteConversation(seg.sessionId)
+                    else -> {}
+                }
+            }
+        }
+        ai.aishaai.data.routing.ChatContinuationStore.deleteThread(id)
+        ai.aishaai.data.routing.SmartRoutingPreferences.setManualOverride(id, null)
         when (agentOf(id)) {
             AgentKind.CLAUDE -> claudeBackend.deleteConversation(id)
             AgentKind.OPENCODE -> openCodeBackend.deleteConversation(id)
@@ -690,13 +726,355 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             agyBackend.forkConversation(id)
         }
     }
-    fun selectModel(modelId: String) = when {
-        isClaudeActive -> claudeBackend.selectModel(modelId)
-        isOpenCodeActive -> openCodeBackend.selectModel(modelId)
-        isCodexActive -> codexBackend.selectModel(modelId)
-        isLocalActive -> localBackend.selectModel(modelId)
-        isDshActive -> dshBackend.selectModel(modelId)
-        else -> agyBackend.selectModel(modelId)
+    fun selectModel(modelId: String) {
+        val rootId = effectiveRootChatId()
+        ai.aishaai.data.routing.SmartRoutingPreferences.setManualOverride(rootId, modelId)
+        when {
+            isClaudeActive -> claudeBackend.selectModel(modelId)
+            isOpenCodeActive -> openCodeBackend.selectModel(modelId)
+            isCodexActive -> codexBackend.selectModel(modelId)
+            isLocalActive -> localBackend.selectModel(modelId)
+            isDshActive -> dshBackend.selectModel(modelId)
+            else -> agyBackend.selectModel(modelId)
+        }
+    }
+
+    // ==================== HYBRID SMART AUTO & FALLBACK COORDINATOR ====================
+
+    private val _activeRootChatId = MutableStateFlow<String?>(null)
+    private val _fallbackWaitingNotice = MutableStateFlow<String?>(null)
+    val fallbackWaitingNotice: StateFlow<String?> = _fallbackWaitingNotice.asStateFlow()
+
+    private var fallbackRetryJob: Job? = null
+    private val triedFallbackModels = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val retriedRateLimitModels = java.util.Collections.synchronizedSet(HashSet<String>())
+    @Volatile private var lastSentRawPrompt: String? = null
+    @Volatile private var lastSentAttachments: List<ChatAttachment> = emptyList()
+
+    val openCodeAvailableModels: StateFlow<List<AiModel>> = openCodeBackend.availableModels
+    val openCodeState: StateFlow<ai.aishaai.data.agent.opencode.OpenCodeState> = openCodeBackend.state
+
+    private fun effectiveRootChatId(): String? =
+        _activeRootChatId.value?.takeIf { it.isNotBlank() } ?: store.currentConversation.value?.id
+
+    val activeManualOverride: StateFlow<String?> = combine(
+        _activeRootChatId,
+        store.currentConversation,
+        ai.aishaai.data.routing.SmartRoutingPreferences.chatOverrides
+    ) { root, conv, overrides ->
+        val id = root?.takeIf { it.isNotBlank() } ?: conv?.id
+        if (id.isNullOrBlank()) null else overrides[id]
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val isSmartAutoActive: StateFlow<Boolean> = combine(
+        ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled,
+        ai.aishaai.data.routing.SmartRoutingPreferences.hybridAutoMode,
+        activeManualOverride,
+        store.currentConversation
+    ) { autoSwitch, hybrid, manual, conv ->
+        val agent = conv?.agent ?: AgentKind.AGY
+        autoSwitch && hybrid && manual == null && (agent == AgentKind.AGY || agent == AgentKind.OPENCODE)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setAutoModeForCurrentChat() {
+        val rootId = effectiveRootChatId() ?: return
+        ai.aishaai.data.routing.SmartRoutingPreferences.setManualOverride(rootId, null)
+        ai.aishaai.ui.components.AppToastHelper.showToast("Auto (Smart Credit Saver) chalu ho gaya", ai.aishaai.ui.components.ChatToastType.INFO)
+    }
+
+    fun enableOpenCodeAndRestart() {
+        val next = enabledAgents.value + AgentKind.OPENCODE
+        applyAgents(next)
+    }
+
+    /** Picks either an Antigravity model or an OpenCode/OpenRouter model from the unified Antigravity picker. */
+    fun selectModelFromUnifiedPicker(modelId: String) {
+        val rootId = effectiveRootChatId()
+        val isAgyModel = agyBackend.availableModels.value.any { it.id == modelId || it.key == modelId }
+        val ocModel = openCodeBackend.availableModels.value.firstOrNull { it.id == modelId }
+        ai.aishaai.data.routing.SmartRoutingPreferences.setManualOverride(rootId, modelId)
+
+        val curConv = store.currentConversation.value
+        if (isAgyModel) {
+            if (curConv != null && curConv.agent == AgentKind.OPENCODE && rootId != null &&
+                ai.aishaai.data.routing.ChatContinuationStore.threadFor(rootId)?.rootAgent == AgentKind.AGY
+            ) {
+                switchOpenCodeChatBackToAgy(rootId, modelId)
+            } else {
+                agyBackend.selectModel(modelId)
+            }
+            return
+        }
+
+        if (ocModel != null) {
+            if (curConv == null || curConv.agent == AgentKind.OPENCODE) {
+                openCodeBackend.selectModel(ocModel.id)
+            } else {
+                // Switching an Antigravity chat manually onto OpenRouter/OpenCode model
+                val hasHistory = messages.value.isNotEmpty()
+                val ws = curConv.workspaceUri
+                if (!hasHistory && curConv.title == "New Chat") {
+                    agyBackend.detach()
+                    openCodeBackend.startNewChat()
+                    openCodeBackend.selectModel(ocModel.id)
+                    _activeRootChatId.value = store.currentConversation.value?.id
+                } else {
+                    val rid = rootId ?: curConv.id
+                    _activeRootChatId.value = rid
+                    val newSessionId = ai.aishaai.data.agent.opencode.OpenCodeChatBackend.newId("ses", descending = true)
+                    val snapshot = messages.value.toList()
+                    val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(snapshot, null, "Manual model switch")
+                    val providerTag = if (ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(ocModel)) "OpenRouter" else "OpenCode"
+                    val notice = "Ab $providerTag · ${ocModel.displayName} chal raha hai"
+                    ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                        rootChatId = rid,
+                        rootAgent = AgentKind.AGY,
+                        segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.OPENCODE, newSessionId, ocModel.id, notice),
+                        snapshotBeforeSwitch = snapshot,
+                        notices = listOf(notice)
+                    )
+                    agyBackend.detach()
+                    openCodeBackend.sendInContinuationSession(
+                        sessionId = newSessionId,
+                        modelId = ocModel.id,
+                        workspaceUri = ws,
+                        prompt = PromptExpansion.hidden(summary) + "Context summary read karke ready raho. Abhi sirf short acknowledgment do.",
+                        titleHint = curConv.title
+                    )
+                }
+            }
+        }
+    }
+
+    private fun switchOpenCodeChatBackToAgy(rootId: String, agyModelId: String) {
+        val snapshot = messages.value.toList()
+        val label = agyBackend.availableModels.value.firstOrNull { it.id == agyModelId }?.displayName ?: agyModelId
+        val notice = "Ab Antigravity · $label chal raha hai"
+        ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+            rootChatId = rootId,
+            rootAgent = AgentKind.AGY,
+            segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.AGY, rootId, agyModelId, notice),
+            snapshotBeforeSwitch = snapshot,
+            notices = listOf(notice)
+        )
+        openCodeBackend.detach()
+        agyBackend.selectModel(agyModelId)
+        agyBackend.selectConversation(rootId)
+    }
+
+    private fun isAgyQuotaCurrentlyEmpty(): Boolean {
+        val curId = agyBackend.selectedModelId.value
+        val q = agyBackend.quotas.value.firstOrNull { it.modelId == curId } ?: return false
+        val rem = q.pillRemaining ?: q.remainingFraction
+        return rem != null && rem <= 0.0005f
+    }
+
+    private fun handleAgyQuotaExhausted(conversationId: String, lastPrompt: String?, rawError: String): Boolean {
+        if (!ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled.value) return false
+        if (openCodeBackend.state.value.isBlocking) return false
+        val candidates = ai.aishaai.data.routing.SmartRoutingPreferences.resolveFallbackModels(
+            openCodeBackend.availableModels.value,
+            excludeModelIds = triedFallbackModels
+        )
+        val target = candidates.firstOrNull() ?: return false
+        val rootId = effectiveRootChatId() ?: conversationId
+        _activeRootChatId.value = rootId
+        triedFallbackModels.add(target.id)
+
+        val snapshot = messages.value.toList()
+        val cleanPrompt = sanitizePromptForModel(lastPrompt ?: lastSentRawPrompt.orEmpty(), target)
+        val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(snapshot, cleanPrompt, "Antigravity quota khatam: $rawError")
+        val isOr = ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(target)
+        val notices = listOfNotNull(
+            if (isOr) "Antigravity quota khatam, ab OpenRouter par chal raha hai." else "Antigravity quota khatam, ab OpenCode Free par chal raha hai.",
+            "Ab ${target.displayName} chal raha hai"
+        )
+        val newSessionId = ai.aishaai.data.agent.opencode.OpenCodeChatBackend.newId("ses", descending = true)
+        val ws = store.currentConversation.value?.workspaceUri.orEmpty()
+        val titleHint = store.currentConversation.value?.title ?: "New Chat"
+
+        viewModelScope.launch(Dispatchers.Main) {
+            ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                rootChatId = rootId,
+                rootAgent = AgentKind.AGY,
+                segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.OPENCODE, newSessionId, target.id, notices.last()),
+                snapshotBeforeSwitch = snapshot,
+                notices = notices
+            )
+            agyBackend.detach()
+            val safeAtts = filterAttachmentsForModel(lastSentAttachments, target)
+            openCodeBackend.sendInContinuationSession(
+                sessionId = newSessionId,
+                modelId = target.id,
+                workspaceUri = ws,
+                prompt = PromptExpansion.hidden(summary) + cleanPrompt.ifBlank { "Continue from the summary above." },
+                attachments = safeAtts,
+                titleHint = titleHint
+            )
+        }
+        return true
+    }
+
+    private fun handleOpenCodeFallbackError(
+        sessionId: String,
+        failedModelId: String,
+        kind: ai.aishaai.data.agent.opencode.OpenCodeErrorKind,
+        rawMsg: String,
+        lastPrompt: String?
+    ): Boolean {
+        if (kind == ai.aishaai.data.agent.opencode.OpenCodeErrorKind.AUTH_401) return false
+        if (!ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled.value) return false
+        val rootId = effectiveRootChatId() ?: sessionId
+        val snapshot = messages.value.toList()
+        val ws = store.currentConversation.value?.workspaceUri.orEmpty()
+        val titleHint = store.currentConversation.value?.title ?: "New Chat"
+
+        // 402 (credits exhausted on paid model): switch immediately to a free model
+        if (kind == ai.aishaai.data.agent.opencode.OpenCodeErrorKind.CREDITS_402) {
+            triedFallbackModels.add(failedModelId)
+            val freeCandidates = ai.aishaai.data.routing.SmartRoutingPreferences.resolveFallbackModels(
+                openCodeBackend.availableModels.value,
+                excludeModelIds = triedFallbackModels,
+                freeOnly = true
+            )
+            val next = freeCandidates.firstOrNull() ?: return false
+            triedFallbackModels.add(next.id)
+            rotateToOpenCodeModel(
+                rootId = rootId,
+                next = next,
+                snapshot = snapshot,
+                ws = ws,
+                titleHint = titleHint,
+                prompt = lastPrompt ?: lastSentRawPrompt.orEmpty(),
+                notices = listOf(
+                    "Credit kam hai (402) — paid model chhodkar free model par shift ho raha hai.",
+                    "Ab ${next.displayName} chal raha hai"
+                ),
+                blocker = "402 credits low on $failedModelId"
+            )
+            return true
+        }
+
+        // 429 / temporary failure on free model: wait 75s (1-2 min), retry once, then rotate to next fallback model
+        if (kind == ai.aishaai.data.agent.opencode.OpenCodeErrorKind.RATE_LIMIT_429 ||
+            kind == ai.aishaai.data.agent.opencode.OpenCodeErrorKind.OTHER
+        ) {
+            val shouldWaitAndRetrySame = retriedRateLimitModels.add(failedModelId)
+            fallbackRetryJob?.cancel()
+            fallbackRetryJob = viewModelScope.launch {
+                if (shouldWaitAndRetrySame) {
+                    val waitSec = 75
+                    ai.aishaai.data.routing.ChatContinuationStore.appendNotice(
+                        rootId,
+                        "429 / limit ($failedModelId) — ${waitSec}s ruk kar dobara try kar rahe hain..."
+                    )
+                    for (sec in waitSec downTo 1) {
+                        val msg = "Rate limit (429) — ${sec}s me retry hoga..."
+                        _fallbackWaitingNotice.value = msg
+                        openCodeBackend.setLiveNotice(msg)
+                        delay(1_000)
+                    }
+                    _fallbackWaitingNotice.value = null
+                    openCodeBackend.setLiveNotice(null)
+                    val retryPrompt = lastPrompt ?: lastSentRawPrompt.orEmpty()
+                    val modelObj = openCodeBackend.availableModels.value.firstOrNull { it.id == failedModelId }
+                    val safePrompt = sanitizePromptForModel(retryPrompt, modelObj)
+                    withContext(Dispatchers.Main) {
+                        openCodeBackend.sendInContinuationSession(
+                            sessionId = sessionId,
+                            modelId = failedModelId,
+                            workspaceUri = ws,
+                            prompt = safePrompt.ifBlank { "Continue from where we stopped." },
+                            attachments = filterAttachmentsForModel(lastSentAttachments, modelObj),
+                            titleHint = titleHint
+                        )
+                    }
+                } else {
+                    triedFallbackModels.add(failedModelId)
+                    val nextList = ai.aishaai.data.routing.SmartRoutingPreferences.resolveFallbackModels(
+                        openCodeBackend.availableModels.value,
+                        excludeModelIds = triedFallbackModels,
+                        freeOnly = true
+                    )
+                    val next = nextList.firstOrNull() ?: run {
+                        ai.aishaai.data.routing.ChatContinuationStore.appendNotice(
+                            rootId,
+                            "Sabhi fallback free models abhi busy hain ($rawMsg). Thodi der baad try karein."
+                        )
+                        return@launch
+                    }
+                    triedFallbackModels.add(next.id)
+                    rotateToOpenCodeModel(
+                        rootId = rootId,
+                        next = next,
+                        snapshot = messages.value.toList(),
+                        ws = ws,
+                        titleHint = titleHint,
+                        prompt = lastPrompt ?: lastSentRawPrompt.orEmpty(),
+                        notices = listOf("Ab ${next.displayName} chal raha hai"),
+                        blocker = "Fallback after 429/error on $failedModelId: $rawMsg"
+                    )
+                }
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun rotateToOpenCodeModel(
+        rootId: String,
+        next: AiModel,
+        snapshot: List<ChatMessage>,
+        ws: String,
+        titleHint: String,
+        prompt: String,
+        notices: List<String>,
+        blocker: String
+    ) {
+        val cleanPrompt = sanitizePromptForModel(prompt, next)
+        val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(snapshot, cleanPrompt, blocker)
+        val newSessionId = ai.aishaai.data.agent.opencode.OpenCodeChatBackend.newId("ses", descending = true)
+        val rootAgent = ai.aishaai.data.routing.ChatContinuationStore.threadFor(rootId)?.rootAgent
+            ?: store.currentConversation.value?.agent
+            ?: AgentKind.OPENCODE
+        viewModelScope.launch(Dispatchers.Main) {
+            ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                rootChatId = rootId,
+                rootAgent = rootAgent,
+                segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.OPENCODE, newSessionId, next.id, notices.lastOrNull()),
+                snapshotBeforeSwitch = snapshot,
+                notices = notices
+            )
+            openCodeBackend.sendInContinuationSession(
+                sessionId = newSessionId,
+                modelId = next.id,
+                workspaceUri = ws,
+                prompt = PromptExpansion.hidden(summary) + cleanPrompt.ifBlank { "Continue from the summary above." },
+                attachments = filterAttachmentsForModel(lastSentAttachments, next),
+                titleHint = titleHint
+            )
+        }
+    }
+
+    private fun sanitizePromptForModel(prompt: String, model: AiModel?): String {
+        val isFree = model?.isFree == true ||
+            (model?.id?.contains(":free", ignoreCase = true) == true) ||
+            (model?.id?.contains("-free", ignoreCase = true) == true)
+        if (!isFree) return prompt
+        val res = ai.aishaai.data.routing.PromptSecretSanitizer.sanitize(prompt, redactEnvMentions = true)
+        if (res.redactedCount > 0) {
+            ai.aishaai.ui.components.AppToastHelper.showToast(
+                "API keys / .env details free model se hide kiye gaye",
+                ai.aishaai.ui.components.ChatToastType.INFO
+            )
+        }
+        return res.text
+    }
+
+    private fun filterAttachmentsForModel(atts: List<ChatAttachment>, model: AiModel?): List<ChatAttachment> {
+        val isFree = model?.isFree == true || (model?.id?.contains(":free", ignoreCase = true) == true)
+        if (!isFree) return atts
+        return atts.filterNot { ai.aishaai.data.routing.PromptSecretSanitizer.isSensitiveAttachment(it) }
     }
     /**
      * `/plu:` plugin skills and custom slash commands are expanded here, for every agent. Attached files go along as a
@@ -780,13 +1158,106 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun dispatch(prompt: String) = when {
-        isClaudeActive -> claudeBackend.sendMessage(prompt)
-        isOpenCodeActive -> openCodeBackend.sendMessage(prompt)
-        isCodexActive -> codexBackend.sendMessage(prompt)
-        isLocalActive -> localBackend.sendMessage(prompt)
-        isDshActive -> dshBackend.sendMessage(prompt)
-        else -> agyBackend.sendMessage(prompt)
+    private fun dispatch(prompt: String) {
+        val rawCollapsed = PromptExpansion.collapse(prompt).trim()
+        lastSentRawPrompt = rawCollapsed
+        lastSentAttachments = store.attachments.value
+        triedFallbackModels.clear()
+        retriedRateLimitModels.clear()
+
+        val curConv = store.currentConversation.value
+        val rootId = effectiveRootChatId()
+        val manualOverride = ai.aishaai.data.routing.SmartRoutingPreferences.manualOverrideFor(rootId)
+        val autoSwitch = ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled.value
+        val hybridAuto = ai.aishaai.data.routing.SmartRoutingPreferences.hybridAutoMode.value
+
+        if (!isClaudeActive && !isCodexActive && !isLocalActive && !isDshActive && curConv?.isCloud != true) {
+            val attCount = store.attachments.value.size
+            // Hybrid Smart Auto routing when user hasn't manually overridden this chat's model
+            if (manualOverride == null && autoSwitch && hybridAuto && !openCodeBackend.state.value.isBlocking) {
+                val cls = ai.aishaai.data.routing.SmartTaskClassifier.classify(rawCollapsed, attCount)
+                val freeFallback = ai.aishaai.data.routing.SmartRoutingPreferences
+                    .resolveFallbackModels(openCodeBackend.availableModels.value, freeOnly = true)
+                    .firstOrNull()
+
+                if (!isOpenCodeActive && cls.complexity == ai.aishaai.data.routing.TaskComplexity.LIGHT && freeFallback != null) {
+                    val rid = rootId ?: curConv?.id ?: UUID.randomUUID().toString()
+                    _activeRootChatId.value = rid
+                    val snapshot = messages.value.toList()
+                    val safePrompt = sanitizePromptForModel(prompt, freeFallback)
+                    val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(snapshot, PromptExpansion.collapse(safePrompt), "Auto light task routing")
+                    val newSessionId = ai.aishaai.data.agent.opencode.OpenCodeChatBackend.newId("ses", descending = true)
+                    val notice = "Auto (Light) → ${freeFallback.displayName}"
+                    ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                        rootChatId = rid,
+                        rootAgent = AgentKind.AGY,
+                        segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.OPENCODE, newSessionId, freeFallback.id, notice),
+                        snapshotBeforeSwitch = snapshot,
+                        notices = listOf(notice)
+                    )
+                    agyBackend.detach()
+                    store.attachments.value = filterAttachmentsForModel(store.attachments.value, freeFallback)
+                    openCodeBackend.sendInContinuationSession(
+                        sessionId = newSessionId,
+                        modelId = freeFallback.id,
+                        workspaceUri = curConv?.workspaceUri.orEmpty(),
+                        prompt = if (snapshot.isNotEmpty()) PromptExpansion.hidden(summary) + safePrompt else safePrompt,
+                        attachments = store.attachments.value,
+                        titleHint = curConv?.title ?: "New Chat"
+                    )
+                    return
+                }
+
+                if (!isOpenCodeActive && isAgyQuotaCurrentlyEmpty()) {
+                    val anyFallback = ai.aishaai.data.routing.SmartRoutingPreferences
+                        .resolveFallbackModels(openCodeBackend.availableModels.value)
+                        .firstOrNull()
+                    if (anyFallback != null && handleAgyQuotaExhausted(curConv?.id ?: "", rawCollapsed, "0% quota remaining")) {
+                        return
+                    }
+                }
+
+                if (!isOpenCodeActive) {
+                    agyBackend.autoThinkingBudgetOverride = ai.aishaai.data.routing.SmartTaskClassifier.recommendedAgyThinkingBudget(rawCollapsed, attCount)
+                } else if (cls.complexity == ai.aishaai.data.routing.TaskComplexity.HEAVY && rootId != null) {
+                    val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(rootId)
+                    val seg = thread?.segments?.lastOrNull()
+                    val agyModelId = agyBackend.selectedModelId.value.ifBlank {
+                        agyBackend.availableModels.value.firstOrNull()?.id.orEmpty()
+                    }
+                    if (thread?.rootAgent == AgentKind.AGY &&
+                        seg?.notice?.startsWith("Auto (Light)") == true &&
+                        AgentKind.AGY in enabledAgents.value &&
+                        systemConnectionState.value.isHubOnline &&
+                        !isAgyQuotaCurrentlyEmpty() &&
+                        agyModelId.isNotBlank()
+                    ) {
+                        val snapshot = messages.value.toList()
+                        val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(snapshot, rawCollapsed, "Heavy task routed back to Antigravity")
+                        switchOpenCodeChatBackToAgy(rootId, agyModelId)
+                        agyBackend.autoThinkingBudgetOverride = ai.aishaai.data.routing.SmartTaskClassifier.recommendedAgyThinkingBudget(rawCollapsed, attCount)
+                        agyBackend.sendMessage(PromptExpansion.hidden(summary) + prompt)
+                        return
+                    }
+                }
+            }
+
+            if (isOpenCodeActive) {
+                val curModel = openCodeBackend.availableModels.value.firstOrNull { it.id == openCodeBackend.selectedModelId.value }
+                store.attachments.value = filterAttachmentsForModel(store.attachments.value, curModel)
+                openCodeBackend.sendMessage(sanitizePromptForModel(prompt, curModel))
+                return
+            }
+        }
+
+        when {
+            isClaudeActive -> claudeBackend.sendMessage(prompt)
+            isOpenCodeActive -> openCodeBackend.sendMessage(prompt)
+            isCodexActive -> codexBackend.sendMessage(prompt)
+            isLocalActive -> localBackend.sendMessage(prompt)
+            isDshActive -> dshBackend.sendMessage(prompt)
+            else -> agyBackend.sendMessage(prompt)
+        }
     }
 
     /** A chat's first message waiting (briefly) for its Agent memory text, and the messages typed meanwhile. */
@@ -1139,9 +1610,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * show here when the user chose so (Settings → Jarvis: none, their own Jarvis text chats, or all Jarvis chats).
      */
     val conversations: StateFlow<List<Conversation>> = combine(
-        // Teams' own chats (a member's seat in a group, side chats, tasks) are not listed; DMs the user opened are
-        combine(allConversations, ai.aishaai.data.agent.HiddenChats.hiddenFromList) { all, hidden ->
-            if (hidden.isEmpty()) all else all.filter { it.id !in hidden }
+        // Teams' own chats (a member's seat in a group, side chats, tasks) and continuation child sessions are hidden
+        combine(
+            allConversations,
+            ai.aishaai.data.agent.HiddenChats.hiddenFromList,
+            ai.aishaai.data.routing.ChatContinuationStore.version
+        ) { all, hidden, _ ->
+            val contHidden = ai.aishaai.data.routing.ChatContinuationStore.hiddenChildSessionIds()
+            all.filter { it.id !in hidden && it.id !in contHidden }
         },
         ai.aishaai.data.jarvis.JarvisPreferences.chatIds, ai.aishaai.data.jarvis.JarvisPreferences.enabled.state,
         ai.aishaai.data.jarvis.JarvisPreferences.jarvisInAll.state, ai.aishaai.data.jarvis.JarvisManagers.managers
@@ -1195,7 +1671,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Antigravity's chat state (shared store); Claude Code keeps its own, see [messages]. */
     private val _messages = store.messages
-    private val agentMessages = byAgent(_messages, claudeBackend.messages, openCodeBackend.messages, codexBackend.messages, localBackend.messages, dshBackend.messages)
+    private val rawAgentMessages = byAgent(_messages, claudeBackend.messages, openCodeBackend.messages, codexBackend.messages, localBackend.messages, dshBackend.messages)
+    private val agentMessages: StateFlow<List<ChatMessage>> = combine(
+        rawAgentMessages,
+        _activeRootChatId,
+        store.currentConversation,
+        ai.aishaai.data.routing.ChatContinuationStore.archivedMessages,
+        ai.aishaai.data.routing.ChatContinuationStore.version
+    ) { msgs, rootId, conv, _, _ ->
+        val rid = rootId?.takeIf { it.isNotBlank() } ?: conv?.id
+        if (rid != null && ai.aishaai.data.routing.ChatContinuationStore.threadFor(rid) != null) {
+            val combined = ai.aishaai.data.routing.ChatContinuationStore.combinedMessages(rid, msgs)
+            val targetConvId = conv?.id ?: rid
+            if (targetConvId == rid) combined else combined.map { it.copy(conversationId = targetConvId) }
+        } else {
+            msgs.filterNot { ai.aishaai.data.routing.ChatContinuationStore.isHiddenHandoffPrompt(it) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, rawAgentMessages.value)
     /**
      * Messages of the chat on screen, from the agent that owns it; while the agent loads a chat opened before, its kept
      * newest part (see [ChatTails]).

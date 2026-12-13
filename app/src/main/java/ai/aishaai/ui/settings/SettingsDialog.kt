@@ -160,6 +160,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     /** One DeepSeek Harness page (which one: the dialog's dshPage). */
     DSH_PAGE({ L.common.deepseekHarness }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
     AGENTS({ L.settings.dialog.agents }, { L.settings.dialog.runAntigravityClaudeCodeOpencodeCodex }),
+    SMART_ROUTING({ "Smart Auto & Rotation" }, { "Hybrid Auto, OpenRouter fallback chain aur rules" }),
     GLOBAL_CONTEXT({ L.settings.dialog.globalContext }, { L.settings.dialog.whatEveryChatIsToldAbout }),
     AGENT_MEMORY({ L.settings.dialog.agentMemoryHistory }, { L.settings.dialog.memoriesEveryAgentKeepsAcrossChats }),
     AGENT_HISTORY({ L.settings.dialog.savedChats }, { L.settings.dialog.theChatHistoryTheAgentsCan }),
@@ -1075,6 +1076,19 @@ fun SettingsDialog(
                             currentSection = SettingsSection.OPENCODE_PAGE
                         }
                     }
+                    SettingsSection.SMART_ROUTING -> ai.aishaai.ui.routing.SmartRoutingSettingsPage(
+                        openCode = openCode,
+                        cardBg = cardBg,
+                        cardBorder = cardBorder,
+                        onOpenOpenRouterProviders = {
+                            if (openCode != null) {
+                                openCodePage = ai.aishaai.ui.opencode.OpenCodeSettingsPage.PROVIDERS
+                                currentSection = SettingsSection.OPENCODE_PAGE
+                            } else {
+                                currentSection = SettingsSection.AGENTS
+                            }
+                        }
+                    )
                     SettingsSection.CODEX -> if (codex != null) {
                         ai.aishaai.ui.codex.CodexSettingsGroup(codex, cardBg) { page ->
                             codexPage = page
@@ -1381,6 +1395,8 @@ private fun MainSettingsMenu(
                 }),
                 if (agyOn) row(SettingsSection.ANTIGRAVITY, Icons.Outlined.RocketLaunch, GeminiBlue,
                     if (activeMcp > 0) "$activeMcp MCP" else null) else null,
+                row(SettingsSection.SMART_ROUTING, Icons.Outlined.Tune, GeminiBlue,
+                    if (ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled.collectAsState().value) L.common.on else L.common.off),
                 if (claude != null && claudeOn) row(SettingsSection.CLAUDE, Icons.Outlined.AutoAwesome, ClaudeAccent, claudeValue, claudeColor) else null,
                 if (openCode != null && openCodeOn) row(SettingsSection.OPENCODE, Icons.Outlined.Code, ai.aishaai.ui.components.OpenCodeAccent, openCodeState?.label,
                     if (openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.READY) QuotaGreen else c.warning) else null,
@@ -1476,7 +1492,9 @@ private fun AntigravitySettingsMenu(
                 SettingsRowItem(Icons.Outlined.Cloud, GeminiBlue, SettingsSection.AGY_CLOUD.title,
                     if (cloudOn) L.common.on else L.common.off, if (cloudOn) QuotaGreen else null) { onNavigate(SettingsSection.AGY_CLOUD) },
                 SettingsRowItem(Icons.Outlined.HeadsetMic, GeminiBlue, SettingsSection.AGY_VOICE.title,
-                    if (voiceBubbleOn) L.settings.dialog.floatingOn else null, if (voiceBubbleOn) QuotaGreen else null) { onNavigate(SettingsSection.AGY_VOICE) }
+                    if (voiceBubbleOn) L.settings.dialog.floatingOn else null, if (voiceBubbleOn) QuotaGreen else null) { onNavigate(SettingsSection.AGY_VOICE) },
+                SettingsRowItem(Icons.Outlined.Tune, GeminiBlue, SettingsSection.SMART_ROUTING.title,
+                    if (ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled.collectAsState().value) L.common.on else L.common.off) { onNavigate(SettingsSection.SMART_ROUTING) }
             ),
             listOf(
                 SettingsRowItem(Icons.Outlined.Hub, GeminiBlue, SettingsSection.MCP.title, mcpValue, mcpColor) { onNavigate(SettingsSection.MCP) },

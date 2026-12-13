@@ -160,6 +160,41 @@ class OpenCodeChatBackend(
     /** Called after each finished turn. */
     var onTurnFinished: () -> Unit = {}
 
+    /**
+     * Called when an OpenCode turn fails with a provider error (401/402/429/etc.) so the Smart Fallback Coordinator
+     * can handle rate-limit waits, credit exhaustion, or free-model rotation. Return true if handled.
+     */
+    var onTurnErrorForFallback: ((sessionId: String, modelId: String, kind: OpenCodeErrorKind, message: String, lastPrompt: String?) -> Boolean)? = null
+
+    /** Updates the live retry/wait banner text shown in the chat controls strip. */
+    fun setLiveNotice(text: String?) {
+        _notice.value = text
+    }
+
+    /** Attaches [sessionId] and sends [prompt] on [modelId] without wiping existing continuation state. */
+    fun sendInContinuationSession(
+        sessionId: String,
+        modelId: String,
+        workspaceUri: String,
+        prompt: String,
+        attachments: List<ChatAttachment> = emptyList(),
+        titleHint: String = "New Chat"
+    ) {
+        val conv = _conversations.value.find { it.id == sessionId } ?: Conversation(
+            id = sessionId,
+            title = titleHint,
+            modelId = modelId,
+            sessionId = sessionId,
+            workspaceUri = workspaceUri,
+            agent = AgentKind.OPENCODE
+        )
+        _selectedModelId.value = modelId
+        _variant.value = rememberedVariant(modelId)
+        store.currentConversation.value = conv.copy(modelId = modelId, workspaceUri = workspaceUri.ifBlank { conv.workspaceUri })
+        store.attachments.value = attachments
+        sendMessage(prompt)
+    }
+
     // ---- below: only touched on [worker]
     private val worker = Dispatchers.Default.limitedParallelism(1)
     private val transcript = OpenCodeTranscript()
@@ -465,14 +500,40 @@ class OpenCodeChatBackend(
                 client.get("/model")
                     .onSuccess { res ->
                         val list = res.obj().a("data").orEmpty().mapNotNull { it.obj() }
-                            .filter { (it.str("type") ?: "chat") == "chat" && it.bool("enabled") != false && it.str("status") != "deprecated" }
-                            .map { m ->
+                            .filter {
+                                (it.str("type") ?: "chat") == "chat" &&
+                                    it.bool("enabled") != false &&
+                                    it.str("status") != "deprecated"
+                            }
+                            .mapNotNull { m ->
                                 val provider = m.str("providerID").orEmpty()
-                                val id = "$provider/${m.str("id")}"
-                                val free = m.a("cost").orEmpty().firstOrNull().obj()?.let { c -> (c.dbl("input") ?: 1.0) == 0.0 && (c.dbl("output") ?: 1.0) == 0.0 } == true
+                                val rawId = m.str("id").orEmpty()
+                                val id = "$provider/$rawId"
+                                val displayName = m.str("name") ?: rawId
+                                val idLow = id.lowercase()
+                                val nameLow = displayName.lowercase()
+                                // Exclude non-chat batch/tee endpoints
+                                if (idLow.contains(":batch") || idLow.contains(":tee") || nameLow.contains(":batch") || nameLow.contains(":tee")) {
+                                    return@mapNotNull null
+                                }
+                                val caps = m.o("capabilities")
+                                val toolSupport = caps.bool("toolcall")
+                                    ?: caps.bool("tool_call")
+                                    ?: caps.bool("tools")
+                                    ?: caps.bool("function_calling")
+                                // Only keep models that support tool calling (when explicitly false, exclude)
+                                if (toolSupport == false) return@mapNotNull null
+                                val freeByCost = m.a("cost").orEmpty().firstOrNull().obj()?.let { c ->
+                                    (c.dbl("input") ?: 1.0) == 0.0 && (c.dbl("output") ?: 1.0) == 0.0
+                                } == true
+                                val free = freeByCost ||
+                                    idLow.endsWith(":free") ||
+                                    idLow.contains("-free") ||
+                                    nameLow.contains(" free") ||
+                                    nameLow.endsWith("(free)")
                                 AiModel(
                                     id = id,
-                                    displayName = m.str("name") ?: m.str("id").orEmpty(),
+                                    displayName = displayName,
                                     description = buildString {
                                         append(names[provider] ?: provider)
                                         m.o("limit").long("context")?.takeIf { it > 0 }?.let { append(L.agent.openCodeChatBackend.valueKContext(it / 1000)) }
@@ -481,11 +542,14 @@ class OpenCodeChatBackend(
                                     isDefault = id == defaultId,
                                     key = id,
                                     baseName = names[provider] ?: provider,
-                                    supportsThinking = m.o("capabilities").bool("reasoning") == true || m.o("compatibility").str("reasoningField") != null,
+                                    supportsThinking = caps.bool("reasoning") == true || m.o("compatibility").str("reasoningField") != null,
                                     // OpenCode does not pass images to a model whose input lacks "image" (it tells the model it cannot read them)
-                                    supportsImages = m.o("capabilities").a("input")?.let { input ->
+                                    supportsImages = caps.a("input")?.let { input ->
                                         input.any { (it as? JsonPrimitive)?.content?.startsWith("image") == true }
-                                    }
+                                    },
+                                    isFree = free,
+                                    supportsTools = toolSupport ?: true,
+                                    providerId = provider
                                 )
                             }
                             .sortedWith(compareBy({ !it.isDefault }, { it.baseName.lowercase() }, { it.displayName.lowercase() }))
@@ -908,9 +972,26 @@ class OpenCodeChatBackend(
     }
 
     private fun fail(msgId: String, title: String, e: Throwable?) {
-        Log.w(TAG, "$title: ${e?.message}")
+        val raw = e?.message ?: L.agent.openCodeChatBackend.unknownError
+        Log.w(TAG, "$title: $raw")
+        val kind = classifyOpenCodeError(null, raw)
+        val prompt = transcript.userMessage(msgId)?.text ?: transcript.lastUserPromptText()
+        val sid = attachedId
+        if (sid != null && kind != OpenCodeErrorKind.AUTH_401 &&
+            onTurnErrorForFallback?.invoke(sid, _selectedModelId.value, kind, raw, prompt) == true) {
+            transcript.removeLocalPrompt(msgId)
+            running.remove(sid)
+            publishConversations()
+            _isStreaming.value = false
+            return
+        }
         transcript.removeLocalPrompt(msgId)
-        transcript.addError(title, e?.message ?: L.agent.openCodeChatBackend.unknownError)
+        val displayMsg = if (kind == OpenCodeErrorKind.AUTH_401) {
+            "API key galat hai (401) — Settings me apni API key check karein.\n$raw"
+        } else {
+            raw
+        }
+        transcript.addError(if (kind == OpenCodeErrorKind.AUTH_401) "API key galat hai (401)" else title, displayMsg)
         attachedId?.let { running.remove(it) }
         publishConversations()
         emitNow()
@@ -1311,10 +1392,21 @@ class OpenCodeChatBackend(
         val changed = transcript.apply(type, d)
         if (type == "session.retry.scheduled" && transcript.retries > OpenCodeTranscript.MAX_RETRIES) {
             // OpenCode would keep retrying a provider that keeps failing: stop after a few tries and say why
-            val why = transcript.lastRetryError
+            val errObj = transcript.lastTurnError
+            val why = transcript.lastRetryError.ifBlank { errObj.str("message").orEmpty() }
+            val kind = classifyOpenCodeError(errObj, why)
+            val prompt = transcript.lastUserPromptText()
+            if (kind != OpenCodeErrorKind.AUTH_401 &&
+                onTurnErrorForFallback?.invoke(sid, _selectedModelId.value, kind, why, prompt) == true) {
+                transcript.setNotice(null)
+                emitNow()
+                backendScope.launch { interrupt(sid) }
+                return
+            }
             transcript.addError(
-                "Gave up after ${OpenCodeTranscript.MAX_RETRIES} retries",
-                "The provider kept failing" + (if (why.isNotBlank()) ": $why" else ".") + " Try again later or pick another model."
+                if (kind == OpenCodeErrorKind.AUTH_401) "API key galat hai (401)" else "Gave up after ${OpenCodeTranscript.MAX_RETRIES} retries",
+                if (kind == OpenCodeErrorKind.AUTH_401) "API key galat hai — Settings me apni API key check karein. $why"
+                else "The provider kept failing" + (if (why.isNotBlank()) ": $why" else ".") + " Try again later or pick another model."
             )
             transcript.setNotice(null)
             emitNow()
@@ -1322,7 +1414,28 @@ class OpenCodeChatBackend(
             return
         }
         when (type) {
-            "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted" -> {
+            "session.execution.failed" -> {
+                val errObj = d.o("error") ?: transcript.lastTurnError
+                val why = errObj.str("message").orEmpty()
+                val kind = classifyOpenCodeError(errObj, why)
+                val prompt = transcript.lastUserPromptText()
+                if (kind != OpenCodeErrorKind.AUTH_401 &&
+                    onTurnErrorForFallback?.invoke(sid, _selectedModelId.value, kind, why, prompt) == true) {
+                    emitNow()
+                    onTurnFinished()
+                    return
+                }
+                emitNow()
+                onTurnFinished()
+                val id = sid
+                backendScope.launch(worker) {
+                    delay(400)
+                    if (attachedId == id && !transcript.isTurnActive) reload(id, latestOnly = true)
+                    scheduleRefresh()
+                }
+                return
+            }
+            "session.execution.succeeded", "session.execution.interrupted" -> {
                 emitNow()
                 if (type == "session.execution.succeeded") titleIfMissing(sid)
                 onTurnFinished()

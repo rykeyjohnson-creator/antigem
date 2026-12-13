@@ -239,6 +239,8 @@ fun ChatInputBar(
      */
     expanded: Boolean = false,
     onExpandedChange: (Boolean) -> Unit = {},
+    /** True when Hybrid Smart Auto is actively choosing the model for this chat. */
+    isAutoMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1300,10 +1302,11 @@ fun ChatInputBar(
                                     onOpenModelSelector()
                                 },
                                 shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.background,
+                                color = if (isAutoMode) familyColor.copy(alpha = 0.08f) else MaterialTheme.colorScheme.background,
                                 border = BorderStroke(
                                     1.dp,
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                    if (isAutoMode) familyColor.copy(alpha = 0.35f)
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                                 )
                             ) {
                                 Row(
@@ -1318,7 +1321,7 @@ fun ChatInputBar(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = selectedModel.displayName,
+                                        text = if (isAutoMode) "Auto · ${selectedModel.displayName}" else selectedModel.displayName,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,

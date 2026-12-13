@@ -24,13 +24,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.ImageNotSupported
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -74,7 +90,7 @@ import ai.aishaai.i18n.L
  * 5h / 7d share left on top, then its models, each with a Low / Medium / High selector. The pencil turns on group
  * editing, where any model can be moved to another group (kept on this device, wins over the automatic match).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ModelSelectorBottomSheet(
     selectedModelId: String,
@@ -84,6 +100,13 @@ fun ModelSelectorBottomSheet(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onSelectModel: (String) -> Unit,
+    isAutoActive: Boolean = false,
+    onSelectAuto: (() -> Unit)? = null,
+    freeFallbackModels: List<AiModel> = emptyList(),
+    openCodeEnabled: Boolean = true,
+    onEnableOpenCode: (() -> Unit)? = null,
+    onOpenProvidersSettings: (() -> Unit)? = null,
+    onOpenSmartRoutingSettings: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -91,9 +114,22 @@ fun ModelSelectorBottomSheet(
     val overrides by ModelGroupPrefs.overrides(QuotaAgent.AGY).collectAsState()
     val pillWindow by ModelGroupPrefs.pillWindow(QuotaAgent.AGY).collectAsState()
     var editing by remember { mutableStateOf(false) }
+    var fallbackQuery by remember { mutableStateOf("") }
 
     val groups = remember(quotaSummary) { AgyQuotaGroups.groups(quotaSummary) }
     val families = remember(availableModels) { groupModelsByBaseName(availableModels) }
+    val filteredFallbacks = remember(freeFallbackModels, fallbackQuery) {
+        freeFallbackModels.filter { m ->
+            ai.aishaai.data.routing.SmartRoutingPreferences.isModelChatAndToolCapable(m) &&
+                (fallbackQuery.isBlank() || m.displayName.contains(fallbackQuery, true) || m.id.contains(fallbackQuery, true) || m.baseName.contains(fallbackQuery, true))
+        }.sortedWith(
+            compareBy<AiModel>(
+                { it.isFree != true },
+                { !ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(it) },
+                { it.displayName.lowercase() }
+            )
+        )
+    }
     // the open chat's thinking level ("high"): picking another model keeps it when that model has it
     val currentLevel = remember(availableModels, selectedModelId) {
         availableModels.firstOrNull { it.id == selectedModelId }?.let { m -> m.levelKey.ifBlank { m.tier.orEmpty() } }.orEmpty()
@@ -152,7 +188,7 @@ fun ModelSelectorBottomSheet(
                     PillWindowRow(pillWindow, AgyAccent) { ModelGroupPrefs.setPillWindow(QuotaAgent.AGY, it) }
             }
 
-            if (availableModels.isEmpty()) {
+            if (availableModels.isEmpty() && filteredFallbacks.isEmpty()) {
                 NoModelsCard()
             } else {
                 // the list takes the room left under the header, so the sheet only grows to its cap and then scrolls
@@ -160,6 +196,20 @@ fun ModelSelectorBottomSheet(
                     Modifier.fillMaxWidth().weight(1f, fill = false),
                     contentPadding = PaddingValues(bottom = 8.dp)
                 ) {
+                    if (onSelectAuto != null && !editing) {
+                        item(key = "smart_auto_card") {
+                            SmartAutoModeCard(
+                                active = isAutoActive,
+                                onClick = {
+                                    onSelectAuto()
+                                    onDismiss()
+                                }
+                            )
+                        }
+                    }
+                    if (availableModels.isEmpty()) {
+                        item(key = "no_agy_models") { NoModelsCard() }
+                    }
                     sections.forEach { section ->
                         val accent = section.group?.let(::agyGroupColor) ?: AgyAccent
                         item(key = "h_${section.group?.id ?: "_none"}") {
@@ -175,7 +225,7 @@ fun ModelSelectorBottomSheet(
                             val key = AgyQuotaGroups.modelKey(family.variants.first().model)
                             AgyModelCard(
                                 family = family,
-                                selectedModelId = selectedModelId,
+                                selectedModelId = if (isAutoActive) "" else selectedModelId,
                                 currentLevel = currentLevel,
                                 accent = accent,
                                 editing = editing,
@@ -199,6 +249,144 @@ fun ModelSelectorBottomSheet(
                             )
                         }
                     }
+
+                    if (!editing && (onEnableOpenCode != null || freeFallbackModels.isNotEmpty() || onOpenProvidersSettings != null)) {
+                        item(key = "h_free_openrouter") {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "OPENROUTER & FREE CODING MODELS",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (filteredFallbacks.isNotEmpty()) {
+                                    Text(
+                                        "${filteredFallbacks.size} models",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!openCodeEnabled && onEnableOpenCode != null) {
+                            item(key = "enable_opencode_card") {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = ai.aishaai.theme.AppColors.card,
+                                    border = BorderStroke(1.dp, AgyAccent.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Text(
+                                            "Free Coding Models & OpenRouter Enable Karein",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.5.sp
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            "OpenCode enable karke bina-key Free models aur OpenRouter models seedhe yahin se use karein.",
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        Button(
+                                            onClick = { onDismiss(); onEnableOpenCode() },
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = AgyAccent, contentColor = Color.White),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("Enable OpenCode & Free Fallback")
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (freeFallbackModels.size > 6) {
+                                item(key = "fallback_search") {
+                                    OutlinedTextField(
+                                        value = fallbackQuery,
+                                        onValueChange = { fallbackQuery = it },
+                                        singleLine = true,
+                                        leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
+                                        placeholder = { Text("Search OpenRouter / free coding models", fontSize = 13.sp) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            if (filteredFallbacks.isEmpty()) {
+                                item(key = "no_fallback_models") {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = ai.aishaai.theme.AppColors.card,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                    ) {
+                                        Column(Modifier.padding(14.dp)) {
+                                            Text(
+                                                "Koi chat+tool coding model load nahi hua",
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 13.sp
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                "OpenCode / OpenRouter connect karne ke liye neeche OpenRouter Setup button dabayein.",
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                items(filteredFallbacks, key = { "fb_${it.id}" }) { m ->
+                                    val active = !isAutoActive && m.id == selectedModelId
+                                    FallbackCodingModelCard(
+                                        model = m,
+                                        active = active,
+                                        onClick = {
+                                            onSelectModel(m.id)
+                                            onDismiss()
+                                        },
+                                        modifier = Modifier.padding(vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!editing && (onOpenProvidersSettings != null || onOpenSmartRoutingSettings != null)) {
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onOpenProvidersSettings?.let { openProv ->
+                        OutlinedButton(
+                            onClick = { onDismiss(); openProv() },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Outlined.Settings, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("OpenRouter Key", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                        }
+                    }
+                    onOpenSmartRoutingSettings?.let { openSmart ->
+                        OutlinedButton(
+                            onClick = { onDismiss(); openSmart() },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Rotation & Auto", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                        }
+                    }
                 }
             }
         }
@@ -213,6 +401,112 @@ private fun agyGroupColor(g: QuotaGroup): Color = when {
     g.id == "claude_gpt" || g.title.contains("claude", ignoreCase = true) || g.title.contains("gpt", ignoreCase = true) -> ClaudeAccent
     g.id == "gemini" || g.title.contains("gemini", ignoreCase = true) -> AgyAccent
     else -> Color(0xFF14B8A6)
+}
+
+@Composable
+private fun SmartAutoModeCard(active: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (active) AgyAccent.copy(alpha = 0.12f) else ai.aishaai.theme.AppColors.card,
+        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) AgyAccent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.AutoAwesome, null, tint = AgyAccent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Auto (Smart Credit Saver)", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Light → Free · Heavy → Antigravity · Quota khatam hone par auto-fallback",
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
+            if (active) {
+                Spacer(Modifier.width(8.dp))
+                ActiveModelBadge(AgyAccent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FallbackCodingModelCard(
+    model: AiModel,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = ai.aishaai.theme.AppColors.card,
+        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) AgyAccent.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        model.displayName,
+                        fontSize = 14.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        model.description.ifBlank { model.id },
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (active) {
+                    Spacer(Modifier.width(8.dp))
+                    ActiveModelBadge(AgyAccent)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            ModelCapabilityBadges(model)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ModelCapabilityBadges(model: AiModel) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val isFree = model.isFree == true
+        val priceLabel = if (isFree) "Free" else if (model.isFree == false) "Paid" else "Standard"
+        val priceColor = if (isFree) QuotaGreen else QuotaAmber
+        Surface(shape = RoundedCornerShape(6.dp), color = priceColor.copy(alpha = 0.14f)) {
+            Text(
+                text = priceLabel,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = priceColor,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            )
+        }
+        val imgSupported = model.supportsImages == true
+        val imgLabel = if (imgSupported) "Images: Yes" else "Images: No"
+        val imgColor = if (imgSupported) AgyAccent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        Surface(shape = RoundedCornerShape(6.dp), color = imgColor.copy(alpha = if (imgSupported) 0.14f else 0.08f)) {
+            Row(Modifier.padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (imgSupported) Icons.Outlined.Image else Icons.Outlined.ImageNotSupported,
+                    contentDescription = null,
+                    tint = imgColor,
+                    modifier = Modifier.size(11.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(text = imgLabel, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = imgColor)
+            }
+        }
+    }
 }
 
 @Composable

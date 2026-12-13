@@ -141,6 +141,19 @@ class AgyChatBackend(
     private val _quotaSummary = MutableStateFlow<ai.aishaai.domain.model.QuotaSummaryResponse?>(null)
     val quotaSummary: StateFlow<ai.aishaai.domain.model.QuotaSummaryResponse?> = _quotaSummary.asStateFlow()
 
+    /** Called when Antigravity rejects or ends a turn due to quota/credit exhaustion. Return true if handled by fallback. */
+    var onQuotaExhaustedFallback: ((conversationId: String, lastPrompt: String?, rawError: String) -> Boolean)? = null
+
+    /** Optional thinking budget override set by Hybrid Smart Auto for the next Antigravity turn. */
+    @Volatile var autoThinkingBudgetOverride: Int? = null
+
+    @Volatile private var lastQuotaFallbackKey: String? = null
+
+    private fun isQuotaExhaustedError(err: String): Boolean {
+        val low = err.lowercase()
+        return listOf("quota", "credit", "429", "resource_exhausted", "exhausted", "limit reached", "rate limit", "rate-limit").any { low.contains(it) }
+    }
+
     init {
         // moving a model to another quota group, or switching the pill between 5h and 7d, updates the pill right away
         ai.aishaai.domain.model.ModelGroupPrefs.init(application)
@@ -1581,6 +1594,25 @@ class AgyChatBackend(
                                             _optimisticSend.value?.conversationId == conversationId ||
                                             _streamRun.value?.let { it.conversationId == conversationId && it.loopRunning } == true
                                         maybeShowLiveVerificationDialog(conversationId, update, historyChunk, isLiveActive)
+                                        if (!historyChunk) {
+                                            val lastErr = update.main_trajectory_update?.last_step_error
+                                            val errStr = listOfNotNull(lastErr?.user_error_message, lastErr?.short_error, lastErr?.full_error)
+                                                .firstOrNull { it.isNotBlank() }.orEmpty()
+                                            if (errStr.isNotBlank() && isQuotaExhaustedError(errStr) && !errStr.contains("VALIDATION_REQUIRED")) {
+                                                val errKey = "$conversationId:${lastErr?.error_id?.ifBlank { errStr.hashCode().toString() }}"
+                                                if (errKey != lastQuotaFallbackKey) {
+                                                    lastQuotaFallbackKey = errKey
+                                                    val lastUserText = msgs.lastOrNull { it.role == MessageRole.USER }?.content
+                                                    if (onQuotaExhaustedFallback?.invoke(conversationId, lastUserText, errStr) == true) {
+                                                        withContext(Dispatchers.Main) {
+                                                            clearOptimisticSend()
+                                                            isPromptInFlight = false
+                                                            _isStreaming.value = false
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
 
 
@@ -2494,7 +2526,8 @@ class AgyChatBackend(
         val modelEnum = ai.aishaai.data.remote.AgyHubClient.resolveModelEnum(_selectedModelId.value)
         val selectedModel = _enabledModels.value.find { it.id == modelEnum }
         val supportsThinking = selectedModel?.supportsThinking ?: (modelEnum.contains("thinking", ignoreCase = true) || modelEnum.contains("flash", ignoreCase = true) || modelEnum.contains("pro", ignoreCase = true))
-        val thinkingBudget = if (supportsThinking) 8192 else 0
+        val thinkingBudget = if (supportsThinking) (autoThinkingBudgetOverride ?: 8192) else 0
+        autoThinkingBudgetOverride = null
 
         val convWorkspace = conv.workspaceUri
         val workspaceUri = ai.aishaai.data.remote.HostFileUri.of(convWorkspace)
@@ -2641,6 +2674,18 @@ class AgyChatBackend(
                     // a cloud chat: Google's limits (busy, daily VM time, chat limits) in plain words
                     val err = if (conv.isCloud) AgyCloud.friendlyError(rawErr) else rawErr
                     Log.e("ChatViewModel", "sendUserPrompt final error: $rawErr")
+                    if (!conv.isCloud && isQuotaExhaustedError(err) &&
+                        onQuotaExhaustedFallback?.invoke(conv.id, userPrompt, err) == true) {
+                        withContext(Dispatchers.Main) {
+                            clearOptimisticSend()
+                            isPromptInFlight = false
+                            _isStreaming.value = false
+                            hasSeenTurnActivity = false
+                            trajectoryEngine.cancelRunning()
+                            _messages.value = _messages.value.filterNot { it.id == assistantMsgId }
+                        }
+                        return@launch
+                    }
                     val formattedErr = formatStructuredErrorMessage(
                         title = when {
                             conv.isCloud -> L.agent.agyChatBackend.cloudAgent

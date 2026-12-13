@@ -265,6 +265,11 @@ object ChatFeedCache {
             MessageRole.SUMMARY -> {
                 msgItems.add(ChatFeedItem.Summary(msg))
             }
+            MessageRole.SYSTEM -> {
+                if (msg.content.isNotBlank()) {
+                    msgItems.add(ChatFeedItem.Divider("sys_${msg.id}", msg.content))
+                }
+            }
             MessageRole.USER -> {
                 if (ai.aishaai.data.jarvis.JarvisEvents.isEventMessage(msg.content)) {
                     msgItems.add(ChatFeedItem.JarvisEvent(msg))

@@ -113,7 +113,7 @@ object ChatContinuationStore {
             .map { it.copy(conversationId = rootChatId, isStreaming = false) }
         val noticeMsgs = notices.filter { it.isNotBlank() }.mapIndexed { idx, line ->
             ChatMessage(
-                id = "sys_switch_${System.currentTimeMillis()}_$idx_${UUID.randomUUID().toString().take(6)}",
+                id = "sys_switch_${System.currentTimeMillis()}_${idx}_${UUID.randomUUID().toString().take(6)}",
                 conversationId = rootChatId,
                 role = MessageRole.SYSTEM,
                 content = line,

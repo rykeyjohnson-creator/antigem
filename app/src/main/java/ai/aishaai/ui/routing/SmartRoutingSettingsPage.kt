@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.aishaai.data.agent.opencode.OpenCodeChatBackend
 import ai.aishaai.data.routing.SmartRoutingPreferences
-import ai.aishaai.theme.AgyAccent
+import ai.aishaai.ui.components.AgyAccent
 import ai.aishaai.theme.AppColors
 import ai.aishaai.theme.QuotaGreen
 import ai.aishaai.ui.components.bouncyVerticalScroll

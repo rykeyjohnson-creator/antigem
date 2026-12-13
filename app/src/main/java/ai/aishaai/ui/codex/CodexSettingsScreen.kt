@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.aishaai.data.agent.codex.CodexAuthRoute
 import ai.aishaai.data.agent.codex.CodexChatBackend
 import ai.aishaai.data.agent.codex.CodexLimitWindow
 import ai.aishaai.data.agent.codex.CodexPreferences
@@ -153,6 +156,8 @@ fun CodexSettingsScreen(
     val account by backend.account.collectAsState()
     val limits by backend.rateLimits.collectAsState()
     val login by backend.login.collectAsState()
+    val authRoute by backend.authRoute.collectAsState()
+    var showApiKeyDialog by remember { mutableStateOf(false) }
     val mode by backend.prefs.permissionMode.collectAsState()
     val job by backend.cliJob.collectAsState()
     val jobRunning = job?.running == true
@@ -269,9 +274,15 @@ fun CodexSettingsScreen(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(L.common.codex, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    val routeTag = when (authRoute) {
+                        CodexAuthRoute.CHATGPT_PLAN -> "ChatGPT Plan (Quota)"
+                        CodexAuthRoute.OPENAI_API_KEY -> "OpenAI API Key Route"
+                        CodexAuthRoute.CUSTOM_PROVIDER -> "Custom Provider API Key"
+                        CodexAuthRoute.SIGNED_OUT -> "Signed Out"
+                    }
                     Text(
                         when {
-                            account != null -> listOfNotNull(account?.email, account?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" }).joinToString(" · ").ifBlank { L.common.signedIn }
+                            account != null -> listOfNotNull(routeTag, account?.email, account?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" }).joinToString(" · ")
                             else -> state.label
                         },
                         fontSize = 12.sp,
@@ -322,6 +333,11 @@ fun CodexSettingsScreen(
                         Spacer(Modifier.width(8.dp))
                         if (!remote) TextButton(onClick = { backend.startLogin(deviceCode = true) }) { Text(L.codex.settings.useACode) }
                     }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { showApiKeyDialog = true },
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("Use OpenAI API Key (Key Route)") }
                     Text(
                         if (remote) L.codex.settings.theServerIsRemoteYouGet
                         else L.codex.settings.useACodeWorksWhenThe,
@@ -332,7 +348,12 @@ fun CodexSettingsScreen(
                 account != null -> {
                     Spacer(Modifier.height(8.dp))
                     var confirmSignOut by remember { mutableStateOf(false) }
-                    OutlinedButton(onClick = { confirmSignOut = true }, shape = RoundedCornerShape(12.dp)) { Text(L.common.signOut) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { confirmSignOut = true }, shape = RoundedCornerShape(12.dp)) { Text(L.common.signOut) }
+                        OutlinedButton(onClick = { showApiKeyDialog = true }, shape = RoundedCornerShape(12.dp)) {
+                            Text(if (authRoute == CodexAuthRoute.OPENAI_API_KEY) "Change API Key" else "Switch to API Key")
+                        }
+                    }
                     if (confirmSignOut) {
                         ai.aishaai.ui.agents.ConfirmSignOutDialog(
                             AgentKind.CODEX.label(), account?.email,
@@ -360,6 +381,10 @@ fun CodexSettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 val lim = limits
                 when {
+                    authRoute == CodexAuthRoute.OPENAI_API_KEY || authRoute == CodexAuthRoute.CUSTOM_PROVIDER -> Text(
+                        "API Key Route active hai — ChatGPT Plan quota use nahi ho raha.",
+                        fontSize = 12.sp, color = ai.aishaai.theme.AppColors.warning
+                    )
                     lim == null -> Text(
                         if (state == CodexState.READY) L.codex.settings.noUsageInformationYet else L.codex.settings.signInToCodexToSee,
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -394,6 +419,53 @@ fun CodexSettingsScreen(
                 Spacer(Modifier.height(6.dp))
             }
         }
+    }
+
+    if (showApiKeyDialog) {
+        var apiKeyInput by remember { mutableStateOf("") }
+        var apiKeyError by remember { mutableStateOf<String?>(null) }
+        var saving by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { if (!saving) showApiKeyDialog = false },
+            title = { Text("OpenAI API Key (Key Route)", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "API key daalne par Codex ChatGPT plan quota ke bajaye seedhe API key route use karega.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                    OutlinedTextField(
+                        value = apiKeyInput,
+                        onValueChange = { apiKeyInput = it; apiKeyError = null },
+                        label = { Text(L.common.apiKey) },
+                        placeholder = { Text("sk-...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    apiKeyError?.let {
+                        Text(it, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !saving && apiKeyInput.isNotBlank(),
+                    onClick = {
+                        saving = true
+                        backend.startApiKeyLogin(apiKeyInput) { err ->
+                            saving = false
+                            if (err == null) showApiKeyDialog = false
+                            else apiKeyError = err
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CodexAccent, contentColor = Color.White)
+                ) { Text(if (saving) "Connecting..." else L.common.save) }
+            },
+            dismissButton = {
+                TextButton(enabled = !saving, onClick = { showApiKeyDialog = false }) { Text(L.common.cancel) }
+            }
+        )
     }
 }
 

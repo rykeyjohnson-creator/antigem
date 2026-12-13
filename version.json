@@ -26,9 +26,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 166,
-    "version_name": "2.0.9-beta.5",
+    "version_code": 167,
+    "version_name": "2.0.9-beta.6",
     "changelog": [
+      "Phase 1 fixes: show active agent in chat title, keep fallback inside same agent first before Auto-Switch to OpenCode/OpenRouter with immediate chat notices, filter unsupported ChatGPT Codex models and loop-free model_not_found fallback, separate ChatGPT Plan quota vs OpenAI API key route, keep call/mic controls visible across model switches, and restore Aisha logo & name on Welcome/Splash",
       "Added Hybrid Smart Auto routing, seamless same-chat Antigravity -> OpenRouter / OpenCode Free fallback with secret-redacted handoff summaries, configurable rotation list, unified chat+tool model picker badges, and 401/402/429 handling",
       "Fixed Linux rootfs relocation so AntiGem rootfs paths (ai.antigem) are rewritten for ai.aishaai and ai.aishadv binaries and packages",
       "Fixed local Linux shell startup by exposing the Termux library directory to Android's linker",

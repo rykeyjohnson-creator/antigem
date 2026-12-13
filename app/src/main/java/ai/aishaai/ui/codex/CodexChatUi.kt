@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.aishaai.data.agent.codex.CodexAuthRoute
 import ai.aishaai.data.agent.codex.CodexChatBackend
 import ai.aishaai.data.agent.codex.CodexPending
 import ai.aishaai.data.agent.codex.CodexPreferences
@@ -215,6 +216,7 @@ fun CodexControlsStrip(backend: CodexChatBackend) {
     val plan by backend.planMode.collectAsState()
     val lastPlan by backend.lastPlan.collectAsState()
     val running by backend.isStreaming.collectAsState()
+    val authRoute by backend.authRoute.collectAsState()
     var effortSheet by remember { mutableStateOf(false) }
     var modeSheet by remember { mutableStateOf(false) }
     // 4dp like the Claude and Antigravity rows: the input area keeps its height when switching agents
@@ -227,6 +229,18 @@ fun CodexControlsStrip(backend: CodexChatBackend) {
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ControlChip(
+                text = when (authRoute) {
+                    CodexAuthRoute.CHATGPT_PLAN -> "ChatGPT Plan · Quota"
+                    CodexAuthRoute.OPENAI_API_KEY -> "API Key Route"
+                    CodexAuthRoute.CUSTOM_PROVIDER -> "Provider API Key"
+                    CodexAuthRoute.SIGNED_OUT -> "Signed Out"
+                },
+                icon = if (authRoute == CodexAuthRoute.CHATGPT_PLAN) Icons.Outlined.VerifiedUser else Icons.Outlined.Lock,
+                color = if (authRoute == CodexAuthRoute.CHATGPT_PLAN) ai.aishaai.theme.QuotaGreen else ai.aishaai.theme.AppColors.warning,
+                highlighted = authRoute != CodexAuthRoute.SIGNED_OUT,
+                onClick = {}
+            )
             if (plan && lastPlan != null && !running) ControlChip(
                 text = L.codex.chatUi.implementPlan,
                 icon = Icons.Outlined.PlayArrow,
@@ -381,6 +395,7 @@ fun CodexModelSheet(backend: CodexChatBackend, onOpenSettings: () -> Unit, onDis
     val refreshing by backend.isRefreshingModels.collectAsState()
     val error by backend.modelsError.collectAsState()
     val limits by backend.rateLimits.collectAsState()
+    val authRoute by backend.authRoute.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     // the provider chip last picked ("" = All); a provider that is gone shows All
@@ -426,8 +441,22 @@ fun CodexModelSheet(backend: CodexChatBackend, onOpenSettings: () -> Unit, onDis
             val ownShown = if (shownProvider.isEmpty() || shownProvider == OWN_MODELS) own.filter(::matches) else emptyList()
             val custom = byProvider.filterKeys { shownProvider.isEmpty() || it == shownProvider }
                 .mapValues { (_, list) -> list.filter(::matches) }.filterValues { it.isNotEmpty() }
-            if (windows.isNotEmpty() && ownShown.isNotEmpty()) {
-                ai.aishaai.ui.models.QuotaGroupHeader(title = L.codex.chatUi.allModels, accent = CodexAccent, count = own.size, windows = windows)
+            if (ownShown.isNotEmpty() && authRoute == CodexAuthRoute.OPENAI_API_KEY) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = ai.aishaai.theme.AppColors.warning.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, ai.aishaai.theme.AppColors.warning.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        "OpenAI API Key Route active — ChatGPT plan quota use nahi ho raha.",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            } else if (windows.isNotEmpty() && ownShown.isNotEmpty()) {
+                ai.aishaai.ui.models.QuotaGroupHeader(title = "ChatGPT Plan (${L.codex.chatUi.allModels})", accent = CodexAccent, count = own.size, windows = windows)
             } else Spacer(Modifier.height(10.dp))
             if (models.size > 8) {
                 androidx.compose.material3.OutlinedTextField(
@@ -451,7 +480,7 @@ fun CodexModelSheet(backend: CodexChatBackend, onOpenSettings: () -> Unit, onDis
                     val providerName = list.first().baseName
                     item(key = "provider:" + ai.aishaai.data.agent.codex.codexProviderOf(list.first().id)) {
                         Text(
-                            L.codex.providers.providerNameCountModels(providerName, list.size),
+                            L.codex.providers.providerNameCountModels(providerName, list.size) + " · API Key Route",
                             fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CodexAccent,
                             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 4.dp)
                         )

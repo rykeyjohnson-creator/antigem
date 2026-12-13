@@ -169,7 +169,16 @@ internal fun WelcomeStep(updateInfo: AppUpdateInfo?, onOpenUpdate: () -> Unit, o
         ) {
             Spacer(Modifier.height(18.dp))
             WelcomeLogo()
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Aisha",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(14.dp))
             Text(
                 L.onboarding.steps.welcomeTitle,
                 fontSize = 28.sp,

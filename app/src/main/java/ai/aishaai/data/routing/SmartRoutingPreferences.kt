@@ -49,7 +49,7 @@ object SmartRoutingPreferences {
     private val _autoSwitchEnabled = MutableStateFlow(true)
     val autoSwitchEnabled: StateFlow<Boolean> = _autoSwitchEnabled.asStateFlow()
 
-    private val _hybridAutoMode = MutableStateFlow(true)
+    private val _hybridAutoMode = MutableStateFlow(false)
     val hybridAutoMode: StateFlow<Boolean> = _hybridAutoMode.asStateFlow()
 
     private val _rotationChain = MutableStateFlow(DEFAULT_ROTATION_CHAIN)
@@ -66,7 +66,7 @@ object SmartRoutingPreferences {
             appContext = ctx
             val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             _autoSwitchEnabled.value = prefs.getBoolean(KEY_AUTO_SWITCH, true)
-            _hybridAutoMode.value = prefs.getBoolean(KEY_HYBRID_AUTO, true)
+            _hybridAutoMode.value = prefs.getBoolean(KEY_HYBRID_AUTO, false)
             _rotationChain.value = loadChain(prefs)
             val overrides = HashMap<String, String>()
             for ((k, v) in prefs.all) {

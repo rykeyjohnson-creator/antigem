@@ -53,4 +53,10 @@ class SmartRoutingLogicTest {
         assertEquals(OpenCodeErrorKind.RATE_LIMIT_429, classifyOpenCodeError(null, "Provider rate limit reached"))
         assertEquals(OpenCodeErrorKind.OTHER, classifyOpenCodeError(null, "Socket closed unexpectedly"))
     }
+
+    @Test
+    fun hybridCrossAgentAutoDefaultsOffSoChatsStayInActiveAgentUntilAutoSwitchTriggers() {
+        assertTrue(SmartRoutingPreferences.autoSwitchEnabled.value)
+        assertFalse(SmartRoutingPreferences.hybridAutoMode.value)
+    }
 }

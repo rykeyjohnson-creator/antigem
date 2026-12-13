@@ -170,6 +170,18 @@ class CodexChatBackend(
     val isRefreshingModels: StateFlow<Boolean> = _isRefreshingModels.asStateFlow()
     private val _selectedModelId = MutableStateFlow(prefs.model.value)
     val selectedModelId: StateFlow<String> = _selectedModelId.asStateFlow()
+
+    val authRoute: StateFlow<CodexAuthRoute> = combine(_account, _selectedModelId, _providers) { acc, sel, _ ->
+        CodexModelFilter.resolveAuthRoute(acc, sel)
+    }.stateIn(backendScope, SharingStarted.Eagerly, CodexAuthRoute.SIGNED_OUT)
+
+    private val unsupportedChatGptModels = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val triedTurnModels = java.util.Collections.synchronizedSet(HashSet<String>())
+    @Volatile private var pendingTurnThreadId: String? = null
+    @Volatile private var pendingTurnInput: JsonArray? = null
+    @Volatile private var pendingTurnClientId: String? = null
+    @Volatile private var pendingTurnMode: String = CodexPreferences.MODE_ASK
+    @Volatile private var pendingTurnModelId: String? = null
     private val _efforts = MutableStateFlow<List<String>>(emptyList())
     /** Reasoning efforts the selected model supports. */
     val efforts: StateFlow<List<String>> = _efforts.asStateFlow()
@@ -449,14 +461,23 @@ class CodexChatBackend(
 
     /** Reads the account (starts Codex on the server if needed); READY or SIGNED_OUT. */
     suspend fun refreshAccount() {
+        val prevType = _account.value?.type
         client.rpc("account/read", buildJsonObject { put("refreshToken", false) })
             .onSuccess { res ->
                 val o = res.obj()
                 val acc = o.o("account")
-                _account.value = acc?.let { CodexAccount(it.str("type").orEmpty(), it.str("email"), it.str("planType")) }
+                val parsed = acc?.let { CodexAccount(it.str("type").orEmpty(), it.str("email"), it.str("planType")) }
+                _account.value = parsed
                 val needsAuth = o?.get("requiresOpenaiAuth")?.toString() == "true"
                 _state.value = if (acc == null && needsAuth) CodexState.SIGNED_OUT else CodexState.READY
-                if (acc != null) refreshRateLimits()
+                if (CodexModelFilter.isChatGptAccount(parsed)) {
+                    refreshRateLimits()
+                } else {
+                    _rateLimits.value = null
+                }
+                if (prevType != parsed?.type) {
+                    refreshModels()
+                }
             }
             .onFailure { e ->
                 // Codex did not start (or answer): the status shows why
@@ -560,6 +581,32 @@ class CodexChatBackend(
         }
     }
 
+    /** Signs in using a direct OpenAI API key (API-key route, separate from ChatGPT plan quota). */
+    fun startApiKeyLogin(apiKey: String, onDone: (String?) -> Unit = {}) {
+        val trimmed = apiKey.trim()
+        if (trimmed.isBlank()) {
+            onDone("API key cannot be empty")
+            return
+        }
+        backendScope.launch {
+            val params = buildJsonObject {
+                put("type", "apiKey")
+                put("apiKey", trimmed)
+            }
+            val r = client.rpc("account/login/start", params)
+            if (r.isSuccess) {
+                refreshAccount()
+                refreshModels()
+                refreshThreads()
+                _toasts.tryEmit("Codex API Key route activated")
+                kotlinx.coroutines.withContext(Dispatchers.Main) { onDone(null) }
+            } else {
+                val msg = r.exceptionOrNull()?.message ?: "API key sign-in failed"
+                kotlinx.coroutines.withContext(Dispatchers.Main) { onDone(msg) }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ models, threads
 
     fun refreshModels() {
@@ -569,7 +616,12 @@ class CodexChatBackend(
                 client.rpc("model/list", buildJsonObject { put("limit", 100) })
                     .onSuccess { res ->
                         allModelIds = res.obj().a("data").orEmpty().mapNotNull { it.obj().str("id") }.toSet()
-                        val raw = res.obj().a("data").orEmpty().mapNotNull { it.obj() }.filter { it.str("hidden") != "true" }
+                        val useChatGptFilter = _account.value == null || CodexModelFilter.isChatGptAccount(_account.value)
+                        val raw = res.obj().a("data").orEmpty().mapNotNull { it.obj() }.filter { m ->
+                            val id = m.str("id").orEmpty()
+                            m.str("hidden") != "true" &&
+                                (!useChatGptFilter || !CodexModelFilter.isUnsupportedForChatGpt(id, m, unsupportedChatGptModels))
+                        }
                         officialEfforts = raw.associate { m ->
                             m.str("id").orEmpty() to m.a("supportedReasoningEfforts").orEmpty().mapNotNull { it.obj().str("reasoningEffort") }
                         }
@@ -625,7 +677,13 @@ class CodexChatBackend(
         val customDefaults = _providers.value.flatMap { p -> p.models.map { "@${p.id}/${it.id}" to it.default_effort } }.toMap()
         modelEfforts = officialEfforts + customEfforts
         modelDefaultEffort = officialDefaultEffort + customDefaults
-        val list = officialModels + custom
+        val useChatGptFilter = _account.value == null || CodexModelFilter.isChatGptAccount(_account.value)
+        val filteredOfficial = if (useChatGptFilter) {
+            officialModels.filterNot { CodexModelFilter.isUnsupportedForChatGpt(it.id, null, unsupportedChatGptModels) }
+        } else {
+            officialModels
+        }
+        val list = filteredOfficial + custom
         _availableModels.value = list
         _modelsError.value = if (list.isEmpty() && officialLoaded) officialError ?: L.agent.codexChatBackend.noModelsSignInToCodex else null
         if (list.isEmpty() || !officialLoaded) {
@@ -1037,11 +1095,20 @@ class CodexChatBackend(
                 client.rpc("thread/resume", buildJsonObject { put("threadId", threadId); put("config", ts.config) })
                     .onFailure { Log.w(TAG, "team thread/resume: ${it.message}") }
             }
+            val selModel = _selectedModelId.value
+            triedTurnModels.clear()
+            if (selModel.isNotBlank()) triedTurnModels.add(selModel)
+            pendingTurnThreadId = threadId
+            pendingTurnInput = input
+            pendingTurnClientId = clientId
+            pendingTurnMode = mode
+            pendingTurnModelId = selModel.takeIf { it.isNotBlank() }
+
             val r = client.rpc("turn/start", buildJsonObject {
                 put("threadId", threadId)
                 put("input", input)
                 put("clientUserMessageId", clientId)
-                _selectedModelId.value.takeIf { it.isNotBlank() }?.let { put("model", it) }
+                selModel.takeIf { it.isNotBlank() }?.let { put("model", it) }
                 _effort.value.takeIf { it.isNotBlank() }?.let { put("effort", it) }
                 // the model's thinking comes as a summary only when asked for: the chat shows it as the thinking block
                 put("summary", "detailed")
@@ -1049,9 +1116,12 @@ class CodexChatBackend(
                 put("sandboxPolicy", CodexPreferences.sandboxPolicy(mode))
                 collaborationMode()?.let { put("collaborationMode", it) }
             })
-            if (r.isFailure) fail(clientId, L.agent.codexChatBackend.codexDidNotTakeTheMessage, r.exceptionOrNull())
-            // the chat knows the message by its turn id once Codex has it
-            else if (checkpoint != null) r.getOrNull().obj().o("turn").str("id")?.let { turnId ->
+            if (r.isFailure) {
+                val errMsg = r.exceptionOrNull()?.message
+                if (!tryFallbackCodexModel(selModel, errMsg, null, threadId, clientId)) {
+                    fail(clientId, L.agent.codexChatBackend.codexDidNotTakeTheMessage, r.exceptionOrNull())
+                }
+            } else if (checkpoint != null) r.getOrNull().obj().o("turn").str("id")?.let { turnId ->
                 backendScope.launch { ai.aishaai.data.checkpoint.ProjectCheckpoints.bind(updated.workspaceUri, checkpoint, turnId) }
             }
         }
@@ -1137,6 +1207,61 @@ class CodexChatBackend(
                 else notes.add("Attached file `${a.name}` (saved at $path)")
             }
             .onFailure { notes.add("(The attachment ${a.name} could not be saved on the server: ${it.message})") }
+    }
+
+    /** Runs a safe single-pass fallback to the next supported Codex model on model_not_found / not-supported errors. */
+    private suspend fun tryFallbackCodexModel(
+        failedModelId: String,
+        errMsg: String?,
+        errCode: String?,
+        threadId: String,
+        clientId: String?
+    ): Boolean {
+        val kind = CodexModelFilter.classifyModelError(errMsg, errCode)
+        if (!kind.shouldFallback) return false
+        if (kind.unsupportedForChatGpt && failedModelId.isNotBlank()) {
+            unsupportedChatGptModels.add(failedModelId.lowercase())
+            publishModels()
+        }
+        if (failedModelId.isNotBlank()) triedTurnModels.add(failedModelId)
+
+        val next = CodexModelFilter.nextSupportedFallbackModel(
+            models = _availableModels.value,
+            failedModelId = failedModelId,
+            triedIds = triedTurnModels,
+            isChatGptAccount = CodexModelFilter.isChatGptAccount(_account.value),
+            dynamicallyUnsupported = unsupportedChatGptModels
+        ) ?: return false
+
+        if (!triedTurnModels.add(next.id)) return false
+        if (pendingTurnThreadId != threadId || pendingTurnInput == null) return false
+
+        _selectedModelId.value = next.id
+        if (rememberChoices) prefs.setModel(next.id)
+        syncEfforts()
+        transcript.model = next.id
+        val msg = "Model ${modelLabel(failedModelId)} supported nahi hai — ab ${next.displayName} chal raha hai"
+        _notice.value = msg
+        _toasts.tryEmit(msg)
+        pendingTurnModelId = next.id
+        pendingTurnClientId = clientId ?: pendingTurnClientId
+
+        val retryResult = client.rpc("turn/start", buildJsonObject {
+            put("threadId", threadId)
+            put("input", pendingTurnInput!!)
+            pendingTurnClientId?.let { put("clientUserMessageId", it) }
+            put("model", next.id)
+            _effort.value.takeIf { it.isNotBlank() }?.let { put("effort", it) }
+            put("summary", "detailed")
+            put("approvalPolicy", CodexPreferences.approvalPolicy(pendingTurnMode))
+            put("sandboxPolicy", CodexPreferences.sandboxPolicy(pendingTurnMode))
+            collaborationMode()?.let { put("collaborationMode", it) }
+        })
+        if (retryResult.isFailure) {
+            val nextErr = retryResult.exceptionOrNull()?.message
+            return tryFallbackCodexModel(next.id, nextErr, null, threadId, pendingTurnClientId)
+        }
+        return true
     }
 
     private fun fail(clientId: String, title: String, e: Throwable?) {
@@ -1812,10 +1937,29 @@ class CodexChatBackend(
         if (tid == null) return
         when (method) {
             "turn/started" -> { turnStartedAt = System.nanoTime(); _notice.value = null }
-            "error" -> if (p.str("willRetry") == "true") _notice.value = L.agent.codexChatBackend.reconnectingO(p.o("error").str("message").orEmpty().take(140))
+            "error" -> if (p.str("willRetry") == "true") {
+                _notice.value = L.agent.codexChatBackend.reconnectingO(p.o("error").str("message").orEmpty().take(140))
+            } else {
+                val errObj = p.o("error")
+                val errMsg = errObj.str("message")
+                val errCode = errObj.str("code") ?: errObj.o("codexErrorInfo").str("type")
+                val failedModel = pendingTurnModelId ?: _selectedModelId.value
+                if (tryFallbackCodexModel(failedModel, errMsg, errCode, tid, pendingTurnClientId)) {
+                    return
+                }
+            }
         }
         val changed = transcript.apply(method, p)
         if (method == "turn/completed") {
+            val turnErr = p.o("turn").o("error")
+            if (turnErr != null) {
+                val failedModel = p.o("turn").str("model") ?: pendingTurnModelId ?: _selectedModelId.value
+                val errMsg = turnErr.str("message")
+                val errCode = turnErr.str("code") ?: turnErr.o("codexErrorInfo").str("type")
+                if (tryFallbackCodexModel(failedModel, errMsg, errCode, tid, pendingTurnClientId)) {
+                    return
+                }
+            }
             _notice.value = null
             emitNow()
             requestTitleOnce(tid)

@@ -529,6 +529,7 @@ fun ChatScreen(
     val quotas by viewModel.quotas.collectAsState()
     val isSmartAutoActive by viewModel.isSmartAutoActive.collectAsState()
     val activeManualOverride by viewModel.activeManualOverride.collectAsState()
+    val activeDisplayAgent by viewModel.activeDisplayAgent.collectAsState()
     val fallbackWaitingNotice by viewModel.fallbackWaitingNotice.collectAsState()
     val openCodeAvailableModels by viewModel.openCodeAvailableModels.collectAsState()
     val userEmail by viewModel.userEmail.collectAsState()
@@ -2187,7 +2188,7 @@ fun ChatScreen(
                         }
                     },
                     title = {
-                        val displayedChatTitle = remember(currentConv?.title, conversations, currentConv?.id) {
+                        val displayedChatTitle = remember(currentConv?.title, conversations, currentConv?.id, activeDisplayAgent) {
                             val fromList = conversations.firstOrNull { it.id == currentConv?.id }
                             val listTitle = fromList?.title?.takeIf {
                                 it.isNotBlank() && it != "New Chat" && it != "Conversation"
@@ -2195,7 +2196,9 @@ fun ChatScreen(
                             val activeTitle = currentConv?.title?.takeIf {
                                 it.isNotBlank() && it != "New Chat" && it != "Conversation"
                             }
-                            listTitle ?: activeTitle ?: currentConv?.title?.takeIf { it.isNotBlank() } ?: L.chat.screen.antigravityChat
+                            val baseTitle = listTitle ?: activeTitle ?: currentConv?.title?.takeIf { it.isNotBlank() } ?: L.chat.screen.antigravityChat
+                            val agentName = activeDisplayAgent.label()
+                            if (baseTitle.endsWith("· $agentName")) baseTitle else "$baseTitle · $agentName"
                         }
 
                         val isChatStarted = messages.isNotEmpty()
@@ -3776,18 +3779,17 @@ fun ChatScreen(
                     onAttachClick = { showAttachmentSelector = true },
                     isTranscribingAudio = isTranscribingAudio,
                     speechManager = if (isClaudeChat) viewModel.claudeVoice else if (isCodexChat || isOpenCodeChat || ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) viewModel.codexVoice else viewModel.speechManager,
-                    // Claude, Codex, dsh and the on-device chat cannot take audio: a voice note becomes text
-                    voiceNotesAsText = isClaudeChat || isCodexChat || ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen(),
-                    // dictation everywhere (the phone or Claude turns speech into text); voice notes (audio the model
-                    // hears) only for Antigravity: Claude, Codex, OpenCode and the on-device chat take no audio
+                    // Non-AGY agents transcribe voice notes to text cleanly instead of hiding the mic button
+                    voiceNotesAsText = !isAgyChat,
+                    // Keep call/mic/headphone controls visible across model switches
                     voiceEnabled = true,
-                    voiceNotesEnabled = isAgyChat,
+                    voiceNotesEnabled = true,
                     cascadeId = activeConversationKey,
                     focusRequester = chatInputFocusRequester,
                     queuedMessages = queuedMessages,
                     onSendQueuedNow = { viewModel.sendQueuedNow(it) },
                     onDeleteQueued = { viewModel.deleteQueued(it) },
-                    onStartVoiceCall = if (isAgyChat) onStartVoiceCall else null,
+                    onStartVoiceCall = if (isReadOnlyChat) null else onStartVoiceCall,
                     voiceCallActive = voiceCall.active,
                     expanded = inputExpanded,
                     onExpandedChange = { inputExpanded = it },

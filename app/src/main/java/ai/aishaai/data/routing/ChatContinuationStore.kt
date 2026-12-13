@@ -125,10 +125,18 @@ object ChatContinuationStore {
         _version.value = _version.value + 1L
     }
 
-    fun appendNotice(rootChatId: String, line: String) {
+    fun appendNotice(
+        rootChatId: String,
+        line: String,
+        snapshotBeforeNotice: List<ChatMessage> = emptyList()
+    ) {
         if (rootChatId.isBlank() || line.isBlank()) return
         val arch = _archivedMessages.value.toMutableMap()
         val list = arch[rootChatId].orEmpty()
+        val existingIds = list.map { it.id }.toHashSet()
+        val newMsgs = snapshotBeforeNotice
+            .filter { it.id !in existingIds && !isHiddenHandoffPrompt(it) }
+            .map { it.copy(conversationId = rootChatId, isStreaming = false) }
         val notice = ChatMessage(
             id = "sys_note_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}",
             conversationId = rootChatId,
@@ -136,7 +144,7 @@ object ChatContinuationStore {
             content = line,
             createdAt = System.currentTimeMillis()
         )
-        arch[rootChatId] = list + notice
+        arch[rootChatId] = list + newMsgs + notice
         _archivedMessages.value = arch
         _version.value = _version.value + 1L
     }

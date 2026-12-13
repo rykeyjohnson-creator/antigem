@@ -18,18 +18,11 @@ import ai.aishaai.R
 @Composable
 fun AppIconImage(contentDescription: String?, modifier: Modifier = Modifier) {
     Box(modifier.clipToBounds()) {
-        val layer = Modifier.matchParentSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f }
         Image(
-            painter = painterResource(id = R.drawable.ic_launcher_background),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = layer
-        )
-        Image(
-            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            painter = painterResource(id = R.drawable.aisha_logo),
             contentDescription = contentDescription,
-            contentScale = ContentScale.FillBounds,
-            modifier = layer
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
         )
     }
 }

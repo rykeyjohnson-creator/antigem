@@ -26,9 +26,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 164,
-    "version_name": "2.0.9-beta.3",
+    "version_code": 165,
+    "version_name": "2.0.9-beta.4",
     "changelog": [
+      "Fixed Linux rootfs relocation so AntiGem rootfs paths (ai.antigem) are rewritten for ai.aishaai and ai.aishadv binaries and packages",
       "Fixed local Linux shell startup by exposing the Termux library directory to Android's linker",
       "Fixed Linux environment setup downloads and restored the official GitHub and Hugging Face sources",
       "Rebranded the Linux bootstrap relocation for ai.aishaai while preserving same-length binary paths",

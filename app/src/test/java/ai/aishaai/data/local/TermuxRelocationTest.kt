@@ -18,9 +18,23 @@ class TermuxRelocationTest {
     @Test
     fun aishaPackageKeepsTermuxByteLayout() {
         assertEquals(old.size, "ai.aishaai".toByteArray().size)
+        assertEquals(old.size, "ai.aishadv".toByteArray().size)
+        assertEquals(old.size, "ai.antigem".toByteArray().size)
         assertEquals(
             "/data/data/ai.aishaai/files/usr/bin/sh",
             String(TermuxRelocation.rewrite("/data/data/com.termux/files/usr/bin/sh".toByteArray(), "ai.aishaai"))
+        )
+        assertEquals(
+            "/data/data/ai.aishaai/files/usr/lib",
+            String(TermuxRelocation.rewrite("/data/data/ai.antigem/files/usr/lib".toByteArray(), "ai.aishaai", releasePaths = true))
+        )
+        assertEquals(
+            "/data/data/ai.aishadv/files/usr/lib",
+            String(TermuxRelocation.rewrite("/data/data/ai.antigem/files/usr/lib".toByteArray(), "ai.aishadv", releasePaths = true))
+        )
+        assertEquals(
+            "/data/data/ai.aishadv/files/usr/lib ai.antigem",
+            String(TermuxRelocation.rewrite("/data/data/ai.aishaai/files/usr/lib ai.antigem".toByteArray(), "ai.aishadv", releasePaths = true))
         )
     }
 
@@ -184,6 +198,29 @@ class TermuxRelocationTest {
             assertEquals("ARGS: -l\n", w.run(false, "-l"))
         } finally {
             dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun findAllMatchesReleasePathsAcrossChunkBoundaries() {
+        val f = File.createTempFile("reloc-release", ".bin")
+        try {
+            val size = 300_000
+            val bytes = ByteArray(size) { 'x'.code.toByte() }
+            val p1 = "/data/data/ai.antigem/files/usr/lib".toByteArray()
+            val p2 = "/data/data/ai.aishaai/files/usr/bin".toByteArray()
+            val boundary = 256 * 1024 - 11 // "/" at chunk end (256 KB - 1), "ai.antigem" at start of next chunk
+            System.arraycopy(p1, 0, bytes, boundary, p1.size)
+            System.arraycopy(p2, 0, bytes, 1000, p2.size)
+            f.writeBytes(bytes)
+            val hits = TermuxRelocation.findAll(
+                f,
+                old,
+                pathPatterns = listOf("ai.antigem".toByteArray(), "ai.aishaai".toByteArray())
+            )
+            assertEquals(listOf(1000L + "/data/data/".length, boundary.toLong() + "/data/data/".length), hits)
+        } finally {
+            f.delete()
         }
     }
 

@@ -50,13 +50,13 @@ class AgentPreferences(context: Context) {
         fun enabledSync(context: Context): Set<AgentKind> =
             read(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
 
-        /** Bridge flags that keep a disabled agent from running at all. */
+        /** Bridge flags that keep a disabled agent from running at all (Antigravity also uses the OpenCode engine for free coding models). */
         fun bridgeFlags(context: Context): String {
             val enabled = enabledSync(context)
             return buildString {
                 if (AgentKind.AGY !in enabled) append(" --no-hub")
                 if (AgentKind.CLAUDE !in enabled) append(" --no-claude")
-                if (AgentKind.OPENCODE !in enabled) append(" --no-opencode")
+                if (AgentKind.OPENCODE !in enabled && AgentKind.AGY !in enabled) append(" --no-opencode")
                 if (AgentKind.CODEX !in enabled) append(" --no-codex")
                 if (AgentKind.DSH !in enabled) append(" --no-dsh")
             }

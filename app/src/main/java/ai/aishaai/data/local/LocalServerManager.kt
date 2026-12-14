@@ -277,7 +277,8 @@ object LocalServerManager {
 
         val openCodeCmd = if (isChroot) authPrefs.getChrootOpenCodeBinSync().trim().ifBlank { ai.aishaai.data.remote.RemoteServerManager.DEFAULT_OPENCODE_BIN }
             else authPrefs.getOpenCodeBinaryPathSync().trim()
-        val openCodeBinParam = if (openCodeCmd.isNotBlank() && ai.aishaai.domain.model.AgentKind.OPENCODE in ai.aishaai.data.agent.AgentPreferences.enabledSync(context)) {
+        val enabledAgentsSet = ai.aishaai.data.agent.AgentPreferences.enabledSync(context)
+        val openCodeBinParam = if (openCodeCmd.isNotBlank() && (ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgentsSet || ai.aishaai.domain.model.AgentKind.AGY in enabledAgentsSet)) {
             " --opencode-bin \"$openCodeCmd\""
         } else {
             ""

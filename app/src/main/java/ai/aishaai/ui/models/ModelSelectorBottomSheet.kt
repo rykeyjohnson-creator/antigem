@@ -103,8 +103,9 @@ fun ModelSelectorBottomSheet(
     isAutoActive: Boolean = false,
     onSelectAuto: (() -> Unit)? = null,
     freeFallbackModels: List<AiModel> = emptyList(),
-    openCodeEnabled: Boolean = true,
-    onEnableOpenCode: (() -> Unit)? = null,
+    openCodeState: ai.aishaai.data.agent.opencode.OpenCodeState = ai.aishaai.data.agent.opencode.OpenCodeState.READY,
+    onInstallFreeEngine: (() -> Unit)? = null,
+    onRestartServer: (() -> Unit)? = null,
     onOpenProvidersSettings: (() -> Unit)? = null,
     onOpenSmartRoutingSettings: (() -> Unit)? = null,
     onDismiss: () -> Unit
@@ -250,7 +251,7 @@ fun ModelSelectorBottomSheet(
                         }
                     }
 
-                    if (!editing && (onEnableOpenCode != null || freeFallbackModels.isNotEmpty() || onOpenProvidersSettings != null)) {
+                    if (!editing && (freeFallbackModels.isNotEmpty() || openCodeState != ai.aishaai.data.agent.opencode.OpenCodeState.READY || onOpenProvidersSettings != null)) {
                         item(key = "h_free_openrouter") {
                             Spacer(Modifier.height(10.dp))
                             Row(
@@ -258,7 +259,7 @@ fun ModelSelectorBottomSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "OPENROUTER & FREE CODING MODELS",
+                                    "ANTIGRAVITY FREE & OPENROUTER MODELS",
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
@@ -275,8 +276,8 @@ fun ModelSelectorBottomSheet(
                             }
                         }
 
-                        if (!openCodeEnabled && onEnableOpenCode != null) {
-                            item(key = "enable_opencode_card") {
+                        if (openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.NOT_INSTALLED && onInstallFreeEngine != null) {
+                            item(key = "install_free_engine_card") {
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = ai.aishaai.theme.AppColors.card,
@@ -285,25 +286,58 @@ fun ModelSelectorBottomSheet(
                                 ) {
                                     Column(Modifier.padding(14.dp)) {
                                         Text(
-                                            "Free Coding Models & OpenRouter Enable Karein",
+                                            "Antigravity Free Coding Engine Install Karein",
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 13.5.sp
                                         )
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            "OpenCode enable karke bina-key Free models aur OpenRouter models seedhe yahin se use karein.",
+                                            "Free coding models aur OpenRouter models ko seedhe Antigravity chats me chalane ke liye runtime install karein.",
                                             fontSize = 12.sp,
                                             lineHeight = 16.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                         )
                                         Spacer(Modifier.height(10.dp))
                                         Button(
-                                            onClick = { onDismiss(); onEnableOpenCode() },
+                                            onClick = { onDismiss(); onInstallFreeEngine() },
                                             shape = RoundedCornerShape(10.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = AgyAccent, contentColor = Color.White),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("Enable OpenCode & Free Fallback")
+                                            Text("Install Free Coding Engine")
+                                        }
+                                    }
+                                }
+                            }
+                        } else if ((openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.DISABLED || openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.OUTDATED) && onRestartServer != null) {
+                            item(key = "restart_free_engine_card") {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = ai.aishaai.theme.AppColors.card,
+                                    border = BorderStroke(1.dp, AgyAccent.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Text(
+                                            "Free Models Load Karne Ke Liye Server Restart Karein",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.5.sp
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            "Ek baar local server restart karne par Antigravity chats me sabhi free coding models ready ho jayenge.",
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        Button(
+                                            onClick = { onDismiss(); onRestartServer() },
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = AgyAccent, contentColor = Color.White),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("Restart Local Server")
                                         }
                                     }
                                 }
@@ -331,13 +365,16 @@ fun ModelSelectorBottomSheet(
                                     ) {
                                         Column(Modifier.padding(14.dp)) {
                                             Text(
-                                                "Koi chat+tool coding model load nahi hua",
+                                                if (openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.CHECKING)
+                                                    "Free coding models load ho rahe hain..."
+                                                else
+                                                    "Koi chat+tool coding model load nahi hua",
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             )
                                             Spacer(Modifier.height(4.dp))
                                             Text(
-                                                "OpenCode / OpenRouter connect karne ke liye neeche OpenRouter Setup button dabayein.",
+                                                "OpenRouter API key ya providers jodne ke liye neeche OpenRouter Key button dabayein.",
                                                 fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                             )

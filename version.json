@@ -26,9 +26,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 169,
-    "version_name": "2.0.9-beta.8",
+    "version_code": 170,
+    "version_name": "2.0.9-beta.9",
     "changelog": [
+      "Antigravity chats now run OpenCode Free and OpenRouter coding models directly inside the same Antigravity chat without opening or switching to an OpenCode chat, keeping the Antigravity title, controls, unified picker, and persistent history",
       "Changed debug applicationId to standalone ai.aishacd (10-byte Termux layout preserved) so Aisha Code installs cleanly without conflicting with AntiGem, release, or leftover Vault Profile ai.aishadv packages",
       "Renamed user-visible Jarvis assistant branding to Aisha across Settings, notifications, Quick Settings tile, shortcuts, voice prompts, wake phrase, strings, and docs (preserving internal identifiers, LICENSE, copyright notices, and Modified from AntiGem credits)",
       "Phase 1 fixes: show active agent in chat title, keep fallback inside same agent first before Auto-Switch to OpenCode/OpenRouter with immediate chat notices, filter unsupported ChatGPT Codex models and loop-free model_not_found fallback, separate ChatGPT Plan quota vs OpenAI API key route, keep call/mic controls visible across model switches, and restore Aisha logo & name on Welcome/Splash",

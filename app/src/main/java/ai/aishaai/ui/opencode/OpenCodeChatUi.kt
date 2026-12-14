@@ -140,7 +140,11 @@ private fun openCodeAgentDescription(a: ai.aishaai.data.agent.opencode.OpenCodeA
 
 /** OpenCode chat controls above the input: agent (Build / Plan), approval mode, effort and thinking, and the retry / compaction notice. */
 @Composable
-fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
+fun OpenCodeControlsStrip(
+    backend: OpenCodeChatBackend,
+    accent: Color = OpenCodeAccent,
+    pickerAgent: AgentKind = AgentKind.OPENCODE
+) {
     val agents by backend.agents.collectAsState()
     val agent by backend.agent.collectAsState()
     val mode by backend.permissionMode.collectAsState()
@@ -163,7 +167,7 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
         notice?.let {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(11.dp), strokeWidth = 1.5.dp, color = OpenCodeAccent)
+                CircularProgressIndicator(Modifier.size(11.dp), strokeWidth = 1.5.dp, color = accent)
                 Spacer(Modifier.width(6.dp))
                 Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -173,7 +177,7 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
             ControlChip(
                 text = name.replaceFirstChar { it.uppercase() },
                 icon = openCodeAgentIcon(agent),
-                color = OpenCodeAccent,
+                color = accent,
                 highlighted = agent == "plan",
                 onClick = { agentSheet = true }
             )
@@ -189,7 +193,7 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
                 ControlChip(
                     text = "Effort · ${ai.aishaai.ui.claude.effortLabel(level)}",
                     icon = Icons.Outlined.Speed,
-                    color = if (level != null) OpenCodeAccent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                    color = if (level != null) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                     highlighted = level != null,
                     onClick = { effortSheet = true }
                 )
@@ -198,7 +202,7 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
                 ControlChip(
                     text = if (thinkingOff) L.opencode.chatUi.noThinking else L.common.thinking,
                     icon = Icons.Outlined.Lightbulb,
-                    color = if (thinkingOff) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else OpenCodeAccent,
+                    color = if (thinkingOff) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else accent,
                     highlighted = !thinkingOff,
                     onClick = {
                         when {
@@ -223,8 +227,8 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
             current = variant?.takeIf { it != "none" },
             onSelect = { backend.setVariant(it) },
             onDismiss = { effortSheet = false },
-            agent = AgentKind.OPENCODE,
-            color = OpenCodeAccent,
+            agent = pickerAgent,
+            color = accent,
             detail = L.opencode.chatUi.howHardValueThinksOnEach(model?.displayName ?: L.opencode.chatUi.theModel)
         )
     }
@@ -235,12 +239,12 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
                 ai.aishaai.data.agent.opencode.OpenCodeAgent("plan", "plan", "")
             )
         }
-        ai.aishaai.ui.claude.ClaudePickerSheet(L.opencode.chatUi.agent, L.opencode.chatUi.whoWorksOnThisChat, { agentSheet = false }, agent = AgentKind.OPENCODE) {
+        ai.aishaai.ui.claude.ClaudePickerSheet(L.opencode.chatUi.agent, L.opencode.chatUi.whoWorksOnThisChat, { agentSheet = false }, agent = pickerAgent) {
             list.forEach { a ->
                 ai.aishaai.ui.claude.PickerOption(
                     title = a.name.replaceFirstChar { it.uppercase() },
                     description = openCodeAgentDescription(a),
-                    color = if (a.id == "plan") ai.aishaai.theme.AppColors.accentTeal else OpenCodeAccent,
+                    color = if (a.id == "plan") ai.aishaai.theme.AppColors.accentTeal else accent,
                     selected = a.id == agent,
                     icon = openCodeAgentIcon(a.id),
                     onClick = { backend.selectAgent(a.id); agentSheet = false }
@@ -250,7 +254,7 @@ fun OpenCodeControlsStrip(backend: OpenCodeChatBackend) {
         }
     }
     if (modeSheet) {
-        ai.aishaai.ui.claude.ClaudePickerSheet(L.common.approvals, L.opencode.chatUi.whatOpencodeAsksBeforeDoing, { modeSheet = false }, agent = AgentKind.OPENCODE) {
+        ai.aishaai.ui.claude.ClaudePickerSheet(L.common.approvals, L.opencode.chatUi.whatOpencodeAsksBeforeDoing, { modeSheet = false }, agent = pickerAgent) {
             listOf(OpenCodePreferences.MODE_ASK, OpenCodePreferences.MODE_AUTO, OpenCodePreferences.MODE_DEFAULT).forEach { m ->
                 ai.aishaai.ui.claude.PickerOption(
                     title = openCodeModeLabel(m),

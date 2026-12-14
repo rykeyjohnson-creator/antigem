@@ -160,7 +160,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             claudeBackend.stop()
         }
-        if (AgentKind.OPENCODE in agents) openCodeBackend.start() else openCodeBackend.stop()
+        if (AgentKind.OPENCODE in agents || AgentKind.AGY in agents) openCodeBackend.start() else openCodeBackend.stop()
         if (AgentKind.CODEX in agents) codexBackend.start() else codexBackend.stop()
         if (AgentKind.LOCAL in agents) localBackend.start() else localBackend.stop()
         if (AgentKind.DSH in agents) dshBackend.start() else dshBackend.stop()
@@ -421,7 +421,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             else if (System.currentTimeMillis() - claudeAccount.usageUpdatedAt.value > 30 * 60_000L)
                 claudeAccount.refreshUsage(force = true, recheckSignIn = true)
         }
-        if (isOpenCodeEnabled) openCodeBackend.onAppForegrounded()
+        if (isOpenCodeEnabled || AgentKind.AGY in enabledAgents.value) openCodeBackend.onAppForegrounded()
         if (isCodexEnabled) codexBackend.onAppForegrounded()
         if (isLocalEnabled) localBackend.onAppForegrounded()
         if (isDshEnabled) dshBackend.onAppForegrounded()
@@ -443,6 +443,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         fallbackRetryJob?.cancel()
         _fallbackWaitingNotice.value = null
         _activeRootChatId.value = null
+        pendingAgyHandoffRootId = null
         when (agent) {
             AgentKind.CLAUDE -> {
                 agyBackend.detach()
@@ -500,6 +501,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         flushMemoryWait()
         fallbackRetryJob?.cancel()
         _fallbackWaitingNotice.value = null
+        pendingAgyHandoffRootId = null
         val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)
         val lastSeg = thread?.segments?.lastOrNull()
         if (lastSeg != null) {
@@ -663,7 +665,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startPersistentStream(conversationId: String) = agyBackend.startPersistentStream(conversationId)
     fun deleteConversation(id: String) {
-        ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)?.segments?.forEach { seg ->
+        val wasCurrent = store.currentConversation.value?.id == id || _activeRootChatId.value == id
+        val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)
+        val hasRealAgy = _conversations.value.any { it.id == id }
+        thread?.segments?.forEach { seg ->
             if (seg.sessionId != id) {
                 when (seg.agent) {
                     AgentKind.OPENCODE -> openCodeBackend.deleteConversation(seg.sessionId)
@@ -680,7 +685,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             AgentKind.CODEX -> codexBackend.deleteConversation(id)
             AgentKind.LOCAL -> localBackend.deleteConversation(id)
             AgentKind.DSH -> dshBackend.deleteConversation(id)
-            AgentKind.AGY -> agyBackend.deleteConversation(id)
+            AgentKind.AGY -> if (hasRealAgy || thread == null) agyBackend.deleteConversation(id) else if (wasCurrent) startNewChat(AgentKind.AGY)
         }
         // files the app copied for this chat go with it (never the user's own files picked in Files)
         val copies = ai.aishaai.data.files.AttachedFiles.takeCopiesOf(getApplication(), id)
@@ -751,6 +756,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val retriedRateLimitModels = java.util.Collections.synchronizedSet(HashSet<String>())
     @Volatile private var lastSentRawPrompt: String? = null
     @Volatile private var lastSentAttachments: List<ChatAttachment> = emptyList()
+    @Volatile private var pendingAgyHandoffRootId: String? = null
 
     val openCodeAvailableModels: StateFlow<List<AiModel>> = openCodeBackend.availableModels
     val openCodeState: StateFlow<ai.aishaai.data.agent.opencode.OpenCodeState> = openCodeBackend.state
@@ -761,12 +767,27 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         _activeRootChatId
     ) { conv, threads, root ->
         val rid = root?.takeIf { it.isNotBlank() } ?: conv?.id
-        val seg = rid?.let { threads[it]?.segments?.lastOrNull() }
-        seg?.agent ?: conv?.agent ?: AgentKind.AGY
+        val thread = rid?.let { threads[it] } ?: ai.aishaai.data.routing.ChatContinuationStore.threadForSession(conv?.id)
+        thread?.rootAgent ?: conv?.agent ?: AgentKind.AGY
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AgentKind.AGY)
 
-    private fun effectiveRootChatId(): String? =
-        _activeRootChatId.value?.takeIf { it.isNotBlank() } ?: store.currentConversation.value?.id
+    val activeContinuationModelId: StateFlow<String?> = combine(
+        store.currentConversation,
+        ai.aishaai.data.routing.ChatContinuationStore.threads,
+        _activeRootChatId
+    ) { conv, threads, root ->
+        val rid = root?.takeIf { it.isNotBlank() } ?: conv?.id
+        val thread = rid?.let { threads[it] } ?: ai.aishaai.data.routing.ChatContinuationStore.threadForSession(conv?.id)
+        val seg = thread?.segments?.lastOrNull() ?: return@combine null
+        if (conv?.agent == AgentKind.OPENCODE || seg.agent == AgentKind.OPENCODE) seg.modelId else null
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun effectiveRootChatId(): String? {
+        val explicit = _activeRootChatId.value?.takeIf { it.isNotBlank() }
+        if (explicit != null) return explicit
+        val convId = store.currentConversation.value?.id
+        return ai.aishaai.data.routing.ChatContinuationStore.threadForSession(convId)?.rootChatId ?: convId
+    }
 
     val activeManualOverride: StateFlow<String?> = combine(
         _activeRootChatId,
@@ -798,7 +819,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         applyAgents(next)
     }
 
-    /** Picks either an Antigravity model or an OpenCode/OpenRouter model from the unified Antigravity picker. */
+    /** Picks either an Antigravity model or an OpenCode/OpenRouter free coding model without leaving the active chat. */
     fun selectModelFromUnifiedPicker(modelId: String) {
         val rootId = effectiveRootChatId()
         val isAgyModel = agyBackend.availableModels.value.any { it.id == modelId || it.key == modelId }
@@ -806,60 +827,48 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         ai.aishaai.data.routing.SmartRoutingPreferences.setManualOverride(rootId, modelId)
 
         val curConv = store.currentConversation.value
+        val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(rootId)
+            ?: ai.aishaai.data.routing.ChatContinuationStore.threadForSession(curConv?.id)
+
         if (isAgyModel) {
-            if (curConv != null && curConv.agent == AgentKind.OPENCODE && rootId != null &&
-                ai.aishaai.data.routing.ChatContinuationStore.threadFor(rootId)?.rootAgent == AgentKind.AGY
-            ) {
-                switchOpenCodeChatBackToAgy(rootId, modelId)
+            if (curConv != null && curConv.agent == AgentKind.OPENCODE && thread?.rootAgent == AgentKind.AGY) {
+                switchOpenCodeChatBackToAgy(thread.rootChatId, modelId)
             } else {
+                pendingAgyHandoffRootId = null
                 agyBackend.selectModel(modelId)
             }
             return
         }
 
         if (ocModel != null) {
-            if (curConv == null || curConv.agent == AgentKind.OPENCODE) {
+            if (curConv != null && curConv.agent == AgentKind.OPENCODE) {
+                // Already executing on the OpenCode engine (either native OpenCode chat or Antigravity free-model continuation):
+                // switch model in-place on the exact same session without opening a new chat.
                 openCodeBackend.selectModel(ocModel.id)
-            } else {
-                // Switching an Antigravity chat manually onto OpenRouter/OpenCode model
-                val hasHistory = messages.value.isNotEmpty()
-                val ws = curConv.workspaceUri
-                if (!hasHistory && curConv.title == "New Chat") {
-                    agyBackend.detach()
-                    openCodeBackend.startNewChat()
-                    openCodeBackend.selectModel(ocModel.id)
-                    val newId = store.currentConversation.value?.id
-                    _activeRootChatId.value = newId
-                    if (!newId.isNullOrBlank()) {
-                        val providerTag = if (ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(ocModel)) "OpenRouter" else "OpenCode"
-                        val notice = "Ab $providerTag · ${ocModel.displayName} chal raha hai"
-                        ai.aishaai.data.routing.ChatContinuationStore.appendNotice(newId, notice, messages.value.toList())
-                        ai.aishaai.ui.components.AppToastHelper.showToast(notice, ai.aishaai.ui.components.ChatToastType.INFO)
-                    }
-                } else {
-                    val rid = rootId ?: curConv.id
-                    _activeRootChatId.value = rid
-                    val newSessionId = ai.aishaai.data.agent.opencode.OpenCodeChatBackend.newId("ses", descending = true)
-                    val snapshot = messages.value.toList()
-                    val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(snapshot, null, "Manual model switch")
-                    val providerTag = if (ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(ocModel)) "OpenRouter" else "OpenCode"
-                    val notice = "Ab $providerTag · ${ocModel.displayName} chal raha hai"
-                    ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
-                        rootChatId = rid,
-                        rootAgent = AgentKind.AGY,
-                        segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.OPENCODE, newSessionId, ocModel.id, notice),
-                        snapshotBeforeSwitch = snapshot,
-                        notices = listOf(notice)
-                    )
-                    agyBackend.detach()
-                    openCodeBackend.sendInContinuationSession(
-                        sessionId = newSessionId,
-                        modelId = ocModel.id,
-                        workspaceUri = ws,
-                        prompt = PromptExpansion.hidden(summary) + "Context summary read karke ready raho. Abhi sirf short acknowledgment do.",
-                        titleHint = curConv.title
-                    )
+                val isAgyRoot = thread?.rootAgent == AgentKind.AGY
+                val providerTag = if (ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(ocModel)) "OpenRouter" else "Free Model"
+                val notice = if (isAgyRoot) "Antigravity ($providerTag) · Ab ${ocModel.displayName} chal raha hai"
+                else "Ab ${ocModel.displayName} chal raha hai"
+                if (isAgyRoot && rootId != null) {
+                    ai.aishaai.data.routing.ChatContinuationStore.updateLatestSegmentModel(rootId, ocModel.id, notice)
+                    ai.aishaai.data.routing.ChatContinuationStore.appendNotice(rootId, notice, messages.value.toList())
                 }
+                ai.aishaai.ui.components.AppToastHelper.showToast(notice, ai.aishaai.ui.components.ChatToastType.INFO)
+            } else {
+                // Antigravity chat: keep the exact same Antigravity chat open (never startNewChat on OpenCode).
+                // The selected free/OpenRouter model runs right inside this Antigravity chat on the next message.
+                pendingAgyHandoffRootId = null
+                openCodeBackend.selectModel(ocModel.id)
+                val rid = rootId ?: curConv?.id
+                if (!rid.isNullOrBlank()) {
+                    _activeRootChatId.value = rid
+                }
+                val providerTag = if (ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(ocModel)) "OpenRouter" else "Free Model"
+                val notice = "Antigravity ($providerTag) · ${ocModel.displayName} chuna gaya — isi chat me chalega"
+                if (!rid.isNullOrBlank() && messages.value.isNotEmpty()) {
+                    ai.aishaai.data.routing.ChatContinuationStore.appendNotice(rid, notice, messages.value.toList())
+                }
+                ai.aishaai.ui.components.AppToastHelper.showToast(notice, ai.aishaai.ui.components.ChatToastType.INFO)
             }
         }
     }
@@ -868,16 +877,31 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val snapshot = messages.value.toList()
         val label = agyBackend.availableModels.value.firstOrNull { it.id == agyModelId }?.displayName ?: agyModelId
         val notice = "Ab Antigravity · $label chal raha hai"
-        ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
-            rootChatId = rootId,
-            rootAgent = AgentKind.AGY,
-            segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.AGY, rootId, agyModelId, notice),
-            snapshotBeforeSwitch = snapshot,
-            notices = listOf(notice)
-        )
+        val hasExistingAgyHubChat = _conversations.value.any { it.id == rootId }
         openCodeBackend.detach()
         agyBackend.selectModel(agyModelId)
-        agyBackend.selectConversation(rootId)
+        _activeRootChatId.value = rootId
+        pendingAgyHandoffRootId = rootId
+        if (hasExistingAgyHubChat) {
+            ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                rootChatId = rootId,
+                rootAgent = AgentKind.AGY,
+                segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.AGY, rootId, agyModelId, notice),
+                snapshotBeforeSwitch = snapshot,
+                notices = listOf(notice)
+            )
+            agyBackend.selectConversation(rootId)
+        } else {
+            agyBackend.startNewChat()
+            val newAgyId = agyBackend.currentConversation.value?.id ?: rootId
+            ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                rootChatId = rootId,
+                rootAgent = AgentKind.AGY,
+                segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.AGY, newAgyId, agyModelId, notice),
+                snapshotBeforeSwitch = snapshot,
+                notices = listOf(notice)
+            )
+        }
     }
 
     private fun isAgyQuotaCurrentlyEmpty(): Boolean {
@@ -1232,6 +1256,53 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         if (!isClaudeActive && !isCodexActive && !isLocalActive && !isDshActive && curConv?.isCloud != true) {
             val attCount = store.attachments.value.size
+            // Manual selection of a free / OpenRouter coding model inside an Antigravity chat:
+            // execute directly inside the same chat without jumping to an OpenCode chat.
+            if (!isOpenCodeActive && manualOverride != null) {
+                val chosenFreeModel = openCodeBackend.availableModels.value.firstOrNull { it.id == manualOverride }
+                if (chosenFreeModel != null) {
+                    if (openCodeBackend.state.value.isBlocking) {
+                        ai.aishaai.ui.components.AppToastHelper.showToast(
+                            "Antigravity Free Engine ready nahi hai (${openCodeBackend.state.value.label})",
+                            ai.aishaai.ui.components.ChatToastType.INFO
+                        )
+                        return
+                    }
+                    val rid = rootId ?: curConv?.id ?: UUID.randomUUID().toString()
+                    _activeRootChatId.value = rid
+                    val snapshot = messages.value.toList()
+                    val safePrompt = sanitizePromptForModel(prompt, chosenFreeModel)
+                    val hasPriorTurns = snapshot.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }
+                    val summary = if (hasPriorTurns) {
+                        ai.aishaai.data.routing.HandoffSummaryBuilder.build(
+                            snapshot,
+                            PromptExpansion.collapse(safePrompt),
+                            "Switched inside Antigravity to ${chosenFreeModel.displayName}"
+                        )
+                    } else ""
+                    val newSessionId = ai.aishaai.data.agent.opencode.OpenCodeChatBackend.newId("ses", descending = true)
+                    val providerTag = if (ai.aishaai.data.routing.SmartRoutingPreferences.isOpenRouterModel(chosenFreeModel)) "OpenRouter" else "Free Model"
+                    val notice = "Antigravity ($providerTag) · ${chosenFreeModel.displayName}"
+                    ai.aishaai.data.routing.ChatContinuationStore.appendSegment(
+                        rootChatId = rid,
+                        rootAgent = AgentKind.AGY,
+                        segment = ai.aishaai.data.routing.ContinuationSegment(AgentKind.OPENCODE, newSessionId, chosenFreeModel.id, notice),
+                        snapshotBeforeSwitch = snapshot,
+                        notices = if (hasPriorTurns) emptyList() else listOf(notice)
+                    )
+                    agyBackend.detach()
+                    store.attachments.value = filterAttachmentsForModel(store.attachments.value, chosenFreeModel)
+                    openCodeBackend.sendInContinuationSession(
+                        sessionId = newSessionId,
+                        modelId = chosenFreeModel.id,
+                        workspaceUri = curConv?.workspaceUri.orEmpty(),
+                        prompt = if (summary.isNotBlank()) PromptExpansion.hidden(summary) + safePrompt else safePrompt,
+                        attachments = store.attachments.value,
+                        titleHint = curConv?.title ?: "New Chat"
+                    )
+                    return
+                }
+            }
             // Hybrid Smart Auto routing ONLY when both Auto-Switch and Hybrid Auto are ON in Settings
             if (manualOverride == null && autoSwitch && hybridAuto && !openCodeBackend.state.value.isBlocking) {
                 val cls = ai.aishaai.data.routing.SmartTaskClassifier.classify(rawCollapsed, attCount)
@@ -1315,7 +1386,20 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             isCodexActive -> codexBackend.sendMessage(prompt)
             isLocalActive -> localBackend.sendMessage(prompt)
             isDshActive -> dshBackend.sendMessage(prompt)
-            else -> agyBackend.sendMessage(prompt)
+            else -> {
+                val pendingRoot = pendingAgyHandoffRootId
+                if (pendingRoot != null && pendingRoot == rootId) {
+                    pendingAgyHandoffRootId = null
+                    val summary = ai.aishaai.data.routing.HandoffSummaryBuilder.build(
+                        messages.value.toList(),
+                        rawCollapsed,
+                        "Switched back to Antigravity"
+                    )
+                    agyBackend.sendMessage(if (summary.isNotBlank()) PromptExpansion.hidden(summary) + prompt else prompt)
+                } else {
+                    agyBackend.sendMessage(prompt)
+                }
+            }
         }
     }
 
@@ -1520,6 +1604,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun loadLocalMessages(conversationId: String): List<ChatMessage> = localBackend.loadMessages(conversationId)
 
     fun renameConversation(id: String, title: String) {
+        val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)
+        val hasRealAgy = _conversations.value.any { it.id == id }
+        val lastSeg = thread?.segments?.lastOrNull()
+        if (!hasRealAgy && lastSeg != null && lastSeg.agent == AgentKind.OPENCODE) {
+            openCodeBackend.renameConversation(lastSeg.sessionId, title)
+            return
+        }
         when (agentOf(id)) {
             AgentKind.CLAUDE -> claudeBackend.renameConversation(id, title)
             AgentKind.OPENCODE -> openCodeBackend.renameConversation(id, title)
@@ -1532,6 +1623,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Archives / unarchives a chat, each agent the way it stores it (AGY annotations, OpenCode session, Claude bridge list). */
     fun setConversationArchived(id: String, archived: Boolean) {
+        val thread = ai.aishaai.data.routing.ChatContinuationStore.threadFor(id)
+        val hasRealAgy = _conversations.value.any { it.id == id }
+        val lastSeg = thread?.segments?.lastOrNull()
+        if (!hasRealAgy && lastSeg != null && lastSeg.agent == AgentKind.OPENCODE) {
+            openCodeBackend.setArchived(lastSeg.sessionId, archived)
+            return
+        }
         when (agentOf(id)) {
             AgentKind.CLAUDE -> claudeBackend.setArchived(id, archived)
             AgentKind.OPENCODE -> openCodeBackend.setArchived(id, archived)
@@ -1570,11 +1668,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch { codexBackend.refreshRateLimits() }
         } else if (isOpenCodeActive) {
             openCodeBackend.refreshModels()
+            if (activeDisplayAgent.value == AgentKind.AGY) {
+                agyBackend.refreshQuotas(force, showToastFeedback)
+            }
         } else if (isClaudeActive) {
             claudeBackend.refreshInfo(force)
             agyBackend.refreshQuotas(force, showToastFeedback = false)
         } else {
             agyBackend.refreshQuotas(force, showToastFeedback)
+            openCodeBackend.refreshModels()
         }
     }
     fun approveAndExecuteTerminalTool(toolCall: ai.aishaai.domain.model.ToolCall, messageId: String, scope: String? = null) = if (isDshActive) dshBackend.approveTool(toolCall) else if (isCodexActive) codexBackend.approveTool(toolCall) else if (isOpenCodeActive) openCodeBackend.approveTool(toolCall) else if (isClaudeActive) claudeBackend.approveTool(toolCall) else agyBackend.approveAndExecuteTerminalTool(toolCall, messageId, scope)
@@ -1653,10 +1755,26 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _conversations = store.conversations
     /** Every conversation of the enabled agents, Jarvis' own chats included. */
-    val allConversations: StateFlow<List<Conversation>> = combine(_conversations, claudeBackend.conversations, openCodeBackend.conversations, combine(codexBackend.conversations, localBackend.conversations, dshBackend.conversations) { x, l, d -> Triple(x, l, d) }, enabledAgents) { agy, claude, openCode, codexLocalDsh, enabled ->
+    val allConversations: StateFlow<List<Conversation>> = combine(
+        _conversations,
+        claudeBackend.conversations,
+        openCodeBackend.conversations,
+        combine(codexBackend.conversations, localBackend.conversations, dshBackend.conversations) { x, l, d -> Triple(x, l, d) },
+        combine(enabledAgents, ai.aishaai.data.routing.ChatContinuationStore.threads, ai.aishaai.data.routing.ChatContinuationStore.version) { e, t, _ -> e to t }
+    ) { agy, claude, openCode, codexLocalDsh, (enabled, threads) ->
         val (codex, local, dsh) = codexLocalDsh
+        val agyIds = agy.mapTo(HashSet()) { it.id }
+        val openCodeById = openCode.associateBy { it.id }
+        val projectedAgyRoots = if (AgentKind.AGY in enabled) {
+            threads.values.mapNotNull { t ->
+                if (t.rootAgent != AgentKind.AGY || t.rootChatId in agyIds) return@mapNotNull null
+                val seg = t.segments.lastOrNull() ?: return@mapNotNull null
+                val backing = openCodeById[seg.sessionId] ?: return@mapNotNull null
+                backing.copy(id = t.rootChatId, agent = AgentKind.AGY)
+            }
+        } else emptyList()
         // a disabled agent's chats stay on disk but are not listed
-        ((if (AgentKind.AGY in enabled) agy else emptyList()) + (if (AgentKind.CLAUDE in enabled) claude else emptyList()) +
+        ((if (AgentKind.AGY in enabled) agy + projectedAgyRoots else emptyList()) + (if (AgentKind.CLAUDE in enabled) claude else emptyList()) +
             (if (AgentKind.OPENCODE in enabled) openCode else emptyList()) + (if (AgentKind.CODEX in enabled) codex else emptyList()) +
             (if (AgentKind.LOCAL in enabled) local else emptyList()) + (if (AgentKind.DSH in enabled) dsh else emptyList()))
             .sortedByDescending { it.updatedAt }
@@ -2578,7 +2696,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         agyBackend.start()
         if (isClaudeEnabled) claudeBackend.start()
-        if (isOpenCodeEnabled) openCodeBackend.start()
+        if (isOpenCodeEnabled || AgentKind.AGY in enabledAgents.value) openCodeBackend.start()
         if (isCodexEnabled) codexBackend.start()
         if (isLocalEnabled) localBackend.start()
         if (isDshEnabled) dshBackend.start()

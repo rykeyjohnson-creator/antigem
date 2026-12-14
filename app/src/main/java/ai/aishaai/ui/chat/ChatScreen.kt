@@ -529,9 +529,18 @@ fun ChatScreen(
     val quotas by viewModel.quotas.collectAsState()
     val isSmartAutoActive by viewModel.isSmartAutoActive.collectAsState()
     val activeManualOverride by viewModel.activeManualOverride.collectAsState()
+    val activeContinuationModelId by viewModel.activeContinuationModelId.collectAsState()
     val activeDisplayAgent by viewModel.activeDisplayAgent.collectAsState()
     val fallbackWaitingNotice by viewModel.fallbackWaitingNotice.collectAsState()
     val openCodeAvailableModels by viewModel.openCodeAvailableModels.collectAsState()
+    val agyEnabledModels by viewModel.agyBackend.enabledModels.collectAsState()
+    val agyQuotas by viewModel.agyBackend.quotas.collectAsState()
+    val isAgyThreadChat = activeDisplayAgent == ai.aishaai.domain.model.AgentKind.AGY
+    val isNativeOpenCodeChat = isOpenCodeChat && !isAgyThreadChat
+    val activeManualOverrideIsFreeEngine = activeManualOverride?.let { oid ->
+        openCodeAvailableModels.any { it.id == oid }
+    } == true
+    val isUsingFreeEngineInAgy = isAgyThreadChat && (isOpenCodeChat || activeManualOverrideIsFreeEngine)
     val userEmail by viewModel.userEmail.collectAsState()
     val projectId by viewModel.projectId.collectAsState()
     val tier by viewModel.tier.collectAsState()
@@ -920,7 +929,7 @@ fun ChatScreen(
             onRetry = recheckClaude
         )
     } else null
-    val openCodeEntry = if (ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgents) {
+    val openCodeEntry = if (ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgents || isUsingFreeEngineInAgy) {
         ai.aishaai.ui.agents.openCodeStatusEntry(
             state = openCodeState,
             status = openCodeStatus,
@@ -1670,7 +1679,7 @@ fun ChatScreen(
             },
             family = ai.aishaai.domain.model.ModelFamily.CLAUDE
         )
-    } else if (isOpenCodeChat) {
+    } else if (isNativeOpenCodeChat) {
         enabledModels.find { it.id == selectedModelId } ?: AiModel(
             id = selectedModelId.ifBlank { "default" },
             displayName = when {
@@ -1703,12 +1712,15 @@ fun ChatScreen(
             family = ai.aishaai.domain.model.ModelFamily.OTHER
         )
     } else {
-        val manualModel = activeManualOverride?.let { oid ->
-            openCodeAvailableModels.find { it.id == oid } ?: enabledModels.find { it.id == oid }
+        val overrideId = activeManualOverride ?: activeContinuationModelId
+        val manualModel = overrideId?.let { oid ->
+            openCodeAvailableModels.find { it.id == oid }
+                ?: enabledModels.find { it.id == oid }
+                ?: viewModel.agyBackend.availableModels.value.find { it.id == oid }
         }
         manualModel ?: AiModel.findInList(enabledModels, selectedModelId, preferredModelName)
     }
-    val currentQuota = if (activeManualOverride != null) null else quotas.find { it.modelId == selectedModelId }
+    val currentQuota = if (isUsingFreeEngineInAgy || activeManualOverride != null) null else quotas.find { it.modelId == selectedModelId }
 
     val activeChatProject by IdeDaemonManager.activeProject.collectAsState()
     val usedProjects by IdeDaemonManager.projects.collectAsState()
@@ -2765,9 +2777,9 @@ fun ChatScreen(
                                         onServerLogs = { showLocalServerOutputDialog = true },
                                         serverStarting = serverRestarting
                                     )
-                                } else if (isOpenCodeChat && openCodeState != ai.aishaai.data.agent.opencode.OpenCodeState.READY) {
+                                } else if ((isNativeOpenCodeChat || isUsingFreeEngineInAgy) && openCodeState != ai.aishaai.data.agent.opencode.OpenCodeState.READY) {
                                     ai.aishaai.ui.agents.AgentSetupPrompt(
-                                        agent = ai.aishaai.domain.model.AgentKind.OPENCODE,
+                                        agent = if (isUsingFreeEngineInAgy) ai.aishaai.domain.model.AgentKind.AGY else ai.aishaai.domain.model.AgentKind.OPENCODE,
                                         title = when (openCodeState) {
                                             ai.aishaai.data.agent.opencode.OpenCodeState.CHECKING -> L.chat.screen.startingOpencode
                                             ai.aishaai.data.agent.opencode.OpenCodeState.NOT_INSTALLED -> L.chat.screen.opencodeIsNotInstalled
@@ -2830,7 +2842,7 @@ fun ChatScreen(
                                         secondaryLabel = L.common.serverLogs,
                                         onSecondary = { showLocalServerOutputDialog = true }
                                     )
-                                } else when (if (isClaudeChat || isOpenCodeChat || isCodexChat || ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) null else systemConnectionState.status) {
+                                } else when (if (isClaudeChat || isOpenCodeChat || isUsingFreeEngineInAgy || isCodexChat || ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) null else systemConnectionState.status) {
                                     ai.aishaai.data.remote.SystemStatus.CHECKING_AUTH -> {
                                         ai.aishaai.ui.components.NewChatCheckingAuthPromptCard()
                                     }
@@ -3127,7 +3139,7 @@ fun ChatScreen(
                                     if (showWorkingRow) {
                                         item(key = "working_spinner", contentType = "working_spinner") {
                                             ai.aishaai.ui.components.AgentWorkingSpinner(
-                                                color = if (isClaudeChat) ai.aishaai.ui.components.ClaudeAccent else if (isOpenCodeChat) ai.aishaai.ui.components.OpenCodeAccent else if (isCodexChat) ai.aishaai.ui.components.CodexAccent else if (ai.aishaai.ui.local.isLocalChatOnScreen()) ai.aishaai.ui.components.LocalAccent else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) ai.aishaai.ui.components.DshAccent else ai.aishaai.ui.components.AgyAccent,
+                                                color = if (isClaudeChat) ai.aishaai.ui.components.ClaudeAccent else if (isNativeOpenCodeChat) ai.aishaai.ui.components.OpenCodeAccent else if (isCodexChat) ai.aishaai.ui.components.CodexAccent else if (ai.aishaai.ui.local.isLocalChatOnScreen()) ai.aishaai.ui.components.LocalAccent else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) ai.aishaai.ui.components.DshAccent else ai.aishaai.ui.components.AgyAccent,
                                                 compacting = (isClaudeChat && claudeCompacting) || (isAgyChat && agyCompacting),
                                                 // "Clauding" only in Claude chats
                                                 claude = isClaudeChat,
@@ -3590,8 +3602,15 @@ fun ChatScreen(
                             onOpenSubagent = { id -> fileLinkHandler.onOpenConversation(id) }
                         )
                     }
-                    if (isOpenCodeChat) {
+                    if (isNativeOpenCodeChat) {
                         ai.aishaai.ui.opencode.OpenCodeControlsStrip(viewModel.openCodeBackend)
+                    }
+                    if (isUsingFreeEngineInAgy && !isReadOnlyChat) {
+                        ai.aishaai.ui.opencode.OpenCodeControlsStrip(
+                            viewModel.openCodeBackend,
+                            accent = ai.aishaai.ui.components.AgyAccent,
+                            pickerAgent = ai.aishaai.domain.model.AgentKind.AGY
+                        )
                     }
                     if (isCodexChat) {
                         ai.aishaai.ui.codex.CodexControlsStrip(viewModel.codexBackend)
@@ -3603,7 +3622,7 @@ fun ChatScreen(
                         ai.aishaai.ui.dsh.DshControlsStripOnScreen()
                     }
                     // Antigravity chat: permission preset, thinking level, context window
-                    if (isAgyChat && !isReadOnlyChat) {
+                    if (isAgyChat && !isUsingFreeEngineInAgy && !isReadOnlyChat) {
                         AgyControlsStrip(
                             viewModel = viewModel,
                             isCloud = currentConv?.isCloud == true,
@@ -3680,8 +3699,8 @@ fun ChatScreen(
                     isOnline = if (ai.aishaai.ui.local.isLocalChatOnScreen()) ai.aishaai.ui.local.localStateOnScreen() == ai.aishaai.data.agent.local.LocalState.READY
                         else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) !ai.aishaai.ui.dsh.dshStateOnScreen().isBlocking
                         else if (isCodexChat) codexState != ai.aishaai.data.agent.codex.CodexState.OFFLINE && codexState != ai.aishaai.data.agent.codex.CodexState.NOT_INSTALLED && codexState != ai.aishaai.data.agent.codex.CodexState.DISABLED && codexState != ai.aishaai.data.agent.codex.CodexState.OUTDATED
-                        else if (isOpenCodeChat) !openCodeState.isBlocking else if (isClaudeChat) !claudeState.isBlocking else systemConnectionState.canSend,
-                    isAuth = if (ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) true else if (isCodexChat) codexState != ai.aishaai.data.agent.codex.CodexState.SIGNED_OUT else if (isOpenCodeChat) true else if (isClaudeChat) claudeChatState != ai.aishaai.data.agent.claude.ClaudeStatus.SIGNED_OUT && claudeChatState != ai.aishaai.data.agent.claude.ClaudeStatus.SIGNING_IN else systemConnectionState.isAuth,
+                        else if (isOpenCodeChat || isUsingFreeEngineInAgy) !openCodeState.isBlocking else if (isClaudeChat) !claudeState.isBlocking else systemConnectionState.canSend,
+                    isAuth = if (ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) true else if (isCodexChat) codexState != ai.aishaai.data.agent.codex.CodexState.SIGNED_OUT else if (isOpenCodeChat || isUsingFreeEngineInAgy) true else if (isClaudeChat) claudeChatState != ai.aishaai.data.agent.claude.ClaudeStatus.SIGNED_OUT && claudeChatState != ai.aishaai.data.agent.claude.ClaudeStatus.SIGNING_IN else systemConnectionState.isAuth,
                     offlineMessage = if (ai.aishaai.ui.local.isLocalChatOnScreen()) L.chat.screen.downloadTheRuntimeAndAModel2
                     else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) when (ai.aishaai.ui.dsh.dshStateOnScreen()) {
                         ai.aishaai.data.agent.dsh.DshState.NOT_INSTALLED -> L.chat.screen.dshIsNotInstalledOnThe
@@ -3692,7 +3711,7 @@ fun ChatScreen(
                         ai.aishaai.data.agent.codex.CodexState.NOT_INSTALLED -> L.chat.screen.codexIsNotInstalledOnThe
                         ai.aishaai.data.agent.codex.CodexState.DISABLED, ai.aishaai.data.agent.codex.CodexState.OUTDATED -> L.chat.screen.restartTheServerToUseCodex
                         else -> L.chat.screen.theServerIsOfflineStartIt
-                    } else if (isOpenCodeChat) when (openCodeState) {
+                    } else if (isOpenCodeChat || isUsingFreeEngineInAgy) when (openCodeState) {
                         ai.aishaai.data.agent.opencode.OpenCodeState.NOT_INSTALLED -> L.chat.screen.opencodeIsNotInstalledOnThe
                         ai.aishaai.data.agent.opencode.OpenCodeState.DISABLED, ai.aishaai.data.agent.opencode.OpenCodeState.OUTDATED -> L.chat.screen.restartTheServerToUseOpencode
                         else -> L.chat.screen.theServerIsOfflineStartIt
@@ -3703,7 +3722,7 @@ fun ChatScreen(
                     } else if (agyNotInstalled) L.chat.screen.antigravityAgyIsNotInstalledInstall
                     else L.chat.screen.serverIsOfflineStartTheServer,
                     // an Antigravity model the hub groups by thinking level: the pill names the model, its Thinking chip the level
-                    selectedModel = if (isAgyChat && activeManualOverride == null && currentModel.groupKey.isNotBlank() && currentModel.baseName.isNotBlank() &&
+                    selectedModel = if (isAgyChat && !isUsingFreeEngineInAgy && activeManualOverride == null && currentModel.groupKey.isNotBlank() && currentModel.baseName.isNotBlank() &&
                         enabledModels.count { it.groupKey == currentModel.groupKey } > 1
                     ) currentModel.copy(displayName = currentModel.baseName) else currentModel,
                     isAutoMode = !isReadOnlyChat && (isAgyChat || isOpenCodeChat) && isSmartAutoActive,
@@ -3877,7 +3896,7 @@ fun ChatScreen(
             viewModel.localBackend,
             onOpenSettings = { ai.aishaai.ui.local.openLocalSettings() }
         ) { showModelSelector = false }
-    } else if (showModelSelector && isOpenCodeChat) {
+    } else if (showModelSelector && isNativeOpenCodeChat) {
         ai.aishaai.ui.opencode.OpenCodeModelSheet(
             viewModel.openCodeBackend,
             isAutoActive = isSmartAutoActive,
@@ -3891,9 +3910,9 @@ fun ChatScreen(
         ) { showModelSelector = false }
     } else if (showModelSelector) {
         ModelSelectorBottomSheet(
-            selectedModelId = activeManualOverride ?: selectedModelId,
-            availableModels = enabledModels,
-            quotas = quotas,
+            selectedModelId = activeManualOverride ?: activeContinuationModelId ?: selectedModelId,
+            availableModels = if (isAgyChat) enabledModels else agyEnabledModels,
+            quotas = if (isAgyChat) quotas else agyQuotas,
             quotaSummary = quotaSummary,
             isRefreshing = isRefreshingModels,
             onRefresh = { viewModel.refreshQuotas(force = true, showToastFeedback = true) },
@@ -3901,8 +3920,13 @@ fun ChatScreen(
             isAutoActive = isSmartAutoActive,
             onSelectAuto = { viewModel.setAutoModeForCurrentChat() },
             freeFallbackModels = openCodeAvailableModels,
-            openCodeEnabled = ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgents,
-            onEnableOpenCode = { viewModel.enableOpenCodeAndRestart() },
+            openCodeState = openCodeState,
+            onInstallFreeEngine = {
+                viewModel.openCodeBackend.startCliJob("install")
+                openCodeSettingsPage = ai.aishaai.ui.opencode.OpenCodeSettingsPage.SERVER
+                showSettingsDialog = true
+            },
+            onRestartServer = { restartLocalServer() },
             onOpenProvidersSettings = {
                 openCodeSettingsPage = ai.aishaai.ui.opencode.OpenCodeSettingsPage.PROVIDERS
                 showSettingsDialog = true
@@ -4240,7 +4264,7 @@ fun ChatScreen(
                             (isClaudeChat || isOpenCodeChat || isCodexChat) && action.type == MessageActionType.EDIT ->
                                 L.chat.screen.thisChatGoesBackToRight
                             isClaudeChat || isOpenCodeChat || isCodexChat ->
-                                L.chat.screen.thisChatGoesBackToRight2(if (isOpenCodeChat) "OpenCode" else if (isCodexChat) L.chat.screen.codex else L.chat.screen.claude)
+                                L.chat.screen.thisChatGoesBackToRight2(if (isNativeOpenCodeChat) "OpenCode" else if (isAgyThreadChat) "Antigravity" else if (isCodexChat) L.chat.screen.codex else L.chat.screen.claude)
                             action.type == MessageActionType.EDIT ->
                                 L.chat.screen.editingThisMessageWillDeleteThe
                             else ->

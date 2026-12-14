@@ -64,6 +64,41 @@ object ChatContinuationStore {
                     _threads.value = list.associateBy { it.rootChatId }
                 }
             }
+            loadArchivedSnapshots(ctx)
+        }
+    }
+
+    private fun archiveFile(ctx: Context, rootChatId: String): java.io.File {
+        val safe = rootChatId.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val dir = java.io.File(ctx.filesDir, "aisha_continuation_msgs").apply { mkdirs() }
+        return java.io.File(dir, "$safe.json")
+    }
+
+    private fun loadArchivedSnapshots(ctx: Context) {
+        val dir = java.io.File(ctx.filesDir, "aisha_continuation_msgs")
+        if (!dir.isDirectory) return
+        val map = HashMap<String, List<ChatMessage>>()
+        for (rootId in _threads.value.keys) {
+            val f = archiveFile(ctx, rootId)
+            if (!f.isFile) continue
+            runCatching {
+                map[rootId] = json.decodeFromString<List<ChatMessage>>(f.readText())
+            }
+        }
+        if (map.isNotEmpty()) {
+            _archivedMessages.value = map
+            _version.value = _version.value + 1L
+        }
+    }
+
+    private fun persistArchive(rootChatId: String, list: List<ChatMessage>) {
+        val ctx = appContext ?: return
+        runCatching {
+            val compact = list.map { msg ->
+                if (msg.attachments.none { !it.base64.isNullOrBlank() }) msg
+                else msg.copy(attachments = msg.attachments.map { it.copy(base64 = null) })
+            }
+            archiveFile(ctx, rootChatId).writeText(json.encodeToString(compact))
         }
     }
 
@@ -78,8 +113,23 @@ object ChatContinuationStore {
     fun threadFor(rootChatId: String?): ContinuationThread? =
         if (rootChatId.isNullOrBlank()) null else _threads.value[rootChatId]
 
+    fun threadForSession(sessionId: String?): ContinuationThread? {
+        if (sessionId.isNullOrBlank()) return null
+        return _threads.value[sessionId]
+            ?: _threads.value.values.firstOrNull { t -> t.segments.any { it.sessionId == sessionId } }
+    }
+
     fun activeSegment(rootChatId: String?): ContinuationSegment? =
         threadFor(rootChatId)?.segments?.lastOrNull()
+
+    fun updateLatestSegmentModel(rootChatId: String, modelId: String, notice: String? = null) {
+        val current = _threads.value.toMutableMap()
+        val existing = current[rootChatId] ?: return
+        val last = existing.segments.lastOrNull() ?: return
+        val updatedLast = last.copy(modelId = modelId, notice = notice ?: last.notice)
+        current[rootChatId] = existing.copy(segments = existing.segments.dropLast(1) + updatedLast)
+        persist(current)
+    }
 
     /** Every continuation child session id (to hide duplicate child rows from the sidebar). */
     fun hiddenChildSessionIds(): Set<String> {
@@ -120,8 +170,10 @@ object ChatContinuationStore {
                 createdAt = System.currentTimeMillis() + idx
             )
         }
-        arch[rootChatId] = existingMsgs + newMsgs + noticeMsgs
+        val updatedArch = existingMsgs + newMsgs + noticeMsgs
+        arch[rootChatId] = updatedArch
         _archivedMessages.value = arch
+        persistArchive(rootChatId, updatedArch)
         _version.value = _version.value + 1L
     }
 
@@ -144,8 +196,10 @@ object ChatContinuationStore {
             content = line,
             createdAt = System.currentTimeMillis()
         )
-        arch[rootChatId] = list + newMsgs + notice
+        val updatedArch = list + newMsgs + notice
+        arch[rootChatId] = updatedArch
         _archivedMessages.value = arch
+        persistArchive(rootChatId, updatedArch)
         _version.value = _version.value + 1L
     }
 
@@ -167,5 +221,6 @@ object ChatContinuationStore {
         if (current.remove(chatId) != null) persist(current)
         val arch = _archivedMessages.value.toMutableMap()
         if (arch.remove(chatId) != null) _archivedMessages.value = arch
+        appContext?.let { runCatching { archiveFile(it, chatId).delete() } }
     }
 }

@@ -2,7 +2,10 @@ package ai.aishaai.data.routing
 
 import ai.aishaai.data.agent.opencode.OpenCodeErrorKind
 import ai.aishaai.data.agent.opencode.classifyOpenCodeError
+import ai.aishaai.domain.model.AgentKind
 import ai.aishaai.domain.model.AiModel
+import ai.aishaai.domain.model.ChatMessage
+import ai.aishaai.domain.model.MessageRole
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
@@ -58,5 +61,30 @@ class SmartRoutingLogicTest {
     fun hybridCrossAgentAutoDefaultsOffSoChatsStayInActiveAgentUntilAutoSwitchTriggers() {
         assertTrue(SmartRoutingPreferences.autoSwitchEnabled.value)
         assertFalse(SmartRoutingPreferences.hybridAutoMode.value)
+    }
+
+    @Test
+    fun continuationStoreKeepsAgyRootAgentAndUpdatesFreeModelInPlace() {
+        val rootId = "agy-root-test-1"
+        val childSes = "ses_free_child_1"
+        try {
+            ChatContinuationStore.appendSegment(
+                rootChatId = rootId,
+                rootAgent = AgentKind.AGY,
+                segment = ContinuationSegment(AgentKind.OPENCODE, childSes, "opencode/big-pickle", "Initial free"),
+                snapshotBeforeSwitch = listOf(ChatMessage(id = "m1", conversationId = rootId, role = MessageRole.USER, content = "hi"))
+            )
+            assertEquals(AgentKind.AGY, ChatContinuationStore.threadForSession(childSes)?.rootAgent)
+            assertEquals(rootId, ChatContinuationStore.threadForSession(childSes)?.rootChatId)
+            assertTrue(childSes in ChatContinuationStore.hiddenChildSessionIds())
+
+            ChatContinuationStore.updateLatestSegmentModel(rootId, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "Updated")
+            assertEquals(
+                "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+                ChatContinuationStore.activeSegment(rootId)?.modelId
+            )
+        } finally {
+            ChatContinuationStore.deleteThread(rootId)
+        }
     }
 }

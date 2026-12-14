@@ -484,7 +484,7 @@ object RemoteServerManager {
             append(" --tz-offset ").append(tz)
             if (agyEnabled && agyPath != null) append(" --bin ").append(q(agyPath))
             if (claudeEnabled && claudePath != null) append(" --claude-bin ").append(q(claudePath))
-            if (ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgents && openCodePath != null) append(" --opencode-bin ").append(q(openCodePath))
+            if ((ai.aishaai.domain.model.AgentKind.OPENCODE in enabledAgents || agyEnabled) && openCodePath != null) append(" --opencode-bin ").append(q(openCodePath))
             if (ai.aishaai.domain.model.AgentKind.CODEX in enabledAgents && codexPath != null) append(" --codex-bin ").append(q(codexPath))
             append(ai.aishaai.data.agent.AgentPreferences.bridgeFlags(context))
         }

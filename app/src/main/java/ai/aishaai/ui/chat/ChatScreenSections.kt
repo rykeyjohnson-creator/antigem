@@ -647,7 +647,7 @@ internal fun ChatComposerInputSection(
     val isCodexChat = agent == AgentKind.CODEX
     val isAgyChat = !isClaudeChat && !isOpenCodeChat && !isCodexChat && agent != AgentKind.LOCAL && agent != AgentKind.DSH
 
-    val claudeState by viewModel.claudeBackend.state.collectAsState()
+    val claudeState by viewModel.claudeAccount.state.collectAsState()
     val thinkingPref by viewModel.thinkingPreference.collectAsState()
     val attachments by viewModel.attachments.collectAsState()
     val isUploadingAttachment by viewModel.isUploadingAttachment.collectAsState()

@@ -18,6 +18,7 @@ class TermuxRelocationTest {
     @Test
     fun aishaPackageKeepsTermuxByteLayout() {
         assertEquals(old.size, "ai.aishaai".toByteArray().size)
+        assertEquals(old.size, "ai.aishacd".toByteArray().size)
         assertEquals(old.size, "ai.aishadv".toByteArray().size)
         assertEquals(old.size, "ai.antigem".toByteArray().size)
         assertEquals(
@@ -29,12 +30,12 @@ class TermuxRelocationTest {
             String(TermuxRelocation.rewrite("/data/data/ai.antigem/files/usr/lib".toByteArray(), "ai.aishaai", releasePaths = true))
         )
         assertEquals(
-            "/data/data/ai.aishadv/files/usr/lib",
-            String(TermuxRelocation.rewrite("/data/data/ai.antigem/files/usr/lib".toByteArray(), "ai.aishadv", releasePaths = true))
+            "/data/data/ai.aishacd/files/usr/lib",
+            String(TermuxRelocation.rewrite("/data/data/ai.antigem/files/usr/lib".toByteArray(), "ai.aishacd", releasePaths = true))
         )
         assertEquals(
-            "/data/data/ai.aishadv/files/usr/lib ai.antigem",
-            String(TermuxRelocation.rewrite("/data/data/ai.aishaai/files/usr/lib ai.antigem".toByteArray(), "ai.aishadv", releasePaths = true))
+            "/data/data/ai.aishacd/files/usr/lib ai.antigem",
+            String(TermuxRelocation.rewrite("/data/data/ai.aishaai/files/usr/lib ai.antigem".toByteArray(), "ai.aishacd", releasePaths = true))
         )
     }
 

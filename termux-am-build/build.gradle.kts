@@ -26,7 +26,7 @@ android {
     }
     buildTypes {
         debug {
-            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"ai.aishadv\"")
+            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"ai.aishacd\"")
         }
         release {
             buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"ai.aishaai\"")

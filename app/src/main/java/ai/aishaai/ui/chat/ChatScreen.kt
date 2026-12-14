@@ -527,45 +527,22 @@ fun ChatScreen(
     val enabledModelIds by viewModel.enabledModelIds.collectAsState()
     val isRefreshingModels by viewModel.isRefreshingModels.collectAsState()
     val quotas by viewModel.quotas.collectAsState()
-    val userEmail by viewModel.userEmail.collectAsState()
-    val projectId by viewModel.projectId.collectAsState()
-    val tier by viewModel.tier.collectAsState()
-    val summarizingModelName by viewModel.summarizingModelName.collectAsState()
-    val pendingQueuedUserMessage by viewModel.pendingQueuedUserMessage.collectAsState()
-    val contextWindowLimit by viewModel.contextWindowLimit.collectAsState()
-
-    val summaryModelIdPref by viewModel.summaryModelIdPref.collectAsState()
     val sharedConversationPreview by viewModel.sharedConversationPreview.collectAsState()
     val isSharedConversationLoading by viewModel.isSharedConversationLoading.collectAsState()
     val incomingMarkdownPreview by viewModel.incomingMarkdownPreview.collectAsState()
-    val isDevModeEnabled by viewModel.isDevModeEnabled.collectAsState()
-    val chatFontScale by viewModel.chatFontScale.collectAsState(initial = 1.0f)
     val claudeCompacting by claudeBackend.isCompacting.collectAsState()
     // Antigravity: a /compact the user sent is running; the chat's context window reading (/context, its chip)
     val agyCompacting by viewModel.agyBackend.isCompacting.collectAsState()
     val agyContextUsage by viewModel.agyBackend.contextUsage.collectAsState()
     var showAgyContext by remember { mutableStateOf(false) }
-    val bridgeStatusMessage by viewModel.bridgeStatusMessage.collectAsState()
-    val isServerOnline by viewModel.isServerOnline.collectAsState()
-    val isReconnecting by viewModel.isReconnecting.collectAsState()
-    val isBridgeOnline by viewModel.isBridgeOnline.collectAsState()
-    val connectionState by viewModel.connectionState.collectAsState()
     val conversationError by viewModel.conversationError.collectAsState()
     val activeInstances by viewModel.activeInstances.collectAsState()
     val isActivelyRunning by viewModel.isCurrentChatActivelyRunning.collectAsState()
     // TalkBack on: the chat speaks "Reply finished", approvals and questions (ChatTalkBackAnnouncer); off: nothing runs
     val talkBackOn = ai.aishaai.ui.components.rememberTalkBackOn()
     val isBackgroundActive by viewModel.isCurrentChatBackgroundActive.collectAsState()
-    val queuedMessages by viewModel.queuedMessages.collectAsState()
     val quotaSummary by viewModel.quotaSummary.collectAsState()
     val preferredModelName by viewModel.preferredModelName.collectAsState()
-    val isLocalToolsEnabled by viewModel.isLocalToolsEnabled.collectAsState(initial = false)
-    val isLocalToolsInstalled by viewModel.isLocalToolsInstalled.collectAsState(initial = false)
-    val useSshTerminal by viewModel.useSshTerminal.collectAsState(initial = false)
-    val sshHost by viewModel.termuxSshHost.collectAsState(initial = "127.0.0.1")
-    val sshPort by viewModel.termuxSshPort.collectAsState(initial = 8022)
-    val sshUser by viewModel.termuxSshUser.collectAsState(initial = "root")
-    val sshPass by viewModel.termuxSshPass.collectAsState(initial = "root")
     val themeMode by viewModel.themeMode.collectAsState(initial = viewModel.authPreferences.getThemeModeSync())
     // the floating theme picker opened from the sidebar's palette button
     var showThemePanel by remember { mutableStateOf(false) }
@@ -575,29 +552,10 @@ fun ChatScreen(
     val pcConnectEnabled by ai.aishaai.data.pc.PcConnect.enabled.collectAsState()
     var showPcSheet by remember { mutableStateOf(false) }
     val agyHubUrl by viewModel.agyHubUrl.collectAsState(initial = AuthPreferences.currentHubUrl)
-    val agyBridgeHttpUrl by viewModel.agyBridgeHttpUrl.collectAsState(initial = AuthPreferences.currentBridgeHttpUrl)
-    val terminalFontSize by viewModel.terminalFontSize.collectAsState(initial = 14)
-    val terminalCursorStyle by viewModel.terminalCursorStyle.collectAsState(initial = "BAR")
-    val terminalBufferSize by viewModel.terminalBufferSize.collectAsState(initial = 20000)
-    val terminalTheme by viewModel.terminalTheme.collectAsState(initial = "DEFAULT")
-    val commandAutoExecutionPolicy by viewModel.commandAutoExecutionPolicy.collectAsState(initial = "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER")
-    val commandSandboxEnabled by viewModel.commandSandboxEnabled.collectAsState(initial = false)
-    val requireApprovalForFileEdits by viewModel.requireApprovalForFileEdits.collectAsState(initial = false)
-    val defaultApprovalScope by viewModel.defaultApprovalScope.collectAsState(initial = "PERMISSION_SCOPE_ONCE")
-    val globalSecuritySettings by viewModel.globalSecuritySettings.collectAsState()
-    val globalSettingsError by viewModel.globalSettingsError.collectAsState()
-    val isGlobalSettingsLoading by viewModel.isGlobalSettingsLoading.collectAsState()
-    val projectsList by viewModel.projectsList.collectAsState()
-    val isProjectsLoading by viewModel.isProjectsLoading.collectAsState()
     val groupChatsByWorkspace by viewModel.groupChatsByWorkspace.collectAsState()
     val groupAgentSteps by viewModel.groupAgentSteps.collectAsState()
     val groupStepsMin by viewModel.groupStepsMin.collectAsState()
-    val showMessageStats by viewModel.showMessageStats.collectAsState()
     val showArchivedChats by viewModel.showArchivedChats.collectAsState()
-    val floatingSwitcherOrientation by viewModel.floatingSwitcherOrientation.collectAsState()
-    val floatingSwitcherItems by viewModel.floatingSwitcherItems.collectAsState()
-    val floatingSwitcherHandleIcon by viewModel.floatingSwitcherHandleIcon.collectAsState()
-    val chatHeaderItems by viewModel.chatHeaderItems.collectAsState()
     // a chat's actions (rename, archive, export…): the sidebar's long-press sheet and the header's ⋮ menu share them
     val chatDrawerActions = remember(viewModel) {
         ai.aishaai.ui.drawer.ClaudeDrawerActions(
@@ -613,20 +571,12 @@ fun ChatScreen(
             restart = { id, onDone -> viewModel.claudeBackend.restartChat(id, onDone) }
         )
     }
-    val floatingSwitcherAutoCollapseSec by viewModel.floatingSwitcherAutoCollapseSec.collectAsState()
-    val isFloatingDiagnosticsEnabled by viewModel.isFloatingDiagnosticsEnabled.collectAsState()
-    val isNetworkInspectorEnabled by viewModel.isNetworkInspectorEnabled.collectAsState()
-    val isFloatingNetworkInspectorEnabled by viewModel.isFloatingNetworkInspectorEnabled.collectAsState()
     var showNetworkInspectorDialog by remember { mutableStateOf(false) }
-    val isTranscribingAudio by viewModel.isTranscribingAudio.collectAsState()
     val pendingLoginUrl by viewModel.pendingLoginUrl.collectAsState()
     val agyLoginIssue by viewModel.agyLoginIssue.collectAsState()
-    val hubStatus by viewModel.hubStatus.collectAsState()
     val systemConnectionState by viewModel.systemConnectionState.collectAsState()
     val isNetworkConnected by viewModel.isNetworkConnectedState.collectAsState()
     val isAnyGenerationOrTaskActive by viewModel.isAnyGenerationOrTaskActive.collectAsState()
-    val screenAwakeReasons by viewModel.screenAwakeReasons.collectAsState()
-    var screenAwakeInfoOpen by remember { mutableStateOf(false) }
 
     DisposableEffect(isAnyGenerationOrTaskActive) {
         val window = (context as? Activity)?.window
@@ -653,10 +603,6 @@ fun ChatScreen(
     var showLocalToolsInstallDialog by remember { mutableStateOf(false) }
     var showLocalServerOutputDialog by remember { mutableStateOf(false) }
     val serverStatus by ai.aishaai.data.local.LocalServerManager.status.collectAsState()
-    val isLocalRunning = serverStatus is ai.aishaai.data.local.LocalServerStatus.Running
-    val isLocalStarting = serverStatus is ai.aishaai.data.local.LocalServerStatus.Starting
-    val isLocalStopped = serverStatus is ai.aishaai.data.local.LocalServerStatus.Stopped
-    val isLocalError = serverStatus is ai.aishaai.data.local.LocalServerStatus.Error
     var showRawPayloadDialog by remember { mutableStateOf<String?>(null) }
     var showChatTelemetryDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -1027,8 +973,6 @@ fun ChatScreen(
     }
 
     val attachments by viewModel.attachments.collectAsState()
-    val isUploadingAttachment by viewModel.isUploadingAttachment.collectAsState()
-    val attachmentProgress by viewModel.attachmentProgress.collectAsState()
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = PickImagesContract()
@@ -1147,32 +1091,6 @@ fun ChatScreen(
             ai.aishaai.data.run.RunPanel.chatHandoff.value = null
         }
     }
-    // The `/` and `@` popups depend only on the command / mention being typed, so ordinary typing doesn't redraw this screen
-    val slashTrigger by remember {
-        derivedStateOf {
-            val text = inputState.text
-            val index = text.lastIndexOf('/')
-            val isCommand = index == 0 || (index > 0 && text[index - 1].isWhitespace())
-            if (isCommand && !text.subSequence(index, text.length).contains(' ')) {
-                SlashTrigger(index, text.subSequence(index + 1, text.length).toString(), text.subSequence(0, index).isBlank())
-            } else null
-        }
-    }
-    val mentionTrigger by remember {
-        derivedStateOf {
-            val text = inputState.text
-            // The word being typed at the cursor (not just the end of the text), with nothing selected. Its @ must start
-            // the text or follow a space, so an email address (user@example.com) is no mention.
-            val selection = inputState.selection
-            val cursor = selection.end
-            val index = if (selection.collapsed) text.subSequence(0, cursor).lastIndexOf('@') else -1
-            if (index >= 0 && (index == 0 || text[index - 1].isWhitespace()) &&
-                text.subSequence(index + 1, cursor).none { it.isWhitespace() }
-            ) {
-                MentionTrigger(index, cursor, text.subSequence(index + 1, cursor).toString())
-            } else null
-        }
-    }
     var pendingMessageAction by remember { mutableStateOf<PendingMessageAction?>(null) }
     // Project checkpoints: the open chat's restore points, the "go back" sheet, and the one-time "track this project?"
     val messageCheckpoints by viewModel.messageCheckpoints.collectAsState()
@@ -1194,36 +1112,10 @@ fun ChatScreen(
             trackProjectAsk = st
         }
     }
-    val thinkingPref by viewModel.thinkingPreference.collectAsState()
     val terminatedToolDialogState by viewModel.terminatedToolDialog.collectAsState()
     val isConversationsLoading by viewModel.isConversationsLoading.collectAsState()
     val hasReceivedInitialSync by viewModel.hasReceivedInitialSync.collectAsState()
     val isLoadingConversation by remember(screenFeedState) { derivedStateOf { screenFeedState.value.loading } }
-    val mcpServers by viewModel.mcpServers.collectAsState()
-    val isMcpLoading by viewModel.isMcpLoading.collectAsState()
-    val isMcpRefreshing by viewModel.isMcpRefreshing.collectAsState()
-    val refreshingMcpServer by viewModel.refreshingMcpServer.collectAsState()
-    val mcpErrorMessage by viewModel.mcpErrorMessage.collectAsState()
-    val mcpStatusMessage by viewModel.mcpStatusMessage.collectAsState()
-
-    val availableCascadePlugins by viewModel.availableCascadePlugins.collectAsState()
-    val isCascadePluginsLoading by viewModel.isCascadePluginsLoading.collectAsState()
-    val installingCascadePluginId by viewModel.installingCascadePluginId.collectAsState()
-
-    val allSkills by viewModel.allSkills.collectAsState()
-    val isSkillsLoading by viewModel.isSkillsLoading.collectAsState()
-    val skillsFilterScope by viewModel.skillsFilterScope.collectAsState()
-
-    val installedPlugins by viewModel.installedPlugins.collectAsState()
-    val isInstalledPluginsLoading by viewModel.isInstalledPluginsLoading.collectAsState()
-
-    val googlePluginsCatalog by viewModel.googlePluginsCatalog.collectAsState()
-    val isGooglePluginsLoading by viewModel.isGooglePluginsLoading.collectAsState()
-    val installingGooglePluginId by viewModel.installingGooglePluginId.collectAsState()
-    val deletingPluginId by viewModel.deletingPluginId.collectAsState()
-
-    val pluginActionStatusMessage by viewModel.pluginActionStatusMessage.collectAsState()
-    val pluginActionErrorMessage by viewModel.pluginActionErrorMessage.collectAsState()
 
     val allSlashCommands by ai.aishaai.data.remote.SlashCommandsCache.commands.collectAsState()
     val codexSlashCommands by codexBackend.slashCommands.collectAsState()
@@ -2124,410 +2016,35 @@ fun ChatScreen(
             topBar = topBar@{
                 // no bar while the text box is expanded: the box reaches the top of the screen
                 if (inputExpanded) return@topBar
-                // The chat's title on the left, the agents' status dot with the project on the right. A thin line shows
-                // under the bar only once messages scroll beneath it.
-                val scrolledUnder by remember(listState) { derivedStateOf { listState.canScrollBackward } }
-                val topBarLineAlpha by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (scrolledUnder && messages.isNotEmpty()) 1f else 0f,
-                    animationSpec = tween(180),
-                    label = "top_bar_line"
-                )
-                val topBarLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                TopAppBar(
-                    // shorter than Material's 64dp: one line of title and the small project pill need less
-                    expandedHeight = 52.dp,
-                    modifier = Modifier.drawWithContent {
-                        drawContent()
-                        if (topBarLineAlpha > 0f) {
-                            drawLine(
-                                color = topBarLineColor.copy(alpha = topBarLineColor.alpha * topBarLineAlpha),
-                                start = androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f),
-                                end = androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f),
-                                strokeWidth = 1f
-                            )
-                        }
-                    },
-                    title = {
-                        val displayedChatTitle = remember(currentConv?.title, conversations, currentConv?.id, freeUi.activeDisplayAgent) {
-                            val fromList = conversations.firstOrNull { it.id == currentConv?.id }
-                            val listTitle = fromList?.title?.takeIf {
-                                it.isNotBlank() && it != "New Chat" && it != "Conversation"
-                            }
-                            val activeTitle = currentConv?.title?.takeIf {
-                                it.isNotBlank() && it != "New Chat" && it != "Conversation"
-                            }
-                            val baseTitle = listTitle ?: activeTitle ?: currentConv?.title?.takeIf { it.isNotBlank() } ?: L.chat.screen.antigravityChat
-                            val agentName = freeUi.activeDisplayAgent.label()
-                            if (baseTitle.endsWith("· $agentName")) baseTitle else "$baseTitle · $agentName"
-                        }
-
-                        val isChatStarted = messages.isNotEmpty()
-                        val displayedProjectName = remember(currentConv?.workspaceUri, isChatStarted, currentConv?.cloudProjectId, cloudProjects) {
-                            val convUri = currentConv?.workspaceUri
-                            if (currentConv?.isCloud == true) {
-                                // an Antigravity cloud chat: its cloud project
-                                "☁ " + (ai.aishaai.data.agent.agy.AgyCloud.projectName(currentConv?.cloudProjectId) ?: L.chat.screen.cloud)
-                            } else if (!convUri.isNullOrBlank()) {
-                                ai.aishaai.data.remote.HostFileUri.name(convUri).ifBlank { L.common.workspace }
-                            } else {
-                                if (isChatStarted) L.chat.screen.outside else L.chat.screen.selectProject
-                            }
-                        }
-                        val showStatusDot = isLocalToolsInstalled || AuthPreferences.currentRemoteMode ||
-                            ai.aishaai.data.local.LocalEnvironmentManager.isInstalled(context) ||
-                            systemConnectionState.status != ai.aishaai.data.remote.SystemStatus.OFFLINE
-                        var statusMenuOpen by remember { mutableStateOf(false) }
-
-                        // title on the left; "◐ project" and the new-chat button on the right. Title and project shorten
-                        // with "…" and keep a gap between them and from the screen edge, so nothing runs into anything.
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(end = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // long-press the title: this chat on the home screen (an icon, or a widget)
-                            var titleMenuOpen by remember { mutableStateOf(false) }
-                            // same rule as the long-press below: TalkBack offers it as its long-press action
-                            val titleConv = currentConv
-                            val canPinTitle = titleConv != null && isChatStarted && !titleConv.readOnly && !isInFloatingWindow
-                            Box(Modifier.weight(1f)) {
-                            // the real title fades in when the chat gets one (instead of jumping from "New Chat")
-                            Crossfade(
-                                targetState = displayedChatTitle,
-                                animationSpec = tween(250),
-                                label = "chat_title",
-                                modifier = Modifier.pointerInput(currentConv?.id, isChatStarted) {
-                                    detectTapGestures(onLongPress = {
-                                        val conv = currentConv
-                                        if (conv != null && isChatStarted && !conv.readOnly && !isInFloatingWindow) titleMenuOpen = true
-                                    })
-                                }.semantics(mergeDescendants = true) {
-                                    heading()
-                                    if (canPinTitle) onLongClick(label = L.common.addToHomeScreen) { titleMenuOpen = true; true }
-                                }
-                            ) { chatTitle ->
-                                Text(
-                                    text = chatTitle,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            DropdownMenu(expanded = titleMenuOpen, onDismissRequest = { titleMenuOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(L.common.addToHomeScreen) },
-                                    leadingIcon = { Icon(Icons.Outlined.AppShortcut, null, modifier = Modifier.size(18.dp)) },
-                                    onClick = {
-                                        titleMenuOpen = false
-                                        currentConv?.let { ai.aishaai.data.homescreen.HomeShortcuts.pinChat(context, it.id, it.agent, displayedChatTitle) }
-                                    }
-                                )
-                            }
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Box {
-                                // before the chat starts a tap picks the project; after, it shows the agents' status
-                                Row(
-                                    modifier = Modifier
-                                        .a11yMinTouchTarget(LocalTalkBackOn.current && (!isChatStarted || showStatusDot))
-                                        .widthIn(max = 150.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                                        // nothing to open (chat started, no status dot): plain text for TalkBack, not a "disabled" button
-                                        .then(
-                                            if (!isChatStarted || showStatusDot) Modifier.clickable(
-                                                role = Role.Button,
-                                                onClickLabel = if (!isChatStarted) L.chat.screen.chooseProject else L.components.a11y.agentsStatus
-                                            ) {
-                                                if (!isChatStarted) showProjectPickerDialog = true
-                                                else statusMenuOpen = true
-                                            } else Modifier
-                                        )
-                                        .padding(start = if (showStatusDot) 4.dp else 10.dp, end = if (isChatStarted) 10.dp else 4.dp, top = 3.dp, bottom = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (showStatusDot) {
-                                        // upper half Antigravity, lower half Claude Code (one solid dot when they agree);
-                                        // the dot itself always opens the agents' status, also before the chat starts
-                                        // one slice per enabled agent (Antigravity, Claude Code, OpenCode)
-                                        Box(
-                                            modifier = Modifier
-                                                .a11yMinTouchTarget(LocalTalkBackOn.current)
-                                                .size(20.dp)
-                                                .clip(CircleShape)
-                                                .clickable(role = Role.Button) { statusMenuOpen = true }
-                                                .semantics {
-                                                    contentDescription = L.components.a11y.agentStatusValue(
-                                                        agentEntries.joinToString { "${it.agent.label()}: ${it.label}" }
-                                                    )
-                                                },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            ai.aishaai.ui.agents.AgentStatusDot(
-                                                colors = agentEntries.map { it.color },
-                                                size = if (agentEntries.size > 2) 10.dp else 8.dp,
-                                                pulsing = agentEntries.any { it.pending }
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(2.dp))
-                                    }
-                                    if (isAnyGenerationOrTaskActive) {
-                                        // the screen is kept on (work is running): a sun, tap it to see why
-                                        Box(
-                                            modifier = Modifier
-                                                .a11yMinTouchTarget(LocalTalkBackOn.current)
-                                                .size(20.dp)
-                                                .clip(CircleShape)
-                                                .clickable(role = Role.Button) { screenAwakeInfoOpen = true },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.LightMode,
-                                                contentDescription = L.chat.screen.screenStaysOn,
-                                                tint = ai.aishaai.theme.AppColors.warning,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            DropdownMenu(
-                                                expanded = screenAwakeInfoOpen,
-                                                onDismissRequest = { screenAwakeInfoOpen = false }
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .widthIn(min = 220.dp, max = 300.dp)
-                                                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                                                ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Rounded.LightMode,
-                                                            contentDescription = null,
-                                                            tint = ai.aishaai.theme.AppColors.warning,
-                                                            modifier = Modifier.size(16.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Text(
-                                                            text = L.chat.screen.screenStaysOn,
-                                                            fontSize = 14.sp,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = MaterialTheme.colorScheme.onSurface
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.height(6.dp))
-                                                    Text(
-                                                        text = L.chat.screen.theScreenWontTurnOffBy,
-                                                        fontSize = 12.5.sp,
-                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                                    )
-                                                    screenAwakeReasons.forEach { reason ->
-                                                        Text(
-                                                            text = "• $reason",
-                                                            fontSize = 12.5.sp,
-                                                            color = MaterialTheme.colorScheme.onSurface,
-                                                            modifier = Modifier.padding(top = 4.dp)
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.height(6.dp))
-                                                    Text(
-                                                        text = L.chat.screen.itTurnsOffNormallyAgainOnce,
-                                                        fontSize = 12.sp,
-                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(2.dp))
-                                    }
-                                    Text(
-                                        text = displayedProjectName,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isChatStarted) 0.65f else 0.8f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    if (!isChatStarted) {
-                                        Icon(
-                                            imageVector = Icons.Default.ArrowDropDown,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
-                                    }
-                                }
-                                ai.aishaai.ui.agents.AgentStatusMenu(
-                                    entries = agentEntries,
-                                    expanded = statusMenuOpen,
-                                    onDismiss = { statusMenuOpen = false },
-                                    onOpenServerLogs = { showLocalServerOutputDialog = true },
-                                    onRestartServer = { ai.aishaai.data.local.LocalServerManager.restartServer(context) }
-                                )
-                            }
-                            // shortcut icons chosen in Settings > Appearance > Chat Header Icons (default: just New chat)
-                            val headerShortcuts = chatHeaderItems.filter { id ->
-                                when (id) {
-                                    "newchat", "ide", "terminal", "browser", "more" -> true
-                                    "notes" -> onNavigateToNotes != null
-                                    "files" -> onNavigateToFiles != null
-                                    // the Run panel lives in the main window, not in the floating chat
-                                    "run" -> !isInFloatingWindow
-                                    else -> false
-                                }
-                            }
-                            val runsGoing by ai.aishaai.data.run.RunManager.runs.collectAsState()
-                            val anyRunGoing = runsGoing.any { it.status == ai.aishaai.data.run.RunStatus.RUNNING }
-                            // ⋮ (Chat menu): the open chat's sidebar actions; a new chat without a message has none, so it does nothing
-                            val headerMenuConv = currentConv
-                                ?.takeIf { "more" in headerShortcuts && messages.isNotEmpty() && it.id.isNotBlank() }
-                                ?.let { c -> conversations.firstOrNull { it.id == c.id } ?: jarvisConversations.firstOrNull { it.id == c.id } ?: c }
-                                ?.takeIf { ai.aishaai.ui.drawer.conversationHasActions(it) }
-                            var chatMenuOpen by remember(headerMenuConv?.id) { mutableStateOf(false) }
-                            if (headerShortcuts.isNotEmpty()) Spacer(modifier = Modifier.width(4.dp))
-                            headerShortcuts.forEach { id ->
-                                Box(
-                                    modifier = Modifier
-                                        .a11yMinTouchTarget(LocalTalkBackOn.current)
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .clickable(enabled = id != "more" || headerMenuConv != null, role = Role.Button) {
-                                            when (id) {
-                                                "more" -> chatMenuOpen = true
-                                                "newchat" -> {
-                                                    // same as the sidebar's New chat
-                                                    conversationBackStack.clear()
-                                                    viewModel.startNewChat()
-                                                }
-                                                "ide" -> onNavigateToIde()
-                                                "browser" -> onNavigateToBrowser()
-                                                "notes" -> onNavigateToNotes?.invoke()
-                                                "files" -> onNavigateToFiles?.invoke()
-                                                "run" -> ai.aishaai.data.run.RunPanel.show()
-                                                "terminal" -> {
-                                                    // like the floating switcher: needs SSH, server mode or the local Linux tools
-                                                    val ready = useSshTerminal || AuthPreferences.currentRemoteMode ||
-                                                        (isLocalToolsInstalled && isLocalToolsEnabled)
-                                                    when {
-                                                        ready -> onNavigateToTerminal()
-                                                        isLocalToolsInstalled -> {
-                                                            viewModel.setLocalToolsEnabled(true)
-                                                            onNavigateToTerminal()
-                                                        }
-                                                        else -> showLocalToolsInstallDialog = true
-                                                    }
-                                                }
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    // a command running: a ring around the Run icon
-                                    if (id == "run" && anyRunGoing) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(30.dp).clearAndSetSemantics { },
-                                            strokeWidth = 2.dp,
-                                            color = ClaudeTerracotta
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = when (id) {
-                                            "more" -> Icons.Default.MoreVert
-                                            "run" -> Icons.Outlined.PlayCircle
-                                            "ide" -> Icons.Outlined.Code
-                                            "terminal" -> Icons.Outlined.Terminal
-                                            "browser" -> Icons.Outlined.Language
-                                            "notes" -> Icons.Outlined.EditNote
-                                            "files" -> Icons.Outlined.FolderOpen
-                                            else -> Icons.Outlined.AddComment
-                                        },
-                                        contentDescription = when (id) {
-                                            "ide" -> L.chat.screen.openIde
-                                            "terminal" -> L.chat.screen.openTerminal
-                                            "browser" -> L.chat.screen.openBrowser
-                                            "notes" -> L.chat.screen.openNotes
-                                            "files" -> L.chat.screen.openFiles
-                                            "run" -> if (anyRunGoing) L.chat.screen.runACommandIsRunning else L.chat.screen.openRunPanel
-                                            "more" -> L.chat.screen.chatMenu
-                                            else -> L.chat.screen.newChat
-                                        },
-                                        tint = if (id == "run" && anyRunGoing) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                    // same actions as a long press on the chat in the sidebar, as a dropdown under the button
-                                    if (id == "more") ai.aishaai.ui.drawer.ChatHeaderActionsMenu(
-                                        conv = headerMenuConv,
-                                        expanded = chatMenuOpen,
-                                        onDismiss = { chatMenuOpen = false },
-                                        claudeActions = chatDrawerActions,
-                                        onForkConversation = { forkId ->
-                                            conversationBackStack.clear()
-                                            viewModel.forkConversation(forkId)
-                                        },
-                                        onDeleteConversation = { deleteId ->
-                                            FeedWindow.forget(deleteId)
-                                            conversationBackStack.removeAll { it.equals(deleteId, ignoreCase = true) }
-                                            viewModel.deleteConversation(deleteId)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        if (conversationBackStack.isNotEmpty()) {
-                            IconButton(onClick = navigateBackConversation) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = L.common.back,
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else {
-                            // right after the first setup: a one-time tip on this button (see MenuTipAnchor)
-                            ai.aishaai.ui.onboarding.MenuTipAnchor(enabled = !isInFloatingWindow && !showSettingsDialog, menuOpen = drawerState.isOpen) {
-                                IconButton(onClick = {
-                                    ai.aishaai.ui.onboarding.FirstSetup.dismissMenuTip()
-                                    scope.launch { drawerState.open() }
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Menu,
-                                        contentDescription = L.chat.screen.openDrawer,
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    actions = {
-                        // Browser, Terminal and the IDE are in the floating switcher (always on)
-                        if (isInFloatingWindow) {
-                            IconButton(onClick = onMinimizeWindow) {
-                                Icon(
-                                    imageVector = Icons.Default.Remove,
-                                    contentDescription = L.chat.screen.minimizeToBubble,
-                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                                )
-                            }
-                            IconButton(onClick = onOpenFullScreen) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                    contentDescription = L.chat.screen.openFullScreen,
-                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-                                )
-                            }
-                        }
-                        if (isDevModeEnabled) {
-                            IconButton(onClick = { showChatTelemetryDialog = true }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Analytics,
-                                    contentDescription = L.chat.screen.chatTelemetryTokens,
-                                    tint = ClaudeTerracotta
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        // see-through over the theme's wallpaper (TEST, see ThemeExtras)
-                        containerColor = ai.aishaai.theme.chatPartBackground()
-                    )
+                ChatTopBarSection(
+                    viewModel = viewModel,
+                    freeUi = freeUi,
+                    currentConv = currentConv,
+                    conversations = conversations,
+                    jarvisConversations = jarvisConversations,
+                    messages = messages,
+                    listState = listState,
+                    drawerState = drawerState,
+                    scope = scope,
+                    systemConnectionState = systemConnectionState,
+                    agentEntries = agentEntries,
+                    cloudProjects = cloudProjects,
+                    isInFloatingWindow = isInFloatingWindow,
+                    showSettingsDialog = showSettingsDialog,
+                    conversationBackStack = conversationBackStack,
+                    navigateBackConversation = navigateBackConversation,
+                    chatDrawerActions = chatDrawerActions,
+                    onShowProjectPicker = { showProjectPickerDialog = true },
+                    onShowLocalServerOutput = { showLocalServerOutputDialog = true },
+                    onShowLocalToolsInstall = { showLocalToolsInstallDialog = true },
+                    onShowChatTelemetry = { showChatTelemetryDialog = true },
+                    onMinimizeWindow = onMinimizeWindow,
+                    onOpenFullScreen = onOpenFullScreen,
+                    onNavigateToIde = onNavigateToIde,
+                    onNavigateToTerminal = onNavigateToTerminal,
+                    onNavigateToBrowser = onNavigateToBrowser,
+                    onNavigateToNotes = onNavigateToNotes,
+                    onNavigateToFiles = onNavigateToFiles
                 )
             },
             containerColor = ai.aishaai.theme.chatPartBackground(),
@@ -2569,126 +2086,26 @@ fun ChatScreen(
                         feedNotReady
                     Log.d("CHAT_OPEN_DEBUG", "🖥️ [ChatScreen Render] convId=${currentConv?.id}, title='${currentConv?.title}', isLoading=$isLoadingConversation, isExisting=$isExistingChat, msgCount=${messages.size}, error=$conversationError, isServerStopped=$isServerStopped")
 
-                    if (isAgyChat && isServerStopped && messages.isEmpty()) {
-                        BoxWithConstraints(
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            val minHeight = maxHeight
-                            // the card centered, the new chat's agent picker pinned at the bottom (the last slot, always
-                            // there): it doesn't move when the card changes
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .verticalScroll(emptyScrollState)
-                                    .heightIn(min = minHeight)
-                                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = ai.aishaai.ui.components.CenteredAbovePinnedLast
-                            ) {
-                                ai.aishaai.ui.components.ServerStoppedPromptCard()
-                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    if (isFreshNewChat) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            ai.aishaai.ui.components.AgentPicker(
-                                                selected = currentConv?.agent ?: newChatAgent,
-                                                onSelect = pickAgent,
-                                                modifier = Modifier.padding(top = 16.dp),
-                                                agents = enabledAgents,
-                                                statusColors = agentEntries.associate { it.agent to it.color },
-                                                statusLabels = agentEntries.associate { it.agent to it.label }
-                                            )
-                                            // Teams: this empty chat can be a team member's new chat instead
-                                            if (!isInFloatingWindow) ai.aishaai.ui.teams.TeamMemberPickerRow(viewModel, Modifier.padding(top = 12.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else if (isAgyChat && isServerInitializing && messages.isEmpty()) {
-                        if (isFreshNewChat && enabledAgents.size > 1) {
-                            // a new chat keeps its agent picker while Antigravity starts (Claude can be picked and used
-                            // meanwhile); before, the whole view was replaced and the picker vanished until the hub was up
-                            BoxWithConstraints(
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                val minHeight = maxHeight
-                                // the warming-up view centered, the agent picker pinned at the bottom (see above)
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .verticalScroll(emptyScrollState)
-                                        .heightIn(min = minHeight)
-                                        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = ai.aishaai.ui.components.CenteredAbovePinnedLast
-                                ) {
-                                    ai.aishaai.ui.components.EngineWarmingUpView()
-                                    ai.aishaai.ui.components.AgentPicker(
-                                        selected = currentConv?.agent ?: newChatAgent,
-                                        onSelect = pickAgent,
-                                        modifier = Modifier.padding(top = 16.dp),
-                                        agents = enabledAgents,
-                                        statusColors = agentEntries.associate { it.agent to it.color },
-                                        statusLabels = agentEntries.associate { it.agent to it.label }
-                                    )
-                                }
-                            }
-                        } else {
-                            ai.aishaai.ui.components.EngineWarmingUpView()
-                        }
-                    } else if (!conversationError.isNullOrBlank() && messages.isEmpty() && (isExistingConversation || currentConv != null) && !agyMissingHere) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CloudOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = L.chat.screen.unableToLoadChat,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            SelectionContainer {
-                                Text(
-                                    text = conversationError ?: L.chat.screen.failedToLoadConversationMessages,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.9f),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = {
-                                    val convId = currentConv?.id
-                                    if (!convId.isNullOrBlank()) {
-                                        viewModel.selectConversation(convId)
-                                    } else {
-                                        viewModel.retryConnections()
-                                    }
-                                },
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(L.common.retry, fontSize = 13.5.sp)
-                            }
-                        }
+                    if ((isAgyChat && (isServerStopped || isServerInitializing) && messages.isEmpty()) ||
+                        (!conversationError.isNullOrBlank() && messages.isEmpty() && (isExistingConversation || currentConv != null) && !agyMissingHere)
+                    ) {
+                        ChatEmptyServerStateSection(
+                            viewModel = viewModel,
+                            currentConv = currentConv,
+                            isAgyChat = isAgyChat,
+                            isFreshNewChat = isFreshNewChat,
+                            isServerStopped = isServerStopped,
+                            isServerInitializing = isServerInitializing,
+                            isExistingConversation = isExistingConversation,
+                            agyMissingHere = agyMissingHere,
+                            conversationError = conversationError,
+                            newChatAgent = newChatAgent,
+                            enabledAgents = enabledAgents,
+                            agentEntries = agentEntries,
+                            pickAgent = pickAgent,
+                            emptyScrollState = emptyScrollState,
+                            isInFloatingWindow = isInFloatingWindow
+                        )
                     } else if (isExistingChat) {
                         // an empty area first: rows that come within 150 ms (most opens) never flash the skeleton
                         ai.aishaai.ui.components.ConversationLoadingSkeleton(appearAfterMs = 150)
@@ -2757,266 +2174,34 @@ fun ChatScreen(
                             }
                         }
                     } else {
-                        val currentDensity = androidx.compose.ui.platform.LocalDensity.current
-                        // messages keep Android's font size × the chat slider: the app text size is taken back out
-                        val appFontScale = ai.aishaai.theme.LocalAppFontScale.current
-                        val customDensity = remember(currentDensity, chatFontScale, appFontScale) {
-                            androidx.compose.ui.unit.Density(
-                                density = currentDensity.density,
-                                fontScale = currentDensity.fontScale / appFontScale * chatFontScale
-                            )
-                        }
-
-                        // web views of this chat's blocks stay alive while the chat is open; all destroyed when it is left
-                        val chatWebViewCache = remember(currentConv?.id) { ai.aishaai.ui.components.ChatWebViewCache(context) }
-                        DisposableEffect(chatWebViewCache) { onDispose { chatWebViewCache.close() } }
-
-                        // The chat's text selection (feedselect). Its index of the feed is built only while text is
-                        // selected (looked up from then on), so streaming and scrolling cost nothing extra otherwise.
-                        val feedIndex = remember { FeedIndex() }
-                        val feedIsDark = ai.aishaai.theme.isAppInDarkTheme()
-                        val feedLinkHandler = ai.aishaai.ui.components.LocalFileLinkHandler.current
-                        val feedSelection = rememberFeedSelectionState(
-                            indexOf = { key -> feedIndex.indexOf(feedItems, key) },
-                            keyAt = { i -> feedItems.getOrNull(i)?.key },
-                            itemText = { key ->
-                                feedItems.getOrNull(feedIndex.indexOf(feedItems, key))?.let { item ->
-                                    // as shown: Markdown inline text turned into the text on screen
-                                    feedItemPlainText(item) { md ->
-                                        ai.aishaai.ui.components.MarkdownTextCache
-                                            .getOrCompute(md, false, feedIsDark, customDensity, feedLinkHandler).annotatedString.text
-                                    }
-                                }
-                            },
-                            replyOf = { key -> feedReplyBounds(feedItems, feedIndex.indexOf(feedItems, key), key) }
+                        ChatFeedListSection(
+                            viewModel = viewModel,
+                            freeUi = freeUi,
+                            currentConv = currentConv,
+                            feedItems = feedItems,
+                            listState = listState,
+                            feedWindow = feedWindow,
+                            latestRowMessages = latestRowMessages,
+                            openStepGroups = openStepGroups,
+                            messageCheckpoints = messageCheckpoints,
+                            selectedModelId = selectedModelId,
+                            isAgyChat = isAgyChat,
+                            isClaudeChat = isClaudeChat,
+                            isCodexChat = isCodexChat,
+                            isReadOnlyChat = isReadOnlyChat,
+                            showWorkingRow = showWorkingRow,
+                            claudeCompacting = claudeCompacting,
+                            agyCompacting = agyCompacting,
+                            artifactsCount = artifacts.size,
+                            inputState = inputState,
+                            openJarvisLinkedChat = openJarvisLinkedChat,
+                            onOpenVoiceTranscript = { openVoiceTranscript = it },
+                            onPendingMessageAction = { pendingMessageAction = it },
+                            onOpenRestoreSheet = { restoreSheetFor = it },
+                            onShowRawPayload = { showRawPayloadDialog = it },
+                            onShowArtifactsDrawer = { showArtifactsDrawer = true },
+                            onUserSentMessage = { userSentMessageTrigger++ }
                         )
-                        // a selection whose first or last item left the chat ends (does nothing while none exists)
-                        SideEffect { feedSelection.validate() }
-                        LaunchedEffect(currentConv?.id) { feedSelection.clear() }
-
-                        CompositionLocalProvider(
-                            androidx.compose.ui.platform.LocalDensity provides customDensity,
-                            ai.aishaai.ui.components.LocalQuestionPanelActive provides true,
-                            ai.aishaai.ui.components.LocalChatWebViewCache provides chatWebViewCache
-                        ) {
-                                // iOS-style vertical bounce at the top and bottom (also for a short chat that cannot scroll);
-                                // only this list: code blocks and other sideways scrollers keep Android's own edge effect
-                                val chatBounce = ai.aishaai.ui.components.rememberBouncyLazyScroll(listState)
-                                FeedSelectionLayer(
-                                    state = feedSelection,
-                                    listState = listState,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize().then(chatBounce.modifier),
-                                    contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
-                                    userScrollEnabled = chatBounce.userScrollEnabled,
-                                    overscrollEffect = chatBounce.overscrollEffect
-                                ) {
-                                    items(
-                                        items = feedItems,
-                                        key = { it.key },
-                                        contentType = { it.contentType }
-                                    ) { feedItem ->
-                                        when (feedItem) {
-                                        is ChatFeedItem.Summary -> {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                                            ) {
-                                                if (feedItem.message.isStreaming) {
-                                                    LiveSummarizingCard(
-                                                        // (an agent compacting its own chat: its name)
-                                                        modelName = summarizingModelName.ifBlank { if (ai.aishaai.ui.dsh.isDshChatOnScreen()) L.common.deepseekHarness else "AI" },
-                                                        pendingQueuedMessage = pendingQueuedUserMessage
-                                                    )
-                                                } else {
-                                                    // an Antigravity checkpoint is the hub's own summary: read only, with its caption
-                                                    val agyCheckpoint = isAgyChat && feedItem.message.id.startsWith("checkpoint_")
-                                                    // only the app's own summary of an Antigravity chat can be edited or removed here: every
-                                                    // other agent keeps its summary itself (an edit here would change nothing it sees)
-                                                    val appOwned = isAgyChat && !agyCheckpoint
-                                                    ActiveContextSummaryCard(
-                                                        summaryText = feedItem.message.content,
-                                                        onEditSummary = if (!appOwned) null else ({ viewModel.updateSummaryMessage(feedItem.message.id, it) }),
-                                                        onDeleteSummary = if (!appOwned) null else ({ viewModel.deleteSummaryMessage(feedItem.message.id) }),
-                                                        caption = if (agyCheckpoint) feedItem.message.rawContent else null,
-                                                        markdown = !appOwned
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        is ChatFeedItem.Divider -> ai.aishaai.ui.components.WaveDivider(label = feedItem.label)
-                                        is ChatFeedItem.OlderLoader -> FeedOlderLoaderRow(stopped = feedWindow.olderStopped)
-                                        is ChatFeedItem.VoiceCall -> ai.aishaai.ui.voice.VoiceCallMarker(feedItem) {
-                                            if (feedItem.live) ai.aishaai.data.voice.AgyVoiceCall.setMinimized(false)
-                                            else openVoiceTranscript = feedItem.record
-                                        }
-                                        is ChatFeedItem.JarvisEvent -> ai.aishaai.ui.jarvis.JarvisEventCard(
-                                            raw = feedItem.message.content,
-                                            onOpenChat = openJarvisLinkedChat
-                                        )
-                                        is ChatFeedItem.User -> {
-                                            CompositionLocalProvider(LocalFeedItem provides feedItem.key) {
-                                                UserMessageBubble(
-                                                    message = feedItem.message,
-                                                    isLastUserMessage = true,
-                                                    isDevModeEnabled = isDevModeEnabled,
-                                                    // (dsh can't take a sent message back)
-                                                    canEdit = !isReadOnlyChat && !ai.aishaai.ui.dsh.dshChatOnScreenNow(),
-                                                    onEdit = { targetMsg ->
-                                                        // asks first when replies follow this prompt (editing deletes them):
-                                                        // judged on the messages on screen when tapped, so the row doesn't
-                                                        // depend on the message list (it changes on every streamed word)
-                                                        val rows = latestRowMessages
-                                                        val willDeleteOutput = rows.indexOfFirst { it.id == feedItem.message.id } < rows.lastIndex
-                                                        if (willDeleteOutput) {
-                                                            pendingMessageAction = PendingMessageAction(MessageActionType.EDIT, targetMsg)
-                                                        } else {
-                                                            viewModel.revertAndEditLastUserMessage(targetMsg) { restoredText ->
-                                                                inputState.setTextAndPlaceCursorAtEnd(restoredText)
-                                                            }
-                                                        }
-                                                    },
-                                                    onViewRawPayload = { payloadJson ->
-                                                        showRawPayloadDialog = payloadJson
-                                                    },
-                                                    checkpoint = messageCheckpoints[feedItem.message.id],
-                                                    onRestoreCheckpoint = { msg ->
-                                                        messageCheckpoints[msg.id]?.let { restoreSheetFor = msg to it }
-                                                    }
-                                                )
-                                            }
-                                        }
-                                        is ChatFeedItem.AssistantThinking -> {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp, vertical = 2.dp)
-                                            ) {
-                                                ThinkingAccordion(
-                                                    thoughtText = feedItem.thoughtText,
-                                                    durationMs = feedItem.durationMs,
-                                                    isStreaming = feedItem.isStreaming
-                                                )
-                                            }
-                                        }
-                                        is ChatFeedItem.AssistantBlock -> {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp, vertical = 2.dp)
-                                            ) {
-                                                val isTool = feedItem.block is MarkdownBlock.AgentTool
-                                                val blockView: @Composable () -> Unit = {
-                                                    MarkdownBlockView(
-                                                        block = feedItem.block,
-                                                        onApproveTool = if (isTool) { { toolCall -> viewModel.approveAndExecuteTerminalTool(toolCall, feedItem.messageId) } } else null,
-                                                        onRejectTool = if (isTool) { { toolCall -> if (toolCall.toolType == ToolType.ASK_CHOICE) viewModel.cancelUserChoices(toolCall, feedItem.messageId) else viewModel.rejectTerminalTool(toolCall, feedItem.messageId) } } else null,
-                                                        onTerminateTool = if (isTool) { { toolCall -> viewModel.terminateRunningTerminalTool(toolCall, feedItem.messageId) } } else null,
-                                                        onSubmitChoices = if (isTool) { { toolCall, responses, summaryPayload -> viewModel.submitUserChoices(toolCall, feedItem.messageId, responses, summaryPayload) } } else null,
-                                                        onSkipChoices = if (isTool) { { toolCall, responses -> viewModel.skipUserChoices(toolCall, feedItem.messageId, responses) } } else null
-                                                    )
-                                                }
-                                                // The chat's text selection (feedselect): text, code and details blocks flow
-                                                // together across blocks and messages; a tool card is an island of its own (a
-                                                // selection in the reply skips it, one started in it stays in it); thinking,
-                                                // media and the rest take no part.
-                                                val island = feedItem.block is MarkdownBlock.AgentTool
-                                                CompositionLocalProvider(
-                                                    ai.aishaai.ui.components.LocalWebViewSlot provides feedItem.key,
-                                                    LocalFeedItem provides if (island || feedItem.block.isFeedText) feedItem.key else null,
-                                                    LocalFeedIsland provides if (island) feedItem.key else null
-                                                ) {
-                                                    blockView()
-                                                }
-                                            }
-                                        }
-                                        // with the working animation on, the working row below replaces these dots
-                                        // progress shows in the working row under the reply (the working animation is always on)
-                                        is ChatFeedItem.AssistantTyping -> Unit
-                                        is ChatFeedItem.StepGroup -> StepGroupPill(
-                                            group = feedItem,
-                                            onToggle = { if (openStepGroups.remove(feedItem.key) == null) openStepGroups[feedItem.key] = true },
-                                            modifier = Modifier.padding(horizontal = 16.dp)
-                                        )
-                                        is ChatFeedItem.AssistantFooter -> {
-                                            AssistantMessageFooter(
-                                                message = feedItem.message,
-                                                showStats = showMessageStats,
-                                                // fades in where the working row fades out (no pop-in at the end of a turn)
-                                                modifier = Modifier.animateItem(fadeInSpec = tween(220), placementSpec = null, fadeOutSpec = null),
-                                                isDevModeEnabled = isDevModeEnabled,
-                                                canRetry = !isReadOnlyChat,
-                                                onRetry = { targetMsg ->
-                                                    viewModel.retryMessage(targetMsg.id)
-                                                    userSentMessageTrigger++
-                                                },
-                                                onViewRawPayload = { payloadJson ->
-                                                    showRawPayloadDialog = payloadJson
-                                                },
-                                                onShowArtifacts = { showArtifactsDrawer = true },
-                                                artifactsCount = artifacts.size
-                                            )
-                                        }
-                                        is ChatFeedItem.StreamingMessage -> {
-                                            CompositionLocalProvider(LocalFeedItem provides feedItem.key) {
-                                                MessageBubble(
-                                                    message = feedItem.message,
-                                                    modelId = selectedModelId,
-                                                    showStats = showMessageStats,
-                                                    isDevModeEnabled = isDevModeEnabled,
-                                                    onApproveTool = { toolCall, msgId ->
-                                                        viewModel.approveAndExecuteTerminalTool(toolCall, msgId)
-                                                    },
-                                                    onRejectTool = { toolCall, msgId ->
-                                                        if (toolCall.toolType == ToolType.ASK_CHOICE) {
-                                                            viewModel.cancelUserChoices(toolCall, msgId)
-                                                        } else {
-                                                            viewModel.rejectTerminalTool(toolCall, msgId)
-                                                        }
-                                                    },
-                                                    onTerminateTool = { toolCall, msgId ->
-                                                        viewModel.terminateRunningTerminalTool(toolCall, msgId)
-                                                    },
-                                                    onSubmitChoices = { toolCall, msgId, responses, summaryPayload ->
-                                                        viewModel.submitUserChoices(toolCall, msgId, responses, summaryPayload)
-                                                    },
-                                                    onSkipChoices = { toolCall, msgId, responses ->
-                                                        viewModel.skipUserChoices(toolCall, msgId, responses)
-                                                    },
-                                                    summarizingModelName = summarizingModelName,
-                                                    pendingQueuedUserMessage = pendingQueuedUserMessage,
-                                                    onShowArtifacts = { showArtifactsDrawer = true },
-                                                    artifactsCount = artifacts.size
-                                                )
-                                            }
-                                        }
-                                        }
-                                    }
-
-                                    if (showWorkingRow) {
-                                        item(key = "working_spinner", contentType = "working_spinner") {
-                                            ai.aishaai.ui.components.AgentWorkingSpinner(
-                                                color = if (isClaudeChat) ai.aishaai.ui.components.ClaudeAccent else if (freeUi.isNativeOpenCodeChat) ai.aishaai.ui.components.OpenCodeAccent else if (isCodexChat) ai.aishaai.ui.components.CodexAccent else if (ai.aishaai.ui.local.isLocalChatOnScreen()) ai.aishaai.ui.components.LocalAccent else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) ai.aishaai.ui.components.DshAccent else ai.aishaai.ui.components.AgyAccent,
-                                                compacting = (isClaudeChat && claudeCompacting) || (isAgyChat && agyCompacting),
-                                                // "Clauding" only in Claude chats
-                                                claude = isClaudeChat,
-                                                // leaves in the frame the reply's footer arrives, which fades in in its place
-                                                modifier = Modifier.animateItem(fadeInSpec = tween(180), placementSpec = null, fadeOutSpec = null)
-                                            )
-                                        }
-                                    }
-
-                                    // Bottom spacer to ensure scrolling reaches comfortably above the input box
-                                    item(key = "bottom_anchor") {
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                    }
-                                }
-                                }
-                        }
                     }
 
                     ChatJumpButton(
@@ -3040,315 +2225,32 @@ fun ChatScreen(
                             .padding(bottom = 12.dp)
                     )
 
-                    // Floating Slash Commands & Skills Autocomplete Suggestions
-                    val slash = slashTrigger
-                    val slashIndex = slash?.index ?: -1
-                    val isSlashActive = slash != null
-                    val slashQuery = slash?.query ?: ""
-
-                    // opening the "/" menu reads the agent's skills again (at most every 10 s), so ones added meanwhile show
-                    var lastSlashRefresh by remember { mutableStateOf(0L) }
-                    LaunchedEffect(isSlashActive) {
-                        if (!isSlashActive) return@LaunchedEffect
-                        val now = System.currentTimeMillis()
-                        if (now - lastSlashRefresh < 10_000) return@LaunchedEffect
-                        lastSlashRefresh = now
-                        when {
-                            isClaudeChat -> viewModel.claudeBackend.refreshInfoForChat()
-                            isCodexChat -> viewModel.codexBackend.refreshSkills()
-                            isOpenCodeChat -> viewModel.openCodeBackend.refreshSlashCommands()
-                            ai.aishaai.ui.dsh.dshChatOnScreenNow() -> viewModel.dshBackend.refreshSkills()
-                            systemConnectionState.isHubOnline -> ai.aishaai.data.remote.SlashCommandsCache.refresh(agyHubUrl)
-                        }
-                    }
-
-                    // `/plu:` browses custom Aisha plugins and their skills; custom commands join the normal list
-                    val customCommands = ai.aishaai.data.remote.CustomSlashCommands.commands.toList()
-                    val installedPlugins = ai.aishaai.ui.browser.BrowserExtensionManager.instance.extensions.toList()
-                    val slashSuggestions = remember(slashQuery, effectiveSlashCommands, isSlashActive, customCommands, installedPlugins) {
-                        if (!isSlashActive) emptyList()
-                        else if (slashQuery.startsWith("plu:", ignoreCase = true)) ai.aishaai.data.remote.PromptExpansion.pluginSuggestions(slashQuery.substring(4))
-                        else {
-                            (ai.aishaai.data.remote.PromptExpansion.baseSlashItems() + effectiveSlashCommands).filter { item ->
-                                slashQuery.isBlank() ||
-                                item.name.contains(slashQuery, ignoreCase = true) ||
-                                item.command.removePrefix("/").contains(slashQuery, ignoreCase = true) ||
-                                item.description.contains(slashQuery, ignoreCase = true)
-                            }
-                        }
-                    }
-
-                    // a Claude command that needs no argument runs on tap (when nothing else is typed and no turn runs);
-                    // Antigravity's /compact too (its other commands list no arguments, yet most take a task)
-                    val slashRunsOnTap: (ai.aishaai.data.remote.SlashCommandItem) -> Boolean = { item ->
-                        (isClaudeChat || ((isCodexChat || ai.aishaai.ui.dsh.dshChatOnScreenNow()) && item.type == "command") ||
-                            (isAgyChat && item.type == "command" && item.name.equals(ai.aishaai.data.remote.SlashCommandsCache.COMPACT, ignoreCase = true))) &&
-                            item.type != "app" && item.type != "plugin" && item.type != "custom" && item.argumentHint.isBlank() &&
-                            (slash == null || slash.nothingBefore) && !isActivelyRunning && attachments.isEmpty()
-                    }
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = slashSuggestions.isNotEmpty(),
-                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        SlashCommandOverlay(
-                            items = slashSuggestions,
-                            query = slashQuery,
-                            runsOnTap = slashRunsOnTap,
-                            onPick = { item ->
-                                val before = inputState.text.substring(0, slashIndex)
-                                val appCmd = if (isClaudeChat && item.type == "app") viewModel.claudeBackend.appCommand(item.command) else null
-                                val codexCmd = if (isCodexChat && item.type == "app") viewModel.codexBackend.appCommand(item.command) else null
-                                val agyContext = isAgyChat && item.type == "app" && item.name == ai.aishaai.data.remote.SlashCommandsCache.APP_CONTEXT
-                                when {
-                                    item.type == "app" && ai.aishaai.ui.dsh.dshChatOnScreenNow() -> {
-                                        inputState.setTextAndPlaceCursorAtEnd(before)
-                                        focusManager.clearFocus(force = true)
-                                        keyboardController?.hide()
-                                        ai.aishaai.ui.dsh.runDshAppCommand(item.command) { showModelSelector = true }
-                                    }
-                                    agyContext -> {
-                                        inputState.setTextAndPlaceCursorAtEnd(before)
-                                        focusManager.clearFocus(force = true)
-                                        keyboardController?.hide()
-                                        showAgyContext = true
-                                    }
-                                    codexCmd != null -> {
-                                        inputState.setTextAndPlaceCursorAtEnd(before)
-                                        focusManager.clearFocus(force = true)
-                                        keyboardController?.hide()
-                                        handleCodexCommand(codexCmd)
-                                    }
-                                    appCmd != null -> {
-                                        inputState.setTextAndPlaceCursorAtEnd(before)
-                                        focusManager.clearFocus(force = true)
-                                        keyboardController?.hide()
-                                        handleClaudeCommand(appCmd)
-                                    }
-                                    slashRunsOnTap(item) -> {
-                                        // e.g. /compact: Claude Code runs a command sent as a message
-                                        viewModel.sendMessage(item.command)
-                                        userSentMessageTrigger++
-                                        viewModel.clearDraft(activeConversationKey)
-                                        inputState.clearText()
-                                        focusManager.clearFocus(force = true)
-                                        keyboardController?.hide()
-                                    }
-                                    else -> {
-                                        // "/plu:" and "/plu:<plugin>:" keep the picker open for the next level
-                                        val newText = if (item.command.endsWith(":")) "$before${item.command}" else "$before${item.command} "
-                                        inputState.setTextAndPlaceCursorAtEnd(newText)
-                                    }
-                                }
-                            }
-                        )
-                    }
-
-                    // Floating File Autocomplete Suggestions when user types @
-                    val mention = mentionTrigger
-                    val atIndex = mention?.index ?: -1
-                    val atEnd = mention?.end ?: -1
-                    val isAtMentioning = mention != null
-                    val atQuery = mention?.query ?: ""
-
-                    // Nothing is loaded before an @mention: the bridge searches the project's files and folders by name
-                    // (by path when the text has a "/") once something is typed. A new keystroke (or removing the @,
-                    // sending, leaving) cancels the running search.
-                    val mentionProjectPath = activeChatProject?.path
-                    var fileSuggestions by remember { mutableStateOf<List<ai.aishaai.data.files.ExplorerEntry>>(emptyList()) }
-                    LaunchedEffect(isAtMentioning, atQuery, mentionProjectPath) {
-                        if (!isAtMentioning || atQuery.isBlank() || mentionProjectPath.isNullOrBlank()) {
-                            fileSuggestions = emptyList()
-                            return@LaunchedEffect
-                        }
-                        delay(250) // wait for a pause in typing
-                        fileSuggestions = ai.aishaai.data.files.FileExplorerApi.searchFileNames(mentionProjectPath, atQuery, filesOnly = false).distinctBy { it.path }
-                    }
-
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = fileSuggestions.isNotEmpty(),
-                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                    ) {
-                        Surface(
-                            // TalkBack announces the list and how many it has (and again when that changes)
-                            modifier = Modifier.fillMaxWidth().semantics { paneTitle = "${L.common.files}, ${fileSuggestions.size}" },
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                            shadowElevation = 8.dp,
-                            tonalElevation = 6.dp
-                        ) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 220.dp)
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                items(fileSuggestions, key = { file -> file.path }) { file ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp) // touch target size for accessibility
-                                            .clickable(role = Role.Button) {
-                                                // replaces only the "@query" at the cursor: text after it stays. The path
-                                                // is relative to the chat's project (the agent runs in it), not the whole
-                                                // absolute one; one outside it (shouldn't happen) stays absolute.
-                                                val root = mentionProjectPath?.trimEnd('/').orEmpty()
-                                                val shown = if (root.isNotEmpty() && file.path.startsWith("$root/")) file.path.removePrefix("$root/") else file.path
-                                                val inserted = "@$shown "
-                                                inputState.edit {
-                                                    if (atIndex in 0..atEnd && atEnd <= length) {
-                                                        replace(atIndex, atEnd, inserted)
-                                                        placeCursorBeforeCharAt(atIndex + inserted.length)
-                                                    }
-                                                }
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = if (file.isDir) Icons.Default.Folder else Icons.Default.Description,
-                                            contentDescription = if (file.isDir) L.files.fileKinds.folder else null,
-                                            tint = ClaudeTerracotta,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = file.name,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = file.path,
-                                            fontSize = 11.sp,
-                                            color = Color.Gray,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    ChatSlashAndMentionOverlays(
+                        viewModel = viewModel,
+                        currentConv = currentConv,
+                        inputState = inputState,
+                        activeConversationKey = activeConversationKey,
+                        activeChatProject = activeChatProject,
+                        effectiveSlashCommands = effectiveSlashCommands,
+                        agyHubUrl = agyHubUrl,
+                        isActivelyRunning = isActivelyRunning,
+                        systemConnectionState = systemConnectionState,
+                        focusManager = focusManager,
+                        keyboardController = keyboardController,
+                        handleCodexCommand = handleCodexCommand,
+                        handleClaudeCommand = handleClaudeCommand,
+                        onShowModelSelector = { showModelSelector = true },
+                        onShowAgyContext = { showAgyContext = true },
+                        onUserSentMessage = { userSentMessageTrigger++ }
+                    )
                 }
 
-                // Dynamic Bridge / Project / Model Initialization Banner
-                AnimatedVisibility(
-                    visible = isAgyChat && !bridgeStatusMessage.isNullOrBlank() && !inputExpanded,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 3.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, ClaudeTerracotta.copy(alpha = 0.35f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(13.dp),
-                                strokeWidth = 2.dp,
-                                color = ClaudeTerracotta
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = bridgeStatusMessage ?: "",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                            )
-                        }
-                    }
-                }
-
-                // Disconnection / Reconnecting Inline Banner (Compact, non-intrusive with Reconnect action)
-                AnimatedVisibility(
-                    visible = isAgyChat && (isServerOnline == false || isReconnecting) && messages.isNotEmpty() && !inputExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 3.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isReconnecting) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.88f),
-                        border = BorderStroke(1.dp, if (isReconnecting) MaterialTheme.colorScheme.outline.copy(alpha = 0.2f) else MaterialTheme.colorScheme.error.copy(alpha = 0.25f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f, fill = false)
-                            ) {
-                                if (isReconnecting) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(12.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .background(MaterialTheme.colorScheme.error, CircleShape)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (isReconnecting) L.chat.screen.connectingToAntigravity else L.chat.screen.antigravityDisconnected,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isReconnecting) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onErrorContainer,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                                )
-                            }
-                            if (!isReconnecting) {
-                                TextButton(
-                                    onClick = { viewModel.retryConnections() },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(13.dp),
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = L.common.reconnect,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                ChatBridgeStatusBanners(
+                    viewModel = viewModel,
+                    isAgyChat = isAgyChat,
+                    hasMessages = messages.isNotEmpty(),
+                    inputExpanded = inputExpanded
+                )
 
                 ChatApprovalAndQuestionSection(
                     viewModel = viewModel,
@@ -3549,196 +2451,38 @@ fun ChatScreen(
     )
 
     // Settings Full-Screen Animated Overlay
-    AnimatedVisibility(
+    ChatSettingsOverlay(
+        viewModel = viewModel,
+        scope = scope,
         visible = showSettingsDialog,
-        enter = slideInHorizontally(
-            initialOffsetX = { it },
-            animationSpec = tween(320, easing = FastOutSlowInEasing)
-        ) + fadeIn(animationSpec = tween(250)),
-        exit = slideOutHorizontally(
-            targetOffsetX = { it },
-            animationSpec = tween(280, easing = FastOutLinearInEasing)
-        ) + fadeOut(animationSpec = tween(200)),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        SettingsDialog(
-            userEmail = userEmail,
-            projectId = projectId,
-            tier = tier,
-            availableModels = availableModels,
-            enabledModelIds = enabledModelIds,
-            quotas = quotas,
-            contextWindowLimit = contextWindowLimit,
-            summaryModelId = summaryModelIdPref,
-            isDevModeEnabled = isDevModeEnabled,
-            chatFontScale = chatFontScale,
-            themeMode = themeMode,
-            agyHubUrl = agyHubUrl,
-            agyBridgeHttpUrl = agyBridgeHttpUrl,
-            isServerOnline = isServerOnline == true,
-            isBridgeOnline = isBridgeOnline == true,
-            useSshTerminal = useSshTerminal,
-            sshHost = sshHost,
-            sshPort = sshPort,
-            sshUser = sshUser,
-            sshPass = sshPass,
-            terminalFontSize = terminalFontSize,
-            terminalCursorStyle = terminalCursorStyle,
-            terminalBufferSize = terminalBufferSize,
-            terminalTheme = terminalTheme,
-            isLocalToolsEnabled = isLocalToolsEnabled,
-            isLocalToolsInstalled = isLocalToolsInstalled,
-            onLogout = {
-                viewModel.logout()
-            },
-            agyStatus = agyEntry,
-            agyAuth = agyAuthInfo,
-            onAgySignOut = { viewModel.logoutFromAgyHub() },
-            onAgyCancelSignIn = { viewModel.cancelAgyLogin() },
-            onToggleModelEnabled = { modelId, isEnabled ->
-                viewModel.setModelEnabled(modelId, isEnabled)
-            },
-            onEnableAllModels = {
-                viewModel.enableAllModels()
-            },
-            onRefreshQuotas = {
-                viewModel.refreshQuotas(force = true, showToastFeedback = true)
-            },
-            onSetContextWindowLimit = { viewModel.setContextWindowLimit(it) },
-            onSetSummaryModelId = { viewModel.setSummaryModelId(it) },
-            onSetChatFontScale = { viewModel.setChatFontScale(it) },
-            onApplyAppFontScale = { scale ->
-                viewModel.setAppFontScale(scale)
-                ai.aishaai.theme.AppFontScale.restart(context)
-            },
-            onSetThemeMode = { viewModel.setThemeMode(it) },
-            onSaveServerUrls = { hub, bridge -> viewModel.saveServerUrls(hub, bridge) },
-            onSaveTerminalPreferences = { size, cursor, buf, thm -> viewModel.saveTerminalPreferences(size, cursor, buf, thm) },
-            onToggleDevMode = { viewModel.setDevModeEnabled(it) },
-            onToggleUseSshTerminal = { viewModel.setUseSshTerminal(it) },
-            onSaveSshSettings = { h, p, u, pass -> viewModel.saveSshSettings(h, p, u, pass) },
-            onToggleLocalTools = { viewModel.setLocalToolsEnabled(it) },
-            onInstallLocalTools = { showLocalToolsInstallDialog = true },
-            onOpenLocalTerminal = onNavigateToTerminal,
-            onResetLocalTools = {
-                LocalEnvironmentManager.launchReset(context) {
-                    viewModel.setLocalToolsEnabled(false)
-                    scope.launch { viewModel.authPreferences.setLocalToolsInstalled(false) }
-                }
-            },
-            mcpServers = mcpServers,
-            isMcpLoading = isMcpLoading,
-            isMcpRefreshing = isMcpRefreshing,
-            refreshingMcpServer = refreshingMcpServer,
-            mcpErrorMessage = mcpErrorMessage,
-            mcpStatusMessage = mcpStatusMessage,
-            onClearMcpStatus = { viewModel.clearMcpStatus() },
-            onRefreshMcpServers = { viewModel.refreshMcpServers() },
-            onRefreshMcpServer = { name -> viewModel.refreshMcpServers(name) },
-            onToggleMcpServer = { name, enabled -> viewModel.toggleMcpServer(name, enabled) },
-            onSaveMcpServer = { spec, rawJson -> viewModel.saveMcpServer(spec, rawJson) },
-            onDeleteMcpServer = { name -> viewModel.deleteMcpServer(name) },
-            availableCascadePlugins = availableCascadePlugins,
-            isCascadePluginsLoading = isCascadePluginsLoading,
-            installingCascadePluginId = installingCascadePluginId,
-            onSearchCascadePlugins = { q -> viewModel.loadAvailableCascadePlugins(q) },
-            onInstallCascadePlugin = { p -> viewModel.installCascadeMcpPlugin(p) },
-            allSkills = allSkills,
-            isSkillsLoading = isSkillsLoading,
-            skillsFilterScope = skillsFilterScope,
-            onSetSkillsFilterScope = { s -> viewModel.setSkillsFilterScope(s) },
-            onRefreshSkills = { viewModel.loadAllSkills() },
-            installedPlugins = installedPlugins,
-            isInstalledPluginsLoading = isInstalledPluginsLoading,
-            onRefreshInstalledPlugins = { viewModel.loadAllInstalledPlugins() },
-            googlePluginsCatalog = googlePluginsCatalog,
-            isGooglePluginsLoading = isGooglePluginsLoading,
-            installingGooglePluginId = installingGooglePluginId,
-            deletingPluginId = deletingPluginId,
-            onRefreshGooglePlugins = { viewModel.loadGooglePluginsCatalog() },
-            onInstallGooglePlugin = { id, name -> viewModel.installGooglePlugin(id, name) },
-            onDeletePlugin = { id, name -> viewModel.deleteInstalledPlugin(id, name) },
-            pluginActionStatusMessage = pluginActionStatusMessage,
-            pluginActionErrorMessage = pluginActionErrorMessage,
-            onClearPluginStatus = { viewModel.clearPluginActionStatus() },
-            floatingSwitcherOrientation = floatingSwitcherOrientation,
-            floatingSwitcherItems = floatingSwitcherItems,
-            floatingSwitcherAutoCollapseSec = floatingSwitcherAutoCollapseSec,
-            onSetFloatingSwitcherOrientation = { viewModel.setFloatingSwitcherOrientation(it) },
-            floatingSwitcherHandleIcon = floatingSwitcherHandleIcon,
-            onSetFloatingSwitcherHandleIcon = { viewModel.setFloatingSwitcherHandleIcon(it) },
-            onSetFloatingSwitcherItems = { viewModel.setFloatingSwitcherItems(it) },
-            onSetFloatingSwitcherAutoCollapseSec = { viewModel.setFloatingSwitcherAutoCollapseSec(it) },
-            onResetFloatingSwitcherPosition = { viewModel.resetFloatingSwitcherPosition() },
-            chatHeaderItems = chatHeaderItems,
-            onSetChatHeaderItems = { viewModel.setChatHeaderItems(it) },
-            commandAutoExecutionPolicy = commandAutoExecutionPolicy,
-            commandSandboxEnabled = commandSandboxEnabled,
-            requireApprovalForFileEdits = requireApprovalForFileEdits,
-            defaultApprovalScope = defaultApprovalScope,
-            globalSecuritySettings = globalSecuritySettings,
-            globalSettingsError = globalSettingsError,
-            isGlobalSettingsLoading = isGlobalSettingsLoading,
-            projectsList = projectsList,
-            isProjectsLoading = isProjectsLoading,
-            onSetGlobalArtifactReviewMode = { viewModel.updateGlobalArtifactReviewMode(it) },
-            onSetGlobalSecurityPreset = { autoExec, fileAccess -> viewModel.updateGlobalSecurityPreset(autoExec, fileAccess) },
-            onSetGlobalCustomTerminalPolicy = { viewModel.updateGlobalCustomTerminalPolicy(it) },
-            onSetGlobalCustomFileAccessPolicy = { viewModel.updateGlobalCustomFileAccessPolicy(it) },
-            onSetGlobalTerminalSandbox = { viewModel.updateGlobalTerminalSandbox(it) },
-            onSetProjectInheritGlobal = { viewModel.setProjectInheritGlobal(it) },
-            onSetProjectPreset = { proj, autoExec, fileAccess -> viewModel.updateProjectPreset(proj, autoExec, fileAccess) },
-            onRefreshSecurityAndProjects = { viewModel.loadSecurityAndProjectSettings() },
-            onSetCommandAutoExecutionPolicy = { viewModel.setCommandAutoExecutionPolicy(it) },
-            onSetCommandSandboxEnabled = { viewModel.setCommandSandboxEnabled(it) },
-            onSetRequireApprovalForFileEdits = { viewModel.setRequireApprovalForFileEdits(it) },
-            onSetDefaultApprovalScope = { viewModel.setDefaultApprovalScope(it) },
-            onAddPermissionRule = { action, pattern, decision -> viewModel.addGlobalPermissionGrant(action, pattern, decision) },
-            onRemovePermissionRule = { rawRule -> viewModel.removeGlobalPermissionGrant(rawRule) },
-            onChangePermissionRuleDecision = { rawRule, newDecision -> viewModel.changeGlobalPermissionGrantDecision(rawRule, newDecision) },
-            groupAgentSteps = groupAgentSteps,
-            onToggleGroupAgentSteps = { viewModel.setGroupAgentSteps(it) },
-            groupStepsMin = groupStepsMin,
-            onSetGroupStepsMin = { viewModel.setGroupStepsMin(it) },
-            showMessageStats = showMessageStats,
-            onToggleShowMessageStats = { viewModel.setShowMessageStats(it) },
-            isFloatingDiagnosticsEnabled = isFloatingDiagnosticsEnabled,
-            onToggleFloatingDiagnostics = { viewModel.setFloatingDiagnosticsEnabled(it) },
-            isNetworkInspectorEnabled = isNetworkInspectorEnabled,
-            onToggleNetworkInspector = { viewModel.setNetworkInspectorEnabled(it) },
-            isFloatingNetworkInspectorEnabled = isFloatingNetworkInspectorEnabled,
-            onToggleFloatingNetworkInspector = { viewModel.setFloatingNetworkInspectorEnabled(it) },
-            onOpenNetworkInspector = { showNetworkInspectorDialog = true },
-            claude = claudeSettingsDeps,
-            initialClaudePage = claudeSettingsPage,
-            openCode = viewModel.openCodeBackend,
-            initialOpenCodePage = openCodeSettingsPage,
-            codex = viewModel.codexBackend,
-            initialCodexPage = codexSettingsPage,
-            dsh = viewModel.dshBackend,
-            initialDshPage = ai.aishaai.ui.dsh.DshScreen.settingsPage,
-            initialSection = requestedSettingsSection
-                ?: if (openOpenCodeSettings) ai.aishaai.ui.settings.SettingsSection.OPENCODE
-                else if (openCodexSettings) ai.aishaai.ui.settings.SettingsSection.CODEX else null,
-            enabledAgents = enabledAgents,
-            isApplyingAgents = isApplyingAgents,
-            onApplyAgents = { viewModel.applyAgents(it) },
-            onOpenProject = { project ->
-                IdeDaemonManager.setActiveProject(project)
-                viewModel.onProjectChanged(project.path)
-            },
-            onDismiss = {
-                showSettingsDialog = false
-                claudeSettingsPage = null
-                requestedSettingsSection = null
-                openOpenCodeSettings = false
-                openCodeSettingsPage = null
-                openCodexSettings = false
-                codexSettingsPage = null
-                ai.aishaai.ui.dsh.DshScreen.settingsPage = null
-            }
-        )
-    }
+        availableModels = availableModels,
+        enabledModelIds = enabledModelIds,
+        quotas = quotas,
+        agyEntry = agyEntry,
+        agyAuthInfo = agyAuthInfo,
+        enabledAgents = enabledAgents,
+        isApplyingAgents = isApplyingAgents,
+        claudeSettingsDeps = claudeSettingsDeps,
+        claudeSettingsPage = claudeSettingsPage,
+        openOpenCodeSettings = openOpenCodeSettings,
+        openCodeSettingsPage = openCodeSettingsPage,
+        openCodexSettings = openCodexSettings,
+        codexSettingsPage = codexSettingsPage,
+        requestedSettingsSection = requestedSettingsSection,
+        onOpenLocalToolsInstall = { showLocalToolsInstallDialog = true },
+        onNavigateToTerminal = onNavigateToTerminal,
+        onOpenNetworkInspector = { showNetworkInspectorDialog = true },
+        onDismiss = {
+            showSettingsDialog = false
+            claudeSettingsPage = null
+            requestedSettingsSection = null
+            openOpenCodeSettings = false
+            openCodeSettingsPage = null
+            openCodexSettings = false
+            codexSettingsPage = null
+            ai.aishaai.ui.dsh.DshScreen.settingsPage = null
+        }
+    )
 
     if (showClaudeLogin) {
         ai.aishaai.ui.claude.ClaudeLoginDialog(viewModel.claudeAccount) { showClaudeLogin = false }
@@ -4017,13 +2761,6 @@ fun ChatToastBanner(
 enum class MessageActionType { EDIT, RETRY }
 data class PendingMessageAction(val type: MessageActionType, val message: ChatMessage)
 
-/** A `/command` being typed (no space after it yet): where its `/` is, the text after it, and whether only blanks precede it. */
-private data class SlashTrigger(val index: Int, val query: String, val nothingBefore: Boolean)
-
-/** An `@file` mention being typed at the cursor (no space in it yet): where its `@` is, where it ends (the cursor) and
- * the text between. */
-private data class MentionTrigger(val index: Int, val end: Int, val query: String)
-
 /**
  * A file link from a chat as a full path: a relative one ([Foo.kt](src/Foo.kt), as VS Code chats write them) is a file
  * in the chat's project folder (on the phone, or on the PC / server the bridge runs on). A Windows one (`/c:/x` once
@@ -4044,59 +2781,6 @@ internal fun resolveChatFileLink(path: String, workspaceUri: String?): String {
         }
     }
     return (drive ?: "") + "/" + parts.joinToString("/")
-}
-
-/**
- * The chat's item keys → places, for its text selection: built on the first lookup after the feed changed (so only while
- * text is selected), not on every streamed word.
- */
-private class FeedIndex {
-    private var list: List<ChatFeedItem>? = null
-    private var map: HashMap<String, Int> = HashMap()
-
-    fun indexOf(items: List<ChatFeedItem>, key: String): Int {
-        if (items !== list) {
-            map = HashMap<String, Int>(items.size * 2).apply { items.forEachIndexed { i, item -> put(item.key, i) } }
-            list = items
-        }
-        return map[key] ?: -1
-    }
-}
-
-/**
- * An item's text as shown, for copying a selection over an item that was never on screen ([format]: Markdown inline
- * text → shown text). Tool cards, thinking and the rest give nothing (a selection in the reply skips them).
- */
-private fun feedItemPlainText(item: ChatFeedItem, format: (String) -> String): String? = when (item) {
-    is ChatFeedItem.User -> item.message.content.trim().takeIf { it.isNotEmpty() }
-    is ChatFeedItem.StreamingMessage -> ai.aishaai.ui.components.MemoryBlocks.strip(item.message.content).takeIf { it.isNotEmpty() }
-    is ChatFeedItem.AssistantBlock -> item.block.feedPlainText(format)
-    else -> null
-}
-
-/** The first and last text item of the reply (or the user message) at [index], for Select all; tool cards are skipped. */
-private fun feedReplyBounds(feedItems: List<ChatFeedItem>, index: Int, key: String): Pair<String, String>? {
-    val item = feedItems.getOrNull(index) ?: return null
-    return when (item) {
-        is ChatFeedItem.User, is ChatFeedItem.StreamingMessage -> key to key
-        is ChatFeedItem.AssistantBlock -> {
-            // a reply's rows are next to each other (its blocks, thinking and folded step pills): walk out from here
-            val msgId = item.messageId
-            fun sameReply(i: Int) = when (val f = feedItems.getOrNull(i)) {
-                is ChatFeedItem.AssistantBlock -> f.messageId == msgId
-                is ChatFeedItem.AssistantThinking -> f.messageId == msgId
-                is ChatFeedItem.StepGroup -> f.steps.firstOrNull()?.messageId == msgId
-                else -> false
-            }
-            var a = index
-            while (sameReply(a - 1)) a--
-            var b = index
-            while (sameReply(b + 1)) b++
-            val texts = (a..b).mapNotNull { i -> (feedItems[i] as? ChatFeedItem.AssistantBlock)?.takeIf { it.block.isFeedText } }
-            if (texts.isEmpty()) key to key else texts.first().key to texts.last().key
-        }
-        else -> null
-    }
 }
 
 

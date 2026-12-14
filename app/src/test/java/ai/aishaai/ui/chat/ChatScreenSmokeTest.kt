@@ -14,10 +14,12 @@ class ChatScreenSmokeTest {
     fun chatScreenAndSectionsClassesLoadCleanly() {
         val screenClass = Class.forName("ai.aishaai.ui.chat.ChatScreenKt")
         val sectionsClass = Class.forName("ai.aishaai.ui.chat.ChatScreenSectionsKt")
+        val feedSectionsClass = Class.forName("ai.aishaai.ui.chat.ChatScreenFeedSectionsKt")
         val uiHolderClass = Class.forName("ai.aishaai.ui.chat.ChatFreeEngineUi")
 
         assertNotNull(screenClass)
         assertNotNull(sectionsClass)
+        assertNotNull(feedSectionsClass)
         assertNotNull(uiHolderClass)
 
         val chatScreenMethods = screenClass.declaredMethods.filter { it.name == "ChatScreen" }
@@ -25,6 +27,10 @@ class ChatScreenSmokeTest {
         assertTrue(
             "Expected rememberChatFreeEngineUi in ChatScreenSectionsKt",
             sectionsClass.declaredMethods.any { it.name == "rememberChatFreeEngineUi" }
+        )
+        assertTrue(
+            "Expected ChatFeedListSection in ChatScreenFeedSectionsKt",
+            feedSectionsClass.declaredMethods.any { it.name == "ChatFeedListSection" }
         )
     }
 }

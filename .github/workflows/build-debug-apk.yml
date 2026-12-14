@@ -53,7 +53,7 @@ jobs:
           ./gradlew clean --no-daemon
           ./gradlew assembleDebug --no-daemon
 
-      - name: Verify DEX parameter limits on ChatScreenKt and ChatScreenSectionsKt
+      - name: Verify DEX parameter limits on ChatScreenKt, ChatScreenSectionsKt, and ChatScreenFeedSectionsKt
         run: |
           python3 - <<'PY'
           import glob, struct, sys, zipfile
@@ -61,7 +61,11 @@ jobs:
           apks = glob.glob("app/build/outputs/apk/debug/*.apk")
           assert apks, "No debug APK found"
           apk = apks[0]
-          targets = {b"Lai/aishaai/ui/chat/ChatScreenKt;", b"Lai/aishaai/ui/chat/ChatScreenSectionsKt;"}
+          targets = {
+              b"Lai/aishaai/ui/chat/ChatScreenKt;",
+              b"Lai/aishaai/ui/chat/ChatScreenSectionsKt;",
+              b"Lai/aishaai/ui/chat/ChatScreenFeedSectionsKt;",
+          }
           violations = []
           max_seen = {}
           with zipfile.ZipFile(apk) as zf:

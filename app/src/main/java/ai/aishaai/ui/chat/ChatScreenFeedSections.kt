@@ -543,14 +543,24 @@ internal fun ChatEmptyServerStateSection(
     isExistingConversation: Boolean,
     agyMissingHere: Boolean,
     conversationError: String?,
-    newChatAgent: AgentKind,
     enabledAgents: Set<AgentKind>,
-    agentEntries: List<AgentStatusEntry>,
-    pickAgent: (AgentKind) -> Unit,
+    showJarvisShortcut: Boolean,
+    newChatAgentPicker: @Composable () -> Unit,
     emptyScrollState: ScrollState,
-    isInFloatingWindow: Boolean
+    isInFloatingWindow: Boolean,
+    showLocalToolsInstallDialog: Boolean,
+    onShowLocalToolsInstall: () -> Unit,
+    onOpenConnectPcSettings: () -> Unit
 ) {
-    if (isAgyChat && isServerStopped) {
+    val context = LocalContext.current
+    val isLocalToolsInstalled by viewModel.isLocalToolsInstalled.collectAsState(initial = false)
+    val needsSkippedBootstrap = isAgyChat && isServerStopped &&
+        ai.aishaai.ui.onboarding.FirstSetup.linux == ai.aishaai.ui.onboarding.FirstSetup.Linux.SKIPPED &&
+        !AuthPreferences.isRemoteEndpoint() &&
+        remember(context, isLocalToolsInstalled, showLocalToolsInstallDialog) {
+            !LocalEnvironmentManager.isInstalled(context)
+        }
+    if (isAgyChat && (needsSkippedBootstrap || isServerStopped)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val minHeight = maxHeight
             Column(
@@ -562,26 +572,29 @@ internal fun ChatEmptyServerStateSection(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = ai.aishaai.ui.components.CenteredAbovePinnedLast
             ) {
-                ai.aishaai.ui.components.ServerStoppedPromptCard()
+                if (needsSkippedBootstrap) {
+                    val supportsBootstrap = !LocalEnvironmentManager.isUnsupported32BitDevice()
+                    ai.aishaai.ui.agents.AgentSetupPrompt(
+                        agent = AgentKind.AGY,
+                        title = L.chat.screen.linuxSetupWasSkipped,
+                        message = if (supportsBootstrap) L.chat.screen.antigravityNeedsBootstrap else L.onboarding.linuxSetup.unsupportedText,
+                        actionLabel = if (supportsBootstrap) L.chat.screen.installBootstrap else L.settings.dialog.connectToPc,
+                        onAction = {
+                            if (supportsBootstrap) onShowLocalToolsInstall() else onOpenConnectPcSettings()
+                        }
+                    )
+                } else {
+                    ai.aishaai.ui.components.ServerStoppedPromptCard()
+                }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (isFreshNewChat) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            ai.aishaai.ui.components.AgentPicker(
-                                selected = currentConv?.agent ?: newChatAgent,
-                                onSelect = pickAgent,
-                                modifier = Modifier.padding(top = 16.dp),
-                                agents = enabledAgents,
-                                statusColors = agentEntries.associate { it.agent to it.color },
-                                statusLabels = agentEntries.associate { it.agent to it.label }
-                            )
-                            if (!isInFloatingWindow) ai.aishaai.ui.teams.TeamMemberPickerRow(viewModel, Modifier.padding(top = 12.dp))
-                        }
+                        newChatAgentPicker()
                     }
                 }
             }
         }
     } else if (isAgyChat && isServerInitializing) {
-        if (isFreshNewChat && enabledAgents.size > 1) {
+        if (isFreshNewChat && (enabledAgents.size > 1 || showJarvisShortcut || !isInFloatingWindow)) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val minHeight = maxHeight
                 Column(
@@ -594,14 +607,7 @@ internal fun ChatEmptyServerStateSection(
                     verticalArrangement = ai.aishaai.ui.components.CenteredAbovePinnedLast
                 ) {
                     ai.aishaai.ui.components.EngineWarmingUpView()
-                    ai.aishaai.ui.components.AgentPicker(
-                        selected = currentConv?.agent ?: newChatAgent,
-                        onSelect = pickAgent,
-                        modifier = Modifier.padding(top = 16.dp),
-                        agents = enabledAgents,
-                        statusColors = agentEntries.associate { it.agent to it.color },
-                        statusLabels = agentEntries.associate { it.agent to it.label }
-                    )
+                    newChatAgentPicker()
                 }
             }
         } else {
@@ -892,6 +898,8 @@ internal fun BoxScope.ChatSlashAndMentionOverlays(
     currentConv: Conversation?,
     inputState: TextFieldState,
     activeConversationKey: String,
+    activeDraftKey: String,
+    needsApiModel: Boolean,
     activeChatProject: ProjectItem?,
     effectiveSlashCommands: List<ai.aishaai.data.remote.SlashCommandItem>,
     agyHubUrl: String,
@@ -975,7 +983,7 @@ internal fun BoxScope.ChatSlashAndMentionOverlays(
         (isClaudeChat || ((isCodexChat || ai.aishaai.ui.dsh.dshChatOnScreenNow()) && item.type == "command") ||
             (isAgyChat && item.type == "command" && item.name.equals(ai.aishaai.data.remote.SlashCommandsCache.COMPACT, ignoreCase = true))) &&
             item.type != "app" && item.type != "plugin" && item.type != "custom" && item.argumentHint.isBlank() &&
-            (slash == null || slash.nothingBefore) && !isActivelyRunning && attachments.isEmpty()
+            (slash == null || slash.nothingBefore) && !isActivelyRunning && attachments.isEmpty() && !needsApiModel
     }
     AnimatedVisibility(
         visible = slashSuggestions.isNotEmpty(),
@@ -1020,7 +1028,7 @@ internal fun BoxScope.ChatSlashAndMentionOverlays(
                     slashRunsOnTap(item) -> {
                         viewModel.sendMessage(item.command)
                         onUserSentMessage()
-                        viewModel.clearDraft(activeConversationKey)
+                        viewModel.clearDraft(activeDraftKey)
                         inputState.clearText()
                         focusManager.clearFocus(force = true)
                         keyboardController?.hide()

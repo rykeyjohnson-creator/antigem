@@ -4,6 +4,7 @@ import ai.aishaai.theme.themeWallpaper
 import ai.aishaai.ui.components.ChatToast
 import ai.aishaai.ui.components.ChatToastType
 import ai.aishaai.ui.components.AppToastHelper
+import ai.aishaai.ui.components.rememberFilePickerLauncher
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -90,6 +91,10 @@ import ai.aishaai.data.daemon.FileNode
 import ai.aishaai.data.daemon.IdeApiClient
 import ai.aishaai.data.daemon.ProjectItem
 import ai.aishaai.data.daemon.IdeDaemonManager
+import ai.aishaai.data.agent.claude.ClaudeChatBackend
+import ai.aishaai.data.agent.claude.ClaudeStatus
+import ai.aishaai.data.agent.codex.CodexState
+import ai.aishaai.data.agent.codex.codexProviderOf
 import ai.aishaai.domain.model.AiModel
 import ai.aishaai.domain.model.ChatMessage
 import ai.aishaai.domain.model.MessageRole
@@ -109,6 +114,7 @@ import ai.aishaai.ui.components.LocalTerminalDialog
 import ai.aishaai.ui.components.LocalTerminalContent
 import ai.aishaai.ui.settings.LocalToolsInstallDialog
 import ai.aishaai.data.local.LocalEnvironmentManager
+import ai.aishaai.ui.onboarding.FirstSetup
 import ai.aishaai.ui.drawer.ChatHistoryDrawer
 import ai.aishaai.ui.models.ModelSelectorBottomSheet
 import ai.aishaai.ui.models.ThinkingSelectorBottomSheet
@@ -142,6 +148,7 @@ import ai.aishaai.ui.drawer.ArtifactsDrawerContent
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -461,8 +468,11 @@ fun ChatScreen(
     val codexBackend = viewModel.codexBackend
     val codexPending by codexBackend.pendingApprovals.collectAsState()
     val codexState by codexBackend.chatState.collectAsState()
+    val codexAccountState by codexBackend.state.collectAsState()
     val codexStatus by codexBackend.status.collectAsState()
     val codexAccount by codexBackend.account.collectAsState()
+    val codexProviders by codexBackend.providers.collectAsState()
+    val codexHasCustomModels = codexProviders.any { it.models.isNotEmpty() }
     val codexModelsError by codexBackend.modelsError.collectAsState()
     var openCodexSettings by remember { mutableStateOf(false) }
     // the Codex page Settings opens on (Account & CLI for the Install button and Sign in, MCP for /mcp)
@@ -519,7 +529,16 @@ fun ChatScreen(
     val feedSource = viewModel.screenFeed
     val screenFeedState = remember(feedSource) { pacedMessages(feedSource) { readingOlder.value } }
         .collectAsState(initial = feedSource.value)
-    val messages by remember(screenFeedState) { derivedStateOf(referentialEqualityPolicy()) { screenFeedState.value.messages } }
+    // The conversation and paced feed are collected separately. A late frame must never be
+    // cached by the background row builder under the id of the chat we just switched to.
+    val handoff by viewModel.dmHandoff.collectAsState()
+    val teamDm = handoff?.takeIf { it.owns(currentConv) }
+    val messages by remember(screenFeedState) { derivedStateOf(referentialEqualityPolicy()) {
+        val chat = currentConv
+        val rows = screenFeedState.value.messages.forConversation(chat?.id)
+        val pending = handoff
+        if (chat != null && pending != null && pending.owns(chat)) pending.display(chat.id, rows) else rows
+    } }
     val artifacts by viewModel.artifacts.collectAsState()
     val selectedModelId by viewModel.selectedModelId.collectAsState()
     val availableModels by viewModel.availableModels.collectAsState()
@@ -597,6 +616,11 @@ fun ChatScreen(
     }
 
     var showModelSelector by remember { mutableStateOf(false) }
+    val openChatModelSelector: () -> Unit = {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        showModelSelector = true
+    }
     var showThinkingSelector by remember { mutableStateOf(false) }
     var showTerminalInspector by remember { mutableStateOf(false) }
     var showLocalTerminalDialog by rememberSaveable { mutableStateOf(false) }
@@ -811,11 +835,22 @@ fun ChatScreen(
     var showClaudeUsage by remember { mutableStateOf(false) }
     var showClaudeContext by remember { mutableStateOf(false) }
     val claudeState by viewModel.claudeAccount.state.collectAsState()
+    val claudeProviders by claudeBackend.providers.collectAsState()
+    val claudeHasCustomModels = claudeProviders.any { it.models.isNotEmpty() }
     // a chat on a custom provider's model needs no Claude login: it can send (and shows no sign-in prompt) signed out
-    val claudeChatState = if (
-        ai.aishaai.data.agent.claude.ClaudeChatBackend.providerOf(selectedModelId).isNotEmpty() &&
-        (claudeState == ai.aishaai.data.agent.claude.ClaudeStatus.SIGNED_OUT || claudeState == ai.aishaai.data.agent.claude.ClaudeStatus.SIGNING_IN)
-    ) ai.aishaai.data.agent.claude.ClaudeStatus.READY else claudeState
+    val claudeProviderId = ClaudeChatBackend.providerOf(selectedModelId)
+    val claudeChatState = claudeState.withCustomModels(claudeProviderId.isNotEmpty())
+    val apiModelsOnly = isFreshNewChat && messages.isEmpty() && when {
+        isCodexChat -> codexAccountState == CodexState.SIGNED_OUT && codexHasCustomModels
+        isClaudeChat -> claudeState.needsSignIn && claudeHasCustomModels
+        else -> false
+    }
+    val needsApiModel = apiModelsOnly && if (isCodexChat) {
+        val providerId = codexProviderOf(selectedModelId)
+        codexProviders.none { it.id == providerId }
+    } else {
+        claudeProviders.none { it.id == claudeProviderId }
+    }
     val claudeStatusError by viewModel.claudeAccount.statusError.collectAsState()
     // a reply failed because the Claude sign-in expired while the app stayed open: once the re-check confirms the
     // sign-out, show the sign-in (as after a fresh start) instead of only the error; custom-provider chats need no login
@@ -868,6 +903,7 @@ fun ChatScreen(
         ai.aishaai.ui.agents.claudeStatusEntry(
             state = claudeState,
             status = claudeStatus,
+            hasCustomModels = claudeHasCustomModels,
             error = claudeStatusError,
             serverRestarting = serverRestarting,
             onSignIn = { showClaudeLogin = true },
@@ -896,6 +932,7 @@ fun ChatScreen(
             state = codexState,
             status = codexStatus,
             account = codexAccount,
+            hasCustomModels = codexHasCustomModels,
             serverRestarting = serverRestarting,
             // installs right away; Settings → Codex shows the progress
             onSetup = {
@@ -929,7 +966,7 @@ fun ChatScreen(
     // Codex's "/" commands that open a screen of the app instead of going to Codex
     val handleCodexCommand: (ai.aishaai.data.agent.codex.CodexChatBackend.AppCommand) -> Unit = { cmd ->
         when (cmd) {
-            ai.aishaai.data.agent.codex.CodexChatBackend.AppCommand.MODEL_PICKER -> showModelSelector = true
+            ai.aishaai.data.agent.codex.CodexChatBackend.AppCommand.MODEL_PICKER -> openChatModelSelector()
             ai.aishaai.data.agent.codex.CodexChatBackend.AppCommand.SETTINGS -> { openCodexSettings = true; showSettingsDialog = true }
             ai.aishaai.data.agent.codex.CodexChatBackend.AppCommand.MCP -> {
                 codexSettingsPage = ai.aishaai.ui.codex.CodexSettingsPage.MCP
@@ -944,7 +981,7 @@ fun ChatScreen(
         when (cmd) {
             ai.aishaai.data.agent.claude.ClaudeAppCommand.Usage -> showClaudeUsage = true
             ai.aishaai.data.agent.claude.ClaudeAppCommand.Context -> showClaudeContext = true
-            ai.aishaai.data.agent.claude.ClaudeAppCommand.ModelPicker -> showModelSelector = true
+            ai.aishaai.data.agent.claude.ClaudeAppCommand.ModelPicker -> openChatModelSelector()
             ai.aishaai.data.agent.claude.ClaudeAppCommand.Mcp -> {
                 claudeSettingsPage = ai.aishaai.ui.claude.ClaudeSettingsPage.MCP
                 showSettingsDialog = true
@@ -974,7 +1011,7 @@ fun ChatScreen(
 
     val attachments by viewModel.attachments.collectAsState()
 
-    val photoPickerLauncher = rememberLauncherForActivityResult(
+    val photoPickerLauncher = rememberFilePickerLauncher(
         contract = PickImagesContract()
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
@@ -1030,52 +1067,72 @@ fun ChatScreen(
         }
     }
 
-    val filePickerLauncher = rememberLauncherForActivityResult(
+    val filePickerLauncher = rememberFilePickerLauncher(
         contract = ActivityResultContracts.GetMultipleContents()
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
             viewModel.addAttachmentsFromUris(uris, context)
         }
     }
-    var activeConversationKey by remember { mutableStateOf(currentConv?.id ?: "new") }
+    val conversationKey = currentConv?.id ?: "new"
+    val newChatDraftId by viewModel.newChatDraftId.collectAsState()
+    val draftKey = if (conversationKey == newChatDraftId) "new" else conversationKey
+    var activeConversationKey by remember { mutableStateOf(conversationKey) }
+    var activeDraftKey by remember { mutableStateOf(draftKey) }
     // The keyboard edits this buffer directly (like a native EditText). Holding the text as a TextFieldValue here made
     // every key press round-trip through this screen; with long text that lagged and some keyboards (e.g. Samsung)
     // lost track of the word being typed, merging words ("I a" -> "Ia").
     val inputState = remember {
-        viewModel.getDraft(currentConv?.id ?: "new").let { TextFieldState(it.text, it.selection) }
+        viewModel.getDraft(draftKey).let { TextFieldState(it.text, it.selection) }
     }
     // the text box expanded over the whole screen (its button shows from the third line); the same inputState, so the
     // text, cursor and keyboard stay as they are
     var inputExpanded by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(currentConv?.id) {
-        val newKey = currentConv?.id ?: "new"
-        if (newKey != activeConversationKey) {
-            // only into a new chat: a switch that ends up in an existing chat keeps that chat's own draft
-            val carry = carryDraftToNewChat[0] && currentConv?.title == "New Chat"
-            carryDraftToNewChat[0] = false
-            if (carry) {
-                // the new chat started again with another agent: the text stays in the box and becomes this chat's
-                // draft (the left chat is gone, so is its copy)
-                viewModel.clearDraft(activeConversationKey)
-                activeConversationKey = newKey
+    LaunchedEffect(conversationKey, draftKey) {
+        val chatChanged = conversationKey != activeConversationKey
+        if (draftKey != activeDraftKey) {
+            // The first send can keep the conversation ID. Any text already typed for the next turn stays in the box.
+            val carry = if (chatChanged) {
+                (carryDraftToNewChat[0] && currentConv?.title == "New Chat") ||
+                    (teamDm?.nativeId == conversationKey && teamDm.fromComposer && teamDm.originId == activeConversationKey)
             } else {
-                viewModel.setDraft(activeConversationKey, TextFieldValue(inputState.text.toString(), inputState.selection))
-                activeConversationKey = newKey
-                val draft = viewModel.getDraft(newKey)
+                activeDraftKey == "new"
+            }
+            if (carry) {
+                viewModel.clearDraft(activeDraftKey)
+            } else {
+                viewModel.setDraft(activeDraftKey, TextFieldValue(inputState.text.toString(), inputState.selection))
+                val draft = viewModel.getDraft(draftKey)
                 inputState.edit {
                     replace(0, length, draft.text)
                     selection = draft.selection
                 }
             }
+            activeDraftKey = draftKey
+        }
+        if (chatChanged) {
+            carryDraftToNewChat[0] = false
+            activeConversationKey = conversationKey
             inputExpanded = false
-            ToolCallExpansionCache.setChat(newKey)
-            CodeBlockExpansionCache.setChat(newKey)
+            ToolCallExpansionCache.setChat(conversationKey)
+            CodeBlockExpansionCache.setChat(conversationKey)
+            ai.aishaai.data.audio.ChatReadAloud.stop()
+        }
+    }
+    // A setup failure didn't reach the agent. Return the unsent text without overwriting new typing.
+    if (teamDm != null && teamDm.finished &&
+        (teamDm.nativeId == null || teamDm.confirmed(conversationKey, screenFeedState.value.messages))) {
+        LaunchedEffect(teamDm) {
+            viewModel.consumeTeamDm(teamDm)?.let { unsent ->
+                val draft = inputState.text.toString()
+                inputState.setTextAndPlaceCursorAtEnd(listOf(unsent, draft).filter { it.isNotBlank() }.joinToString("\n"))
+            }
         }
     }
     // Keep the open chat's draft in step with the input, after each frame rather than inside the key press
     LaunchedEffect(inputState) {
-        snapshotFlow { activeConversationKey to TextFieldValue(inputState.text.toString(), inputState.selection) }
+        snapshotFlow { activeDraftKey to TextFieldValue(inputState.text.toString(), inputState.selection) }
             .collect { (key, value) ->
                 viewModel.setDraft(key, value)
                 if (value.text.isNotEmpty()) viewModel.onUserStartedTyping()
@@ -1246,7 +1303,8 @@ fun ChatScreen(
     val lastFeed = remember(convKey) { arrayOfNulls<FeedSnapshot>(1) }
     val freshFeed = builtForThisChat ?: instantFeed
     // (never an empty set: rows made while the list was briefly empty would be "kept" as a blank chat)
-    if (freshFeed != null && freshFeed.messages.isNotEmpty()) lastFeed[0] = freshFeed
+    if (messages.isEmpty()) lastFeed[0] = null
+    else if (freshFeed != null && freshFeed.messages.isNotEmpty()) lastFeed[0] = freshFeed
     val feedSnapshot = freshFeed ?: lastFeed[0]?.takeIf { messages.isNotEmpty() }
     /** The messages the rows on screen were made from (the live [messages] may be a frame ahead). */
     val rowMessages = feedSnapshot?.messages ?: emptyList()
@@ -1494,7 +1552,8 @@ fun ChatScreen(
     // Smart auto-scroll during streaming & tool execution: follows live stream and tool calls smoothly without getting stuck
     val lastMsg = rowMessages.lastOrNull()
     val lastToolCalls = lastMsg?.toolCalls.orEmpty()
-    val isRunningOrStreaming = isActivelyRunning || (lastMsg?.isStreaming == true)
+    val isRunningOrStreaming = isActivelyRunning || (lastMsg?.isStreaming == true) ||
+        (teamDm?.finished == false && (teamDm.nativeId == null || lastMsg?.role == MessageRole.USER))
 
     // memory stays bounded: a while after the end of an idle chat is on screen, the rows and the agent's messages go
     // back to the chat's newest part (what was dropped is far above the screen; it loads again when scrolled to)
@@ -1586,6 +1645,37 @@ fun ChatScreen(
         )
     ) {
         mutableStateListOf<String>()
+    }
+
+    val startJarvisChat: (ai.aishaai.domain.model.AgentKind?) -> Unit = { agent ->
+        ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+        conversationBackStack.clear()
+        val problem = ai.aishaai.data.jarvis.JarvisController.startTextChat(agent)
+        if (problem != null) android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
+        else scope.launch { drawerState.close() }
+    }
+    val showJarvisShortcut = jarvisEnabled && !isJarvisTextChat
+    var showJarvisModeConfirmation by rememberSaveable { mutableStateOf(false) }
+    val newChatAgentPicker: @Composable () -> Unit = {
+        val teamMembers by ai.aishaai.data.teams.TeamCore.members.collectAsState()
+        val teamVersion by ai.aishaai.data.teams.TeamCore.version.collectAsState()
+        val teamPending by ai.aishaai.data.teams.TeamCore.pending.collectAsState()
+        val teamChats = remember(teamVersion) { if (ai.aishaai.data.teams.TeamCore.attached) ai.aishaai.data.teams.TeamCore.chats() else emptyList() }
+        val teamsAvailable = !isInFloatingWindow && ai.aishaai.data.teams.TeamCore.attached && (teamMembers.isNotEmpty() || teamChats.isNotEmpty())
+        val linkedTeamMember = remember(currentConv?.id, teamPending, teamVersion) {
+            if (ai.aishaai.data.teams.TeamCore.attached) ai.aishaai.data.teams.TeamCore.memberOfChat(currentConv?.id) else null
+        }
+        ai.aishaai.ui.components.AgentPicker(
+            selected = currentConv?.agent ?: newChatAgent,
+            onSelect = pickAgent,
+            modifier = Modifier.padding(top = 16.dp),
+            agents = enabledAgents,
+            statusColors = agentEntries.associate { it.agent to it.color },
+            statusLabels = agentEntries.associate { it.agent to it.label },
+            onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
+            teamsSelected = linkedTeamMember != null,
+            onOpenTeams = if (teamsAvailable) { { ai.aishaai.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null
+        )
     }
 
     /** Opens a chat Jarvis points at (a task of its team) and keeps the way back to the Jarvis chat. */
@@ -1726,6 +1816,8 @@ fun ChatScreen(
         ai.aishaai.ui.components.ActiveFileLinkHandlerHolder.current = fileLinkHandler
     }
 
+    var pendingChatLinkUrl by remember { mutableStateOf<String?>(null) }
+    val currentOnNavigateToBrowser by rememberUpdatedState(onNavigateToBrowser)
     val safeUriHandler = remember(currentUriHandler, fileLinkHandler) {
         object : androidx.compose.ui.platform.UriHandler {
             override fun openUri(uri: String) {
@@ -1734,6 +1826,15 @@ fun ChatScreen(
                 } else if (uri.startsWith("conversation://", ignoreCase = true)) {
                     val convId = uri.removePrefix("conversation://").substringBefore("#").substringBefore("/").trim()
                     fileLinkHandler.onOpenConversation(convId)
+                } else if (uri.startsWith("http://", ignoreCase = true) || uri.startsWith("https://", ignoreCase = true)) {
+                    when (viewModel.authPreferences.getChatLinkOpenModeSync().uppercase()) {
+                        "IN_APP" -> ai.aishaai.ui.components.openUrlInBuiltInBrowser(context, uri, currentOnNavigateToBrowser)
+                        "EXTERNAL" -> runCatching { currentUriHandler.openUri(uri) }.onFailure { e ->
+                            Log.e("ChatScreen", "Failed to open external URI: $uri", e)
+                            AppToastHelper.showToast(L.chat.linkOpener.couldNotOpenExternal, ChatToastType.ERROR)
+                        }
+                        else -> pendingChatLinkUrl = uri
+                    }
                 } else {
                     try {
                         currentUriHandler.openUri(uri)
@@ -1747,6 +1848,138 @@ fun ChatScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Keep the drawer's captures out of the chat content lambda so its DEX constructor fits in an invoke instruction.
+    val drawerContent: @Composable () -> Unit = {
+        val teamMembers by ai.aishaai.data.teams.TeamCore.members.collectAsState()
+        val teamVersion by ai.aishaai.data.teams.TeamCore.version.collectAsState()
+        val teamSpeaking by ai.aishaai.data.teams.chats.ChatEngine.speaking.collectAsState()
+        val selectedTeamChat by ai.aishaai.ui.teams.TeamsNav.mainChatId.collectAsState()
+        val teamChats = remember(teamVersion) { if (ai.aishaai.data.teams.TeamCore.attached) ai.aishaai.data.teams.TeamCore.chats() else emptyList() }
+        val teamUnread = remember(teamChats, teamVersion) {
+            teamChats.filter { it.kind != ai.aishaai.data.teams.ChatKind.SIDE }
+                .associate { it.id to ai.aishaai.data.teams.TeamCore.unread(it) }
+        }
+        val teamsAvailable = !isInFloatingWindow && ai.aishaai.data.teams.TeamCore.attached && (teamMembers.isNotEmpty() || teamChats.isNotEmpty())
+        ChatHistoryDrawer(
+            conversations = conversations,
+            jarvisEnabled = jarvisEnabled,
+            jarvisConversations = jarvisConversations,
+            onNewJarvisChat = startJarvisChat,
+            enabledAgents = enabledAgents,
+            teamsEnabled = teamsAvailable,
+            teamChats = teamChats,
+            selectedTeamChatId = selectedTeamChat,
+            teamChatSpeaking = teamSpeaking,
+            teamChatUnread = teamUnread,
+            onSelectTeamChat = { chatId ->
+                ai.aishaai.ui.teams.TeamsNav.openChatInMain(chatId)
+                scope.launch { drawerState.close() }
+            },
+            onNewGroupChat = if (teamMembers.isNotEmpty()) {
+                {
+                    scope.launch { drawerState.close() }
+                    ai.aishaai.ui.teams.TeamsOverlayState.showNewGroup.value = true
+                }
+            } else null,
+            onNewMemberChat = if (teamMembers.isNotEmpty()) {
+                {
+                    scope.launch { drawerState.close() }
+                    ai.aishaai.ui.teams.TeamsOverlayState.showMemberPick.value = true
+                }
+            } else null,
+            onOpenTeamsHub = {
+                scope.launch { drawerState.close() }
+                ai.aishaai.ui.teams.TeamsNav.open()
+            },
+            onDeleteTeamChat = { chatId ->
+                if (ai.aishaai.ui.teams.TeamsNav.mainChatId.value == chatId) ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+                ai.aishaai.data.teams.TeamCore.deleteChat(chatId)
+            },
+            onMuteTeamChat = { chatId, until ->
+                ai.aishaai.data.teams.TeamCore.muteChat(chatId, until)
+            },
+            currentConversationId = currentConv?.id,
+            activeInstances = activeInstances,
+            isLoading = isConversationsLoading,
+            hasReceivedInitialSync = hasReceivedInitialSync,
+            systemConnectionState = systemConnectionState,
+            errorMessage = conversationError,
+            isStreaming = isActivelyRunning,
+            groupByWorkspace = groupChatsByWorkspace,
+            showArchived = showArchivedChats,
+            onToggleShowArchived = { viewModel.setShowArchivedChats(it) },
+            onToggleGroupByWorkspace = { viewModel.setGroupChatsByWorkspace(it) },
+            onRetry = { viewModel.retryConnections() },
+            isOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open,
+            onSelectConversation = { id ->
+                Log.d("CHAT_OPEN_DEBUG", "🎯 [ChatScreen] User selected conversation: id=$id")
+                ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+                conversationBackStack.clear()
+                viewModel.selectConversation(id)
+                scope.launch { drawerState.close() }
+            },
+            onNewChat = {
+                ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+                conversationBackStack.clear()
+                viewModel.startNewChat()
+                scope.launch { drawerState.close() }
+            },
+            onDeleteConversation = { id ->
+                FeedWindow.forget(id)
+                conversationBackStack.removeAll { it.equals(id, ignoreCase = true) }
+                viewModel.deleteConversation(id)
+            },
+            onForkConversation = { id ->
+                ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+                conversationBackStack.clear()
+                viewModel.forkConversation(id)
+                scope.launch { drawerState.close() }
+            },
+            onTerminateInstance = { id ->
+                viewModel.terminateInstance(id)
+            },
+            onSearchQueryChange = { query ->
+                viewModel.searchConversations(query)
+            },
+            authInfo = agyAuthInfo,
+            isAuthBusy = isAuthBusy,
+            onLogin = {
+                viewModel.loginToAgyHub(force = true)
+            },
+            onLogout = {
+                viewModel.logoutFromAgyHub()
+            },
+            onCheckAuth = {
+                viewModel.checkAgyAuthStatus(userInitiated = true)
+            },
+            onCancelLogin = {
+                viewModel.cancelAgyLogin()
+            },
+            onOpenSettings = {
+                showSettingsDialog = true
+                scope.launch { drawerState.close() }
+            },
+            // the sidebar stays open: the picker floats over it so the new look shows on the sidebar and the chat
+            onOpenThemes = { showThemePanel = !showThemePanel },
+            pcButton = if (pcConnectEnabled) ({ ai.aishaai.ui.pc.PcDrawerButton(onClick = { showPcSheet = true }) }) else null,
+            agyEnabled =ai.aishaai.domain.model.AgentKind.AGY in enabledAgents,
+            accountsButton = {
+                ai.aishaai.ui.agents.AccountsButton(
+                    agy = agyEntry,
+                    claude = claudeEntry,
+                    agyAuth = agyAuthInfo,
+                    claudeStatus = claudeStatus,
+                    onClick = { showAccountsDialog = true },
+                    openCode = openCodeEntry,
+                    codex = codexEntry,
+                    codexEmail = codexAccount?.email,
+                    dsh = agentEntries.firstOrNull { it.agent == ai.aishaai.domain.model.AgentKind.DSH }
+                )
+            },
+            claudeActions = chatDrawerActions
+        )
+    }
+
     CompositionLocalProvider(
         LocalFileLinkHandler provides fileLinkHandler,
         ai.aishaai.ui.components.LocalChatWorkspace provides currentConv?.workspaceUri?.takeIf { it.isNotBlank() }?.let { ai.aishaai.data.remote.HostFileUri.toPath(it) },
@@ -1757,99 +1990,10 @@ fun ChatScreen(
         Box(modifier = Modifier.fillMaxSize().themeWallpaper()) {
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                // while the artifacts panel or fullscreen floating terminal is open over it, keep TalkBack & D-pad focus out of the chat behind it
+                // While the artifacts panel or floating terminal is open, keep TalkBack and D-pad focus out of the chat behind it.
                 modifier = Modifier.hiddenWhileOffscreen(!showArtifactsDrawer && !(showLocalTerminalDialog && isInFloatingWindow)),
-        drawerContent = {
-            ChatHistoryDrawer(
-                conversations = conversations,
-                jarvisEnabled = jarvisEnabled,
-                jarvisConversations = jarvisConversations,
-                onNewJarvisChat = { agent ->
-                    conversationBackStack.clear()
-                    val problem = ai.aishaai.data.jarvis.JarvisController.startTextChat(agent)
-                    if (problem != null) android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
-                    else scope.launch { drawerState.close() }
-                },
-                enabledAgents = enabledAgents,
-                currentConversationId = currentConv?.id,
-                activeInstances = activeInstances,
-                isLoading = isConversationsLoading,
-                hasReceivedInitialSync = hasReceivedInitialSync,
-                systemConnectionState = systemConnectionState,
-                errorMessage = conversationError,
-                isStreaming = isActivelyRunning,
-                groupByWorkspace = groupChatsByWorkspace,
-                showArchived = showArchivedChats,
-                onToggleShowArchived = { viewModel.setShowArchivedChats(it) },
-                onToggleGroupByWorkspace = { viewModel.setGroupChatsByWorkspace(it) },
-                onRetry = { viewModel.retryConnections() },
-                isOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open,
-                onSelectConversation = { id ->
-                    Log.d("CHAT_OPEN_DEBUG", "🎯 [ChatScreen] User selected conversation: id=$id")
-                    conversationBackStack.clear()
-                    viewModel.selectConversation(id)
-                    scope.launch { drawerState.close() }
-                },
-                onNewChat = {
-                    conversationBackStack.clear()
-                    viewModel.startNewChat()
-                    scope.launch { drawerState.close() }
-                },
-                onDeleteConversation = { id ->
-                    FeedWindow.forget(id)
-                    conversationBackStack.removeAll { it.equals(id, ignoreCase = true) }
-                    viewModel.deleteConversation(id)
-                },
-                onForkConversation = { id ->
-                    conversationBackStack.clear()
-                    viewModel.forkConversation(id)
-                    scope.launch { drawerState.close() }
-                },
-                onTerminateInstance = { id ->
-                    viewModel.terminateInstance(id)
-                },
-                onSearchQueryChange = { query ->
-                    viewModel.searchConversations(query)
-                },
-                authInfo = agyAuthInfo,
-                isAuthBusy = isAuthBusy,
-                onLogin = {
-                    viewModel.loginToAgyHub(force = true)
-                },
-                onLogout = {
-                    viewModel.logoutFromAgyHub()
-                },
-                onCheckAuth = {
-                    viewModel.checkAgyAuthStatus(userInitiated = true)
-                },
-                onCancelLogin = {
-                    viewModel.cancelAgyLogin()
-                },
-                onOpenSettings = {
-                    showSettingsDialog = true
-                    scope.launch { drawerState.close() }
-                },
-                // the sidebar stays open: the picker floats over it so the new look shows on the sidebar and the chat
-                onOpenThemes = { showThemePanel = !showThemePanel },
-                pcButton = if (pcConnectEnabled) ({ ai.aishaai.ui.pc.PcDrawerButton(onClick = { showPcSheet = true }) }) else null,
-                agyEnabled =ai.aishaai.domain.model.AgentKind.AGY in enabledAgents,
-                accountsButton = {
-                    ai.aishaai.ui.agents.AccountsButton(
-                        agy = agyEntry,
-                        claude = claudeEntry,
-                        agyAuth = agyAuthInfo,
-                        claudeStatus = claudeStatus,
-                        onClick = { showAccountsDialog = true },
-                        openCode = openCodeEntry,
-                        codex = codexEntry,
-                        codexEmail = codexAccount?.email,
-                        dsh = agentEntries.firstOrNull { it.agent == ai.aishaai.domain.model.AgentKind.DSH }
-                    )
-                },
-                claudeActions = chatDrawerActions
-            )
-        }
-    ) {
+                drawerContent = drawerContent
+            ) {
         ai.aishaai.ui.agents.BridgeVersionDialog()
         if (pendingLoginUrl != null) {
             val targetUrl = pendingLoginUrl!!
@@ -1858,7 +2002,7 @@ fun ChatScreen(
             var callbackStatus by remember(targetUrl) { mutableStateOf<String?>(null) }
             var callbackBusy by remember(targetUrl) { mutableStateOf(false) }
             AlertDialog(
-                onDismissRequest = { viewModel.clearPendingLoginUrl() },
+                onDismissRequest = viewModel::cancelAgyLogin,
                 title = {
                     Text(
                         text = L.chat.screen.signInWithBrowser,
@@ -1914,7 +2058,7 @@ fun ChatScreen(
                                 onClick = {
                                     callbackBusy = true
                                     callbackStatus = L.chat.screen.sendingToTheServer
-                                    viewModel.forwardLoginCallback(pastedCallback) { result ->
+                                    viewModel.forwardLoginCallback(targetUrl, pastedCallback) { result ->
                                         callbackBusy = false
                                         result.fold(
                                             {
@@ -1951,7 +2095,7 @@ fun ChatScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { viewModel.clearPendingLoginUrl() }) {
+                    TextButton(onClick = viewModel::cancelAgyLogin) {
                         Text(L.common.cancel)
                     }
                 }
@@ -2011,7 +2155,24 @@ fun ChatScreen(
                 } else null
             )
         }
-        Scaffold(
+        val activeTeamChatId by ai.aishaai.ui.teams.TeamsNav.mainChatId.collectAsState()
+        BackHandler(enabled = !isInFloatingWindow && activeTeamChatId != null && !drawerState.isOpen && drawerState.targetValue != DrawerValue.Open) {
+            ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+        }
+        if (!isInFloatingWindow && activeTeamChatId != null) {
+            ai.aishaai.ui.teams.TeamChatMainScaffold(
+                vm = viewModel,
+                chatId = activeTeamChatId!!,
+                isVisible = !drawerState.isOpen,
+                onOpenDrawer = { scope.launch { drawerState.open() } },
+                onNewChat = {
+                    ai.aishaai.ui.teams.TeamsNav.closeMainChat()
+                    conversationBackStack.clear()
+                    viewModel.startNewChat()
+                },
+                onChatDeleted = { ai.aishaai.ui.teams.TeamsNav.closeMainChat() }
+            )
+        } else Scaffold(
             snackbarHost = {},
             topBar = topBar@{
                 // no bar while the text box is expanded: the box reaches the top of the screen
@@ -2086,7 +2247,7 @@ fun ChatScreen(
                         feedNotReady
                     Log.d("CHAT_OPEN_DEBUG", "🖥️ [ChatScreen Render] convId=${currentConv?.id}, title='${currentConv?.title}', isLoading=$isLoadingConversation, isExisting=$isExistingChat, msgCount=${messages.size}, error=$conversationError, isServerStopped=$isServerStopped")
 
-                    if ((isAgyChat && (isServerStopped || isServerInitializing) && messages.isEmpty()) ||
+                    if ((isAgyChat && (isServerStopped || isServerInitializing || (sysStatus == ai.aishaai.data.remote.SystemStatus.OFFLINE && ai.aishaai.ui.onboarding.FirstSetup.linux == ai.aishaai.ui.onboarding.FirstSetup.Linux.SKIPPED)) && messages.isEmpty()) ||
                         (!conversationError.isNullOrBlank() && messages.isEmpty() && (isExistingConversation || currentConv != null) && !agyMissingHere)
                     ) {
                         ChatEmptyServerStateSection(
@@ -2099,12 +2260,17 @@ fun ChatScreen(
                             isExistingConversation = isExistingConversation,
                             agyMissingHere = agyMissingHere,
                             conversationError = conversationError,
-                            newChatAgent = newChatAgent,
                             enabledAgents = enabledAgents,
-                            agentEntries = agentEntries,
-                            pickAgent = pickAgent,
+                            showJarvisShortcut = showJarvisShortcut,
+                            newChatAgentPicker = newChatAgentPicker,
                             emptyScrollState = emptyScrollState,
-                            isInFloatingWindow = isInFloatingWindow
+                            isInFloatingWindow = isInFloatingWindow,
+                            showLocalToolsInstallDialog = showLocalToolsInstallDialog,
+                            onShowLocalToolsInstall = { showLocalToolsInstallDialog = true },
+                            onOpenConnectPcSettings = {
+                                requestedSettingsSection = ai.aishaai.ui.settings.SettingsSection.CONNECT_PC
+                                showSettingsDialog = true
+                            }
                         )
                     } else if (isExistingChat) {
                         // an empty area first: rows that come within 150 ms (most opens) never flash the skeleton
@@ -2151,24 +2317,19 @@ fun ChatScreen(
                                     systemConnectionState = systemConnectionState,
                                     isJarvisTextChat = isJarvisTextChat,
                                     inputState = inputState,
+                                    needsApiModel = needsApiModel,
+                                    onOpenChatModelSelector = openChatModelSelector,
+                                    onOpenCodexAccountSettings = {
+                                        codexSettingsPage = ai.aishaai.ui.codex.CodexSettingsPage.ACCOUNT
+                                        showSettingsDialog = true
+                                    },
                                     onShowServerLogs = { showLocalServerOutputDialog = true }
                                 )
 
                                 // the last slot (CenteredAbovePinnedLast puts it at the bottom): the new chat's agent picker
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     if (isFreshNewChat) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            ai.aishaai.ui.components.AgentPicker(
-                                                selected = currentConv?.agent ?: newChatAgent,
-                                                onSelect = pickAgent,
-                                                modifier = Modifier.padding(top = 16.dp),
-                                                agents = enabledAgents,
-                                                statusColors = agentEntries.associate { it.agent to it.color },
-                                                statusLabels = agentEntries.associate { it.agent to it.label }
-                                            )
-                                            // Teams: this empty chat can be a team member's new chat instead
-                                            if (!isInFloatingWindow) ai.aishaai.ui.teams.TeamMemberPickerRow(viewModel, Modifier.padding(top = 12.dp))
-                                        }
+                                        newChatAgentPicker()
                                     }
                                 }
                             }
@@ -2230,6 +2391,8 @@ fun ChatScreen(
                         currentConv = currentConv,
                         inputState = inputState,
                         activeConversationKey = activeConversationKey,
+                        activeDraftKey = activeDraftKey,
+                        needsApiModel = needsApiModel,
                         activeChatProject = activeChatProject,
                         effectiveSlashCommands = effectiveSlashCommands,
                         agyHubUrl = agyHubUrl,
@@ -2239,11 +2402,14 @@ fun ChatScreen(
                         keyboardController = keyboardController,
                         handleCodexCommand = handleCodexCommand,
                         handleClaudeCommand = handleClaudeCommand,
-                        onShowModelSelector = { showModelSelector = true },
+                        onShowModelSelector = openChatModelSelector,
                         onShowAgyContext = { showAgyContext = true },
                         onUserSentMessage = { userSentMessageTrigger++ }
                     )
                 }
+
+                // Active Read Aloud Mini-Bar (Pause / Stop / Speed for both full replies and selected text)
+                ai.aishaai.ui.components.ChatReadAloudBar(visible = !inputExpanded)
 
                 ChatBridgeStatusBanners(
                     viewModel = viewModel,
@@ -2334,6 +2500,8 @@ fun ChatScreen(
                     codexState = codexState,
                     inputState = inputState,
                     activeConversationKey = activeConversationKey,
+                    activeDraftKey = activeDraftKey,
+                    needsApiModel = needsApiModel,
                     inputExpanded = inputExpanded,
                     onExpandedChange = { inputExpanded = it },
                     focusManager = focusManager,
@@ -2341,7 +2509,7 @@ fun ChatScreen(
                     chatInputFocusRequester = chatInputFocusRequester,
                     isActivelyRunning = isActivelyRunning,
                     isBackgroundActive = isBackgroundActive,
-                    onOpenModelSelector = { showModelSelector = true },
+                    openChatModelSelector = openChatModelSelector,
                     onOpenThinkingSelector = { showThinkingSelector = true },
                     onShowStopConfirmDialog = { showStopConfirmDialog = true },
                     onShowAttachmentSelector = { showAttachmentSelector = true },
@@ -2356,6 +2524,14 @@ fun ChatScreen(
         }
     }
 
+    // Teams overlays (New Chat Teams picker, New Group dialog, Member DM picker)
+    if (!isInFloatingWindow) {
+        ai.aishaai.ui.teams.TeamsMainOverlays(
+            vm = viewModel,
+            currentChatId = currentConv?.id
+        )
+    }
+
     // Antigravity cloud agents: projects and connections, preview, run a command
     if (showCloudProjects || showCloudCreate) {
         ai.aishaai.ui.cloud.CloudProjectsDialog(
@@ -2364,7 +2540,7 @@ fun ChatScreen(
                 showCloudProjects = false
                 showCloudCreate = false
                 ai.aishaai.data.agent.agy.AgyCloud.select(projectId)
-                viewModel.startNewChat(ai.aishaai.domain.model.AgentKind.AGY)
+                viewModel.startNewChat(ai.aishaai.domain.model.AgentKind.AGY, useSharedDraft = true)
                 viewModel.agyBackend.setNewChatCloudProject(projectId)
             },
             onDismiss = { showCloudProjects = false; showCloudCreate = false }
@@ -2429,6 +2605,8 @@ fun ChatScreen(
         quotaSummary = quotaSummary,
         isRefreshingModels = isRefreshingModels,
         openCodeState = openCodeState,
+        apiModelsOnly = apiModelsOnly,
+        isActivelyRunning = isActivelyRunning,
         showModelSelector = showModelSelector,
         onDismissModelSelector = { showModelSelector = false },
         showThinkingSelector = showThinkingSelector,
@@ -2532,7 +2710,7 @@ fun ChatScreen(
                 showSettingsDialog = true
             },
             codex = codexEntry,
-            codexEmail = codexAccount?.email,
+            codexAccount = codexAccount,
             codexFacts = listOfNotNull(
                 codexAccount?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" },
                 codexStatus?.version?.let { "CLI $it" }
@@ -2598,7 +2776,14 @@ fun ChatScreen(
         onUserSentMessage = { userSentMessageTrigger++ },
         showStopConfirmDialog = showStopConfirmDialog,
         onDismissStopConfirm = { showStopConfirmDialog = false },
-        terminatedToolDialogState = terminatedToolDialogState
+        terminatedToolDialogState = terminatedToolDialogState,
+        showJarvisModeConfirmation = showJarvisModeConfirmation,
+        onDismissJarvisModeConfirmation = { showJarvisModeConfirmation = false },
+        onConfirmJarvisChat = { startJarvisChat(null) },
+        pendingChatLinkUrl = pendingChatLinkUrl,
+        onDismissChatLinkUrl = { pendingChatLinkUrl = null },
+        scope = scope,
+        onNavigateToBrowser = onNavigateToBrowser
     )
 
     ChatWorkspaceAndPreviewDialogs(

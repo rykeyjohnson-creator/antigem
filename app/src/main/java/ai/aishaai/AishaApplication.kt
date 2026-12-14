@@ -97,6 +97,8 @@ class AishaApplication : Application(), coil.ImageLoaderFactory, androidx.work.C
         if (ai.aishaai.crash.CrashHandler.isCrashProcess(this)) return
         // loads the saved server addresses, Remote mode and the SSH key into memory before anything connects
         ai.aishaai.data.preferences.AuthPreferences(this)
+        // Load the shared Compose state for Developer options before any screen takes a snapshot.
+        ai.aishaai.data.debug.DeveloperOptions.init(this)
         // whether replies show their cost (Settings → Appearance), from the prefs file just read
         ai.aishaai.data.preferences.ReplyCostSetting.init(this)
         // jump-to-bottom button position, opacity, idle fade and gap above the input box

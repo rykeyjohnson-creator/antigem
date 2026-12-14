@@ -7,7 +7,7 @@ import ai.aishaai.theme.ClaudeTerracotta
 import ai.aishaai.theme.ThemeManager
 import ai.aishaai.theme.themeHasWallpaper
 import ai.aishaai.theme.themeWallpaperPreview
-import androidx.activity.compose.rememberLauncherForActivityResult
+import ai.aishaai.ui.components.rememberFilePickerLauncher
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -62,7 +62,7 @@ fun ChatWallpaperCard(cardBg: Color) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val mode = ChatWallpaper.mode
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val pick = rememberFilePickerLauncher(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             if (!ChatWallpaper.setPicture(context, uri)) {
                 android.widget.Toast.makeText(context, L.settings.chatWallpaper.couldNotOpen, android.widget.Toast.LENGTH_SHORT).show()

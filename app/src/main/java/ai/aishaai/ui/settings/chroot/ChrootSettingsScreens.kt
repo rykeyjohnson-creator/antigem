@@ -17,7 +17,9 @@ import ai.aishaai.data.preferences.AuthPreferences
 import ai.aishaai.theme.AppColors
 import ai.aishaai.theme.ClaudeTerracotta
 import ai.aishaai.ui.components.mergedIntoRow
+import ai.aishaai.ui.components.rememberFilePickerLauncher
 import ai.aishaai.ui.components.toggleRowSemantics
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -241,14 +243,14 @@ fun ChrootManageScreen(
             ChrootManager.backup(context, install, uri, format, clean = false, totalKbHint = usage?.totalKb, onLine = log)
         }
     }
-    val gzLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument(ChrootManager.BackupFormat.GZIP.mime)
+    val gzLauncher = rememberFilePickerLauncher(
+        ActivityResultContracts.CreateDocument(ChrootManager.BackupFormat.GZIP.mime)
     ) { uri -> if (uri != null) startBackup(uri, ChrootManager.BackupFormat.GZIP) }
-    val xzLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument(ChrootManager.BackupFormat.XZ.mime)
+    val xzLauncher = rememberFilePickerLauncher(
+        ActivityResultContracts.CreateDocument(ChrootManager.BackupFormat.XZ.mime)
     ) { uri -> if (uri != null) startBackup(uri, ChrootManager.BackupFormat.XZ) }
-    val imageLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+    val imageLauncher = rememberFilePickerLauncher(
+        ActivityResultContracts.OpenDocumentTree()
     ) { tree ->
         if (tree != null) ChrootManager.runTask(context, L.settings.chrootSettingsScreens.exportingACleanImage) { log ->
             ChrootManager.exportCleanImage(context, install, tree, usage?.totalKb, log)

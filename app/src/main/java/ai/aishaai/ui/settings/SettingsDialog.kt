@@ -5,7 +5,8 @@ import ai.aishaai.theme.chatPartBackground
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import ai.aishaai.ui.components.bouncyVerticalScroll
-import ai.aishaai.ui.components.ClaudeAccent
+import ai.aishaai.ui.components.AgentLogo
+import ai.aishaai.ui.components.accent
 import ai.aishaai.ui.components.mergedIntoRow
 import ai.aishaai.ui.components.toggleRowSemantics
 import android.Manifest
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import ai.aishaai.domain.model.AiModel
+import ai.aishaai.domain.model.AgentKind
 import ai.aishaai.domain.model.ModelQuota
 import ai.aishaai.data.preferences.AuthPreferences
 import ai.aishaai.data.local.LocalEnvironmentManager
@@ -84,6 +86,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import ai.aishaai.ui.components.rememberFilePickerLauncher
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -100,6 +103,7 @@ import org.json.JSONArray
 import ai.aishaai.data.daemon.ProjectItem
 import ai.aishaai.data.daemon.IdeDaemonManager
 import ai.aishaai.data.daemon.IdeApiClient
+import ai.aishaai.data.remote.McpDeviceId
 import ai.aishaai.i18n.L
 import ai.aishaai.ui.settings.search.searchTarget
 import ai.aishaai.ui.settings.search.SearchableSetting
@@ -120,6 +124,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     /** The texts of one language (which one: the dialog's languageTextsId). */
     LANGUAGE_TEXTS({ L.settings.dialog.languageTexts }, { L.settings.dialog.everyTextOfTheAppWith }),
     APPEARANCE({ L.settings.dialog.appearance }, { L.settings.dialog.appearanceSubtitle }),
+    FLOATING_PILLS({ L.settings.dialog.navigationPills }, { L.settings.dialog.navigationPillsSubtitle }),
     PETS({ L.pets.settings.title }, { L.pets.settings.subtitle }),
     /** One pet's page (which one: the dialog's petEditId). */
     PET_EDIT({ L.pets.settings.editTitle }, { L.pets.settings.editSubtitle }),
@@ -162,6 +167,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     AGENTS({ L.settings.dialog.agents }, { L.settings.dialog.runAntigravityClaudeCodeOpencodeCodex }),
     SMART_ROUTING({ "Smart Auto & Rotation" }, { "Hybrid Auto, OpenRouter fallback chain aur rules" }),
     GLOBAL_CONTEXT({ L.settings.dialog.globalContext }, { L.settings.dialog.whatEveryChatIsToldAbout }),
+    MESSAGE_QUEUE({ L.queue.title }, { L.queue.subtitle }),
     AGENT_MEMORY({ L.settings.dialog.agentMemoryHistory }, { L.settings.dialog.memoriesEveryAgentKeepsAcrossChats }),
     AGENT_HISTORY({ L.settings.dialog.savedChats }, { L.settings.dialog.theChatHistoryTheAgentsCan }),
     EGM({ L.settings.dialog.egmElephantGoldfish }, { L.settings.dialog.planADesignAndHaveFresh }),
@@ -228,11 +234,12 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
         X11_DESKTOP -> if (chrootRunsPhone()) MAIN else TERMUX_SUPPORT
         REA_GROUPS -> REA
         UBUNTU_CHROOT -> SERVERS
-        GLOBAL_CONTEXT, AGENT_MEMORY, EGM -> AGENTS
+        GLOBAL_CONTEXT, AGENT_MEMORY, MESSAGE_QUEUE, EGM -> AGENTS
         AGENT_HISTORY -> AGENT_MEMORY
         CHANGELOG -> ABOUT
         LANGUAGE_TEXTS -> LANGUAGE
         PET_EDIT, PET_STORE -> PETS
+        FLOATING_PILLS -> APPEARANCE
         DIAGNOSTICS, DEV_LOGS, DEV_RUNTIME -> DEVELOPER
         else -> if (jarvisPage != null) JARVIS else MAIN
     }
@@ -363,7 +370,7 @@ fun SettingsDialog(
     floatingSwitcherItems: List<String> = listOf("chat", "ide", "terminal", "browser", "notes", "files"),
     floatingSwitcherAutoCollapseSec: Int = 0,
     onSetFloatingSwitcherOrientation: (String) -> Unit = {},
-    floatingSwitcherHandleIcon: String = "grid",
+    floatingSwitcherHandleIcon: String = "spark",
     onSetFloatingSwitcherHandleIcon: (String) -> Unit = {},
     onSetFloatingSwitcherItems: (List<String>) -> Unit = {},
     onSetFloatingSwitcherAutoCollapseSec: (Int) -> Unit = {},
@@ -474,8 +481,6 @@ fun SettingsDialog(
     val searchState = ai.aishaai.ui.settings.search.rememberSettingsSearchState()
     // a result opened from search: its page, and the page search was opened from (see SearchReturn)
     var searchReturn by remember { mutableStateOf<SearchReturn?>(null) }
-    // Developer options (read once): their pages only while they are on
-    remember(context) { ai.aishaai.data.debug.DeveloperOptions.init(context) }
     val developerOn = ai.aishaai.data.debug.DeveloperOptions.enabled
     // pages that can be opened now (an agent that is off has no pages)
     val searchAvailable: (SettingsSection) -> Boolean = { s ->
@@ -811,19 +816,11 @@ fun SettingsDialog(
 
                     SettingsSection.APPEARANCE -> AppearanceSubScreen(
                         chatFontScale = chatFontScale,
-                        floatingSwitcherOrientation = floatingSwitcherOrientation,
-                        floatingSwitcherItems = floatingSwitcherItems,
-                        floatingSwitcherAutoCollapseSec = floatingSwitcherAutoCollapseSec,
                         cardBg = cardBg,
                         cardBorder = cardBorder,
                         onSetChatFontScale = onSetChatFontScale,
                         onApplyAppFontScale = onApplyAppFontScale,
-                        onSetFloatingSwitcherOrientation = onSetFloatingSwitcherOrientation,
-                        floatingSwitcherHandleIcon = floatingSwitcherHandleIcon,
-                        onSetFloatingSwitcherHandleIcon = onSetFloatingSwitcherHandleIcon,
-                        onSetFloatingSwitcherItems = onSetFloatingSwitcherItems,
-                        onSetFloatingSwitcherAutoCollapseSec = onSetFloatingSwitcherAutoCollapseSec,
-                        onResetFloatingSwitcherPosition = onResetFloatingSwitcherPosition,
+                        onOpenFloatingPills = { currentSection = SettingsSection.FLOATING_PILLS },
                         chatHeaderItems = chatHeaderItems,
                         onSetChatHeaderItems = onSetChatHeaderItems,
                         groupAgentSteps = groupAgentSteps,
@@ -832,6 +829,20 @@ fun SettingsDialog(
                         onSetGroupStepsMin = onSetGroupStepsMin,
                         showMessageStats = showMessageStats,
                         onToggleShowMessageStats = onToggleShowMessageStats
+                    )
+
+                    SettingsSection.FLOATING_PILLS -> FloatingPillsSubScreen(
+                        floatingSwitcherOrientation = floatingSwitcherOrientation,
+                        floatingSwitcherItems = floatingSwitcherItems,
+                        floatingSwitcherAutoCollapseSec = floatingSwitcherAutoCollapseSec,
+                        floatingSwitcherHandleIcon = floatingSwitcherHandleIcon,
+                        cardBg = cardBg,
+                        cardBorder = cardBorder,
+                        onSetFloatingSwitcherOrientation = onSetFloatingSwitcherOrientation,
+                        onSetFloatingSwitcherHandleIcon = onSetFloatingSwitcherHandleIcon,
+                        onSetFloatingSwitcherItems = onSetFloatingSwitcherItems,
+                        onSetFloatingSwitcherAutoCollapseSec = onSetFloatingSwitcherAutoCollapseSec,
+                        onResetFloatingSwitcherPosition = onResetFloatingSwitcherPosition
                     )
 
                     // a PC in use (Connect to PC): the form would show the PC's values, so it waits for the switch back
@@ -999,10 +1010,12 @@ fun SettingsDialog(
                         onApply = onApplyAgents,
                         onOpenGlobalContext = { currentSection = SettingsSection.GLOBAL_CONTEXT },
                         onOpenAgentMemory = { currentSection = SettingsSection.AGENT_MEMORY },
+                        onOpenQueue = { currentSection = SettingsSection.MESSAGE_QUEUE },
                         onOpenEgm = { currentSection = SettingsSection.EGM }
                     )
                     SettingsSection.GLOBAL_CONTEXT -> GlobalContextScreen()
                     SettingsSection.EGM -> EgmScreen(cardBg = cardBg, cardBorder = cardBorder)
+                    SettingsSection.MESSAGE_QUEUE -> ai.aishaai.ui.agents.MessageQueueSettings()
                     SettingsSection.AGENT_MEMORY -> AgentMemoryScreen(onOpenHistory = { currentSection = SettingsSection.AGENT_HISTORY })
                     SettingsSection.AGENT_HISTORY -> AgentHistoryScreen()
                     SettingsSection.STEM_RENDERING -> StemRenderingScreen()
@@ -1042,7 +1055,9 @@ fun SettingsDialog(
                         ai.aishaai.ui.agents.AgyAccountCard(agyStatus, agyAuth, onAgySignOut, onAgyCancelSignIn)
                         ai.aishaai.ui.agents.AgyAccountsCard(agyStatus, agyAuth)
                         ai.aishaai.ui.agents.AgyHubConnectionCard()
+                        ai.aishaai.ui.agents.AgyTelemetryCard()
                         ai.aishaai.ui.agents.AgyBrowserAccessCard()
+                        ai.aishaai.ui.agents.AgyUninstallCard()
                     }
                     SettingsSection.AGY_CLOUD -> Column(
                         Modifier.fillMaxSize().bouncyVerticalScroll(rememberScrollState()).padding(16.dp)
@@ -1277,6 +1292,9 @@ private fun MainSettingsMenu(
     val codexOn = ai.aishaai.domain.model.AgentKind.CODEX in enabledAgents
     val localOn = ai.aishaai.domain.model.AgentKind.LOCAL in enabledAgents
     val codexState = codex?.state?.collectAsState()?.value
+    val codexAccount = codex?.account?.collectAsState()?.value
+    val codexHasCustomModels = codex?.providers?.collectAsState()?.value?.any { it.models.isNotEmpty() } == true
+    val codexApiReady = codexState?.isReadyViaApi(codexAccount, codexHasCustomModels) == true
     val dshOn = ai.aishaai.domain.model.AgentKind.DSH in enabledAgents
     val dshState = dsh?.state?.collectAsState()?.value
     val c = ai.aishaai.theme.AppColors
@@ -1285,6 +1303,10 @@ private fun MainSettingsMenu(
     val filePickerOn = remember { ai.aishaai.data.files.AishaDocumentsProvider.isEnabled(appContext) }
     fun row(section: SettingsSection, icon: ImageVector, tint: Color, value: String? = null, valueColor: Color? = null) =
         SettingsRowItem(icon, tint, section.title, value, valueColor) { onNavigate(section) }
+    fun agentRow(section: SettingsSection, agent: AgentKind, value: String? = null, valueColor: Color? = null) =
+        SettingsRowItem({ modifier -> AgentLogo(agent, modifier) }, agent.accent(), section.title, value, valueColor) {
+            onNavigate(section)
+        }
 
     val (serverValue, serverColor) = when {
         isServerOnline && isBridgeOnline -> L.settings.dialog.online to QuotaGreen
@@ -1332,14 +1354,17 @@ private fun MainSettingsMenu(
     if (claude != null && claudeOn) {
         val status by claude.account.status.collectAsState()
         val state by claude.account.state.collectAsState()
+        val providers by claude.backend.providers.collectAsState()
+        val apiReady = state.needsSignIn && providers.any { it.models.isNotEmpty() }
         LaunchedEffect(Unit) { if (status == null) claude.account.refreshStatus() }
-        claudeValue = when (state) {
-            ai.aishaai.data.agent.claude.ClaudeStatus.READY ->
+        claudeValue = when {
+            apiReady -> L.common.apiConfigured
+            state == ai.aishaai.data.agent.claude.ClaudeStatus.READY ->
                 status?.auth?.subscriptionType?.let { ai.aishaai.ui.agents.claudePlanLabel(it) } ?: L.common.signedIn
-            ai.aishaai.data.agent.claude.ClaudeStatus.SIGNED_OUT -> L.settings.dialog.signedOut
+            state == ai.aishaai.data.agent.claude.ClaudeStatus.SIGNED_OUT -> L.settings.dialog.signedOut
             else -> state.label
         }
-        claudeColor = state.dotColor
+        claudeColor = if (apiReady) QuotaGreen else state.dotColor
     }
 
     // Pets row: the chosen pet's name, or Off
@@ -1393,16 +1418,17 @@ private fun MainSettingsMenu(
                     dshOn -> L.common.deepseekHarness
                     else -> L.common.antigravity
                 }),
-                if (agyOn) row(SettingsSection.ANTIGRAVITY, Icons.Outlined.RocketLaunch, GeminiBlue,
+                if (agyOn) agentRow(SettingsSection.ANTIGRAVITY, AgentKind.AGY,
                     if (activeMcp > 0) "$activeMcp MCP" else null) else null,
                 row(SettingsSection.SMART_ROUTING, Icons.Outlined.Tune, GeminiBlue,
                     if (ai.aishaai.data.routing.SmartRoutingPreferences.autoSwitchEnabled.collectAsState().value) L.common.on else L.common.off),
-                if (claude != null && claudeOn) row(SettingsSection.CLAUDE, Icons.Outlined.AutoAwesome, ClaudeAccent, claudeValue, claudeColor) else null,
-                if (openCode != null && openCodeOn) row(SettingsSection.OPENCODE, Icons.Outlined.Code, ai.aishaai.ui.components.OpenCodeAccent, openCodeState?.label,
+                if (claude != null && claudeOn) agentRow(SettingsSection.CLAUDE, AgentKind.CLAUDE, claudeValue, claudeColor) else null,
+                if (openCode != null && openCodeOn) agentRow(SettingsSection.OPENCODE, AgentKind.OPENCODE, openCodeState?.label,
                     if (openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.READY) QuotaGreen else c.warning) else null,
-                if (codex != null && codexOn) row(SettingsSection.CODEX, Icons.Outlined.Terminal, ai.aishaai.ui.components.CodexAccent, codexState?.label,
-                    if (codexState == ai.aishaai.data.agent.codex.CodexState.READY) QuotaGreen else c.warning) else null,
-                if (dsh != null && dshOn) row(SettingsSection.DSH, Icons.Outlined.Terminal, ai.aishaai.ui.components.DshAccent, dshState?.label,
+                if (codex != null && codexOn) agentRow(SettingsSection.CODEX, AgentKind.CODEX,
+                    if (codexApiReady) L.common.apiConfigured else codexState?.label,
+                    if (codexApiReady || codexState == ai.aishaai.data.agent.codex.CodexState.READY) QuotaGreen else c.warning) else null,
+                if (dsh != null && dshOn) agentRow(SettingsSection.DSH, AgentKind.DSH, dshState?.label,
                     if (dshState == ai.aishaai.data.agent.dsh.DshState.READY) QuotaGreen else c.warning) else null,
                 if (localOn) row(SettingsSection.LOCAL, Icons.Outlined.Memory, ai.aishaai.ui.components.LocalAccent) else null,
                 row(SettingsSection.TEAMS, Icons.Outlined.Groups, c.accentIndigo),
@@ -1979,22 +2005,15 @@ private fun ThemesSubScreen(
 // ==========================================
 // SUB-SCREEN 1: APPEARANCE
 // ==========================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceSubScreen(
     chatFontScale: Float,
-    floatingSwitcherOrientation: String,
-    floatingSwitcherItems: List<String>,
-    floatingSwitcherAutoCollapseSec: Int,
     cardBg: Color,
     cardBorder: BorderStroke,
     onSetChatFontScale: (Float) -> Unit,
     onApplyAppFontScale: (Float) -> Unit,
-    onSetFloatingSwitcherOrientation: (String) -> Unit,
-    floatingSwitcherHandleIcon: String,
-    onSetFloatingSwitcherHandleIcon: (String) -> Unit,
-    onSetFloatingSwitcherItems: (List<String>) -> Unit,
-    onSetFloatingSwitcherAutoCollapseSec: (Int) -> Unit,
-    onResetFloatingSwitcherPosition: () -> Unit,
+    onOpenFloatingPills: () -> Unit,
     chatHeaderItems: List<String>,
     onSetChatHeaderItems: (List<String>) -> Unit,
     groupAgentSteps: Boolean,
@@ -2284,7 +2303,7 @@ private fun AppearanceSubScreen(
                         )
                     )
                 }
-                // Fold after: how many steps in a row fold into a pill (1+ = every run, even a single step)
+                // Both 0+ and 1+ fold single-step runs.
                 if (groupAgentSteps) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
@@ -2293,14 +2312,15 @@ private fun AppearanceSubScreen(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.searchableSetting(
                             SettingsSection.APPEARANCE, L.settings.dialog.foldAfterStepsInARow,
                             keywords = "group agent minimum pill", jarvis = "group_steps_min"
                         ).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        (1..6).forEach { n ->
+                        (0..6).forEach { n ->
                             val isSelected = groupStepsMin == n
                             Surface(
                                 modifier = Modifier
@@ -2435,363 +2455,131 @@ private fun AppearanceSubScreen(
             onSetItems = onSetChatHeaderItems
         )
 
-        // Floating App Switcher Card
+        // Navigation Pills subsection entry (floating switcher, right-edge handle, page overview, lock & order)
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = cardBg,
+            border = cardBorder,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onOpenFloatingPills)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(ClaudeTerracotta.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Widgets,
+                        contentDescription = null,
+                        tint = ClaudeTerracotta,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = L.settings.dialog.navigationPills,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = L.settings.dialog.navigationPillsSubtitle,
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                )
+            }
+        }
+
+        // Default opener for web/localhost links tapped in chat (Ask / Built-in / External)
+        val linkCtx = LocalContext.current
+        val linkPrefs = remember(linkCtx) { AuthPreferences(linkCtx) }
+        val linkScope = rememberCoroutineScope()
+        val chatLinkOpenMode by linkPrefs.chatLinkOpenMode.collectAsState(initial = linkPrefs.getChatLinkOpenModeSync())
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = cardBg,
             border = cardBorder,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Column(
-                    modifier = Modifier.searchableSetting(
-                        SettingsSection.APPEARANCE, L.settings.dialog.floatingAppSwitcher, hint = L.settings.dialog.theFloatingPillAcrossTheWhole,
-                        keywords = "pill pages overview handle"
-                    ).fillMaxWidth()
-                ) {
-                    Text(
-                        text = L.settings.dialog.floatingAppSwitcher,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+            Column(
+                modifier = Modifier
+                    .searchableSetting(
+                        SettingsSection.APPEARANCE,
+                        L.settings.dialog.chatLinksOpenIn,
+                        hint = L.settings.dialog.chatLinksOpenInHint,
+                        keywords = "browser url localhost link default"
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = L.settings.dialog.theFloatingPillAcrossTheWhole,
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // The page overview (on/off, which pill opens it, its layout) and the pills' size
-                SwitcherOverviewOptions(handleIcon = floatingSwitcherHandleIcon)
-                // The icon panel's own options only while the switcher pill has one (not when its tap opens the overview)
-                val iconPanelInUse = rememberPageOverviewMode() != "SWITCHER"
-
-                Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                Spacer(modifier = Modifier.height(14.dp))
-
-                if (iconPanelInUse) {
-                    // Layout Orientation Selector
-                    Text(
-                        text = L.settings.dialog.layoutOrientation,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.searchableSetting(
-                            SettingsSection.APPEARANCE, L.settings.dialog.layoutOrientation, keywords = "switcher vertical horizontal direction"
-                        ).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val isVert = floatingSwitcherOrientation.equals("VERTICAL", ignoreCase = true)
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .selectable(selected = isVert, role = Role.RadioButton) { onSetFloatingSwitcherOrientation("VERTICAL") },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isVert) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, if (isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Outlined.ExpandLess, contentDescription = null, tint = if (isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(L.settings.dialog.vertical, fontSize = 12.sp, fontWeight = if (isVert) FontWeight.Bold else FontWeight.Normal, color = if (isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface)
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .selectable(selected = !isVert, role = Role.RadioButton) { onSetFloatingSwitcherOrientation("HORIZONTAL") },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (!isVert) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, if (!isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = if (!isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(L.settings.dialog.horizontal, fontSize = 12.sp, fontWeight = if (!isVert) FontWeight.Bold else FontWeight.Normal, color = if (!isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface)
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                }
-
-                // Collapsed Pill Icon Selector
+                    .padding(16.dp)
+            ) {
                 Text(
-                    text = L.settings.dialog.collapsedIcon,
-                    modifier = Modifier.searchableSetting(
-                        SettingsSection.APPEARANCE, L.settings.dialog.collapsedIcon, hint = L.settings.dialog.theIconOnTheSmallHandle,
-                        keywords = "switcher handle pill symbol"
-                    ),
-                    fontSize = 12.5.sp,
+                    text = L.settings.dialog.chatLinksOpenIn,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = L.settings.dialog.theIconOnTheSmallHandle,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                    text = L.settings.dialog.chatLinksOpenInHint,
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                val handleIcons = ai.aishaai.ui.components.FloatingSwitcherHandleIcons
-                // an unknown saved id shows the default icon, so mark that one
-                val selectedHandleIcon = handleIcons.firstOrNull { it.first == floatingSwitcherHandleIcon }?.first
-                    ?: handleIcons.first().first
-                handleIcons.chunked(4).forEach { rowIcons ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rowIcons.forEach { (iconId, icon) ->
-                            val isSelected = iconId == selectedHandleIcon
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onSetFloatingSwitcherHandleIcon(iconId) },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = iconId.replaceFirstChar { it.uppercase() },
-                                        tint = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
-                        // a short last row keeps the same cell width
-                        repeat(4 - rowIcons.size) { Spacer(modifier = Modifier.weight(1f)) }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                if (iconPanelInUse) {
-                    // Auto-Collapse Timeout Selector
-                    Text(
-                        text = L.settings.dialog.autoCollapseTimeout,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = L.settings.dialog.automaticallyCollapsesIntoASmallHandle,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    val timeouts = listOf(0 to L.common.never, 3 to "3s", 5 to "5s", 10 to "10s", 15 to "15s")
-                    Row(
-                        modifier = Modifier.searchableSetting(
-                            SettingsSection.APPEARANCE, L.settings.dialog.autoCollapseTimeout, hint = L.settings.dialog.automaticallyCollapsesIntoASmallHandle,
-                            keywords = "switcher hide seconds delay"
-                        ).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        timeouts.forEach { (sec, label) ->
-                            val isSelected = floatingSwitcherAutoCollapseSec == sec
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .a11yMinTouchTarget(LocalTalkBackOn.current)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .selectable(selected = isSelected, role = Role.RadioButton) { onSetFloatingSwitcherAutoCollapseSec(sec) },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f))
-                            ) {
-                                Box(
-                                    modifier = Modifier.padding(vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                }
-
-                // Customize Items Order & Visibility
-                Text(
-                    text = L.settings.dialog.customizeIconsOrder,
-                    modifier = Modifier.searchableSetting(
-                        SettingsSection.APPEARANCE, L.settings.dialog.customizeIconsOrder, keywords = "switcher reorder hide pages items"
-                    ),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Network only while the Network Interceptor is on (Settings → Network Interceptor)
-                val netcapOn by ai.aishaai.data.netcap.NetcapFeature.active.collectAsState()
-                val allAvailable = listOf("chat", "ide", "terminal", "browser", "notes", "files", "run", "private", "teams", "network")
-                    .filter { it != "network" || netcapOn }
-                val currentItems = floatingSwitcherItems.filter { it != "network" || netcapOn }.toMutableList()
-                val displayedList = currentItems + allAvailable.filterNot { currentItems.contains(it) }
-
-                displayedList.forEach { itemId ->
-                    val isEnabled = currentItems.contains(itemId)
-                    val itemLabel = when (itemId) {
-                        "chat" -> L.common.chat
-                        "ide" -> L.settings.dialog.ideCodeEditor
-                        "terminal" -> L.common.terminal
-                        "browser" -> L.settings.dialog.webBrowser
-                        "notes" -> L.common.notesToDos
-                        "files" -> L.settings.dialog.filesFileExplorer
-                        "run" -> L.settings.dialog.runBuildRunCommands
-                        "private" -> L.privateSpace.settings.switcherLabel
-                        "network" -> L.netcap.ui.switcherLabel
-                        "teams" -> L.common.teams
-                        else -> itemId
-                    }
-                    val itemIcon = when (itemId) {
-                        "chat" -> Icons.Outlined.ChatBubbleOutline
-                        "ide" -> Icons.Outlined.Code
-                        "terminal" -> Icons.Outlined.Terminal
-                        "browser" -> Icons.Outlined.Language
-                        "notes" -> Icons.Outlined.EditNote
-                        "files" -> Icons.Outlined.FolderOpen
-                        "run" -> Icons.Outlined.PlayCircle
-                        "private" -> Icons.Outlined.Shield
-                        "network" -> Icons.Outlined.SwapVert
-                        "teams" -> Icons.Outlined.Groups
-                        else -> Icons.Outlined.ChatBubbleOutline
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            val onToggleSwitcherItem: (Boolean) -> Unit = { checked ->
-                                val updated = if (checked) {
-                                    currentItems + itemId
-                                } else {
-                                    if (currentItems.size > 1) currentItems.filter { it != itemId } else currentItems
-                                }
-                                onSetFloatingSwitcherItems(updated)
-                            }
-                            Row(Modifier.toggleRowSemantics(isEnabled, onToggleSwitcherItem, role = Role.Checkbox), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = isEnabled,
-                                    onCheckedChange = onToggleSwitcherItem,
-                                    colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),
-                                    modifier = Modifier.size(24.dp).mergedIntoRow()
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(itemIcon, contentDescription = null, tint = if (isEnabled) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = itemLabel,
-                                    fontSize = 12.sp,
-                                    color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-                                )
-                            }
-
-                            if (isEnabled) {
-                                val itemOrderIndex = currentItems.indexOf(itemId)
-                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    IconButton(
-                                        onClick = {
-                                            if (itemOrderIndex > 0) {
-                                                val copy = currentItems.toMutableList()
-                                                val temp = copy[itemOrderIndex]
-                                                copy[itemOrderIndex] = copy[itemOrderIndex - 1]
-                                                copy[itemOrderIndex - 1] = temp
-                                                onSetFloatingSwitcherItems(copy)
-                                            }
-                                        },
-                                        enabled = itemOrderIndex > 0,
-                                        modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(26.dp)
-                                    ) {
-                                        Icon(Icons.Outlined.ExpandLess, contentDescription = L.settings.dialog.moveUp, modifier = Modifier.size(16.dp))
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            if (itemOrderIndex < currentItems.size - 1) {
-                                                val copy = currentItems.toMutableList()
-                                                val temp = copy[itemOrderIndex]
-                                                copy[itemOrderIndex] = copy[itemOrderIndex + 1]
-                                                copy[itemOrderIndex + 1] = temp
-                                                onSetFloatingSwitcherItems(copy)
-                                            }
-                                        },
-                                        enabled = itemOrderIndex < currentItems.size - 1,
-                                        modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(26.dp)
-                                    ) {
-                                        Icon(Icons.Outlined.ExpandMore, contentDescription = L.settings.dialog.moveDown, modifier = Modifier.size(16.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 Spacer(modifier = Modifier.height(10.dp))
-
-                // Reset Position Button
-                OutlinedButton(
-                    onClick = onResetFloatingSwitcherPosition,
-                    modifier = Modifier.searchableSetting(
-                        SettingsSection.APPEARANCE, L.settings.dialog.resetScreenPositionToRightCenter, keywords = "switcher pill move back"
-                    ).fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ClaudeTerracotta)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(L.settings.dialog.resetScreenPositionToRightCenter, fontSize = 12.sp)
+                    listOf(
+                        "ASK" to L.settings.dialog.chatLinksAsk,
+                        "IN_APP" to L.settings.dialog.chatLinksInApp,
+                        "EXTERNAL" to L.settings.dialog.chatLinksExternal
+                    ).forEach { (mode, label) ->
+                        val isSel = chatLinkOpenMode.equals(mode, ignoreCase = true)
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .selectable(selected = isSel, role = Role.RadioButton) {
+                                    linkScope.launch { linkPrefs.saveChatLinkOpenMode(mode) }
+                                },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSel) ClaudeTerracotta else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSel) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                            )
+                        ) {
+                            Box(modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSel) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -3115,6 +2903,395 @@ internal fun McpPresetTile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+    }
+}
+
+// ==========================================
+// SUB-SCREEN 1b: APPEARANCE › NAVIGATION PILLS
+// ==========================================
+@Composable
+private fun FloatingPillsSubScreen(
+    floatingSwitcherOrientation: String,
+    floatingSwitcherItems: List<String>,
+    floatingSwitcherAutoCollapseSec: Int,
+    floatingSwitcherHandleIcon: String,
+    cardBg: Color,
+    cardBorder: BorderStroke,
+    onSetFloatingSwitcherOrientation: (String) -> Unit,
+    onSetFloatingSwitcherHandleIcon: (String) -> Unit,
+    onSetFloatingSwitcherItems: (List<String>) -> Unit,
+    onSetFloatingSwitcherAutoCollapseSec: (Int) -> Unit,
+    onResetFloatingSwitcherPosition: () -> Unit
+) {
+    val iconPanelInUse = rememberPageOverviewMode() != "SWITCHER"
+    val isEdgeHandle = rememberFloatingSwitcherStyle().equals("RIGHT_EDGE", ignoreCase = true)
+
+    @Composable
+    fun PillSettingsGroupCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.padding(start = 4.dp)
+            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = cardBg,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), content = content)
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .bouncyVerticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Card 1: Style & Size (pill style, edge handle size, switcher size, collapsed icon)
+        PillSettingsGroupCard(title = L.settings.dialog.pillGroupStyleSize) {
+            SwitcherStyleAndSizeOptions(handleIcon = floatingSwitcherHandleIcon)
+
+            if (!isEdgeHandle) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Collapsed Pill Icon Selector (only applies to the floating pill style, not the right-edge handle)
+                Text(
+                    text = L.settings.dialog.collapsedIcon,
+                    modifier = Modifier.searchableSetting(
+                        SettingsSection.FLOATING_PILLS, L.settings.dialog.collapsedIcon, hint = L.settings.dialog.theIconOnTheSmallHandle,
+                        keywords = "switcher handle pill symbol"
+                    ),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = L.settings.dialog.theIconOnTheSmallHandle,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                val handleIcons = ai.aishaai.ui.components.FloatingSwitcherHandleIcons
+                val selectedHandleIcon = handleIcons.firstOrNull { it.first == floatingSwitcherHandleIcon }?.first
+                    ?: handleIcons.first().first
+                handleIcons.chunked(4).forEach { rowIcons ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowIcons.forEach { (iconId, icon) ->
+                            val isSelected = iconId == selectedHandleIcon
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onSetFloatingSwitcherHandleIcon(iconId) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = iconId.replaceFirstChar { it.uppercase() },
+                                        tint = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                        repeat(4 - rowIcons.size) { Spacer(modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        // Card 2: Page Overview
+        PillSettingsGroupCard(title = L.settings.dialog.pillGroupOverview) {
+            SwitcherPageOverviewOptions()
+        }
+
+        // Card 3: Behavior & Lock (keep above input, lock, panel lock icon, long-press lock, orientation, auto-collapse)
+        PillSettingsGroupCard(title = L.settings.dialog.pillGroupBehaviorLock) {
+            SwitcherBehaviorAndLockOptions()
+
+            if (iconPanelInUse) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Layout Orientation Selector
+                Text(
+                    text = L.settings.dialog.layoutOrientation,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.searchableSetting(
+                        SettingsSection.FLOATING_PILLS, L.settings.dialog.layoutOrientation, keywords = "switcher vertical horizontal direction"
+                    ).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val isVert = floatingSwitcherOrientation.equals("VERTICAL", ignoreCase = true)
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .selectable(selected = isVert, role = Role.RadioButton) { onSetFloatingSwitcherOrientation("VERTICAL") },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isVert) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, if (isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Outlined.ExpandLess, contentDescription = null, tint = if (isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(L.settings.dialog.vertical, fontSize = 12.sp, fontWeight = if (isVert) FontWeight.Bold else FontWeight.Normal, color = if (isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .selectable(selected = !isVert, role = Role.RadioButton) { onSetFloatingSwitcherOrientation("HORIZONTAL") },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (!isVert) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, if (!isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = if (!isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(L.settings.dialog.horizontal, fontSize = 12.sp, fontWeight = if (!isVert) FontWeight.Bold else FontWeight.Normal, color = if (!isVert) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Auto-Collapse Timeout Selector
+                Text(
+                    text = L.settings.dialog.autoCollapseTimeout,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = L.settings.dialog.automaticallyCollapsesIntoASmallHandle,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                val timeouts = listOf(0 to L.common.never, 3 to "3s", 5 to "5s", 10 to "10s", 15 to "15s")
+                Row(
+                    modifier = Modifier.searchableSetting(
+                        SettingsSection.FLOATING_PILLS, L.settings.dialog.autoCollapseTimeout, hint = L.settings.dialog.automaticallyCollapsesIntoASmallHandle,
+                        keywords = "switcher hide seconds delay"
+                    ).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    timeouts.forEach { (sec, label) ->
+                        val isSelected = floatingSwitcherAutoCollapseSec == sec
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .a11yMinTouchTarget(LocalTalkBackOn.current)
+                                .clip(RoundedCornerShape(8.dp))
+                                .selectable(selected = isSelected, role = Role.RadioButton) { onSetFloatingSwitcherAutoCollapseSec(sec) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f))
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Card 4: Pages & Order
+        PillSettingsGroupCard(title = L.settings.dialog.pillGroupPages) {
+            Text(
+                text = L.settings.dialog.customizeIconsOrder,
+                modifier = Modifier.searchableSetting(
+                    SettingsSection.FLOATING_PILLS, L.settings.dialog.customizeIconsOrder, keywords = "switcher reorder hide pages items"
+                ),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Network only while the Network Interceptor is on (Settings → Network Interceptor)
+            val netcapOn by ai.aishaai.data.netcap.NetcapFeature.active.collectAsState()
+            val allAvailable = listOf("chat", "ide", "terminal", "browser", "notes", "files", "run", "private", "teams", "network")
+                .filter { it != "network" || netcapOn }
+            val currentItems = floatingSwitcherItems.filter { it != "network" || netcapOn }.toMutableList()
+            val displayedList = currentItems + allAvailable.filterNot { currentItems.contains(it) }
+
+            displayedList.forEach { itemId ->
+                val isEnabled = currentItems.contains(itemId)
+                val itemLabel = when (itemId) {
+                    "chat" -> L.common.chat
+                    "ide" -> L.settings.dialog.ideCodeEditor
+                    "terminal" -> L.common.terminal
+                    "browser" -> L.settings.dialog.webBrowser
+                    "notes" -> L.common.notesToDos
+                    "files" -> L.settings.dialog.filesFileExplorer
+                    "run" -> L.settings.dialog.runBuildRunCommands
+                    "private" -> L.privateSpace.settings.switcherLabel
+                    "network" -> L.netcap.ui.switcherLabel
+                    "teams" -> L.common.teams
+                    else -> itemId
+                }
+                val itemIcon = when (itemId) {
+                    "chat" -> Icons.Outlined.ChatBubbleOutline
+                    "ide" -> Icons.Outlined.Code
+                    "terminal" -> Icons.Outlined.Terminal
+                    "browser" -> Icons.Outlined.Language
+                    "notes" -> Icons.Outlined.EditNote
+                    "files" -> Icons.Outlined.FolderOpen
+                    "run" -> Icons.Outlined.PlayCircle
+                    "private" -> Icons.Outlined.Shield
+                    "network" -> Icons.Outlined.SwapVert
+                    "teams" -> Icons.Outlined.Groups
+                    else -> Icons.Outlined.ChatBubbleOutline
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        val onToggleSwitcherItem: (Boolean) -> Unit = { checked ->
+                            val updated = if (checked) {
+                                currentItems + itemId
+                            } else {
+                                if (currentItems.size > 1) currentItems.filter { it != itemId } else currentItems
+                            }
+                            onSetFloatingSwitcherItems(updated)
+                        }
+                        Row(Modifier.toggleRowSemantics(isEnabled, onToggleSwitcherItem, role = Role.Checkbox), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = isEnabled,
+                                onCheckedChange = onToggleSwitcherItem,
+                                colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),
+                                modifier = Modifier.size(24.dp).mergedIntoRow()
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(itemIcon, contentDescription = null, tint = if (isEnabled) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = itemLabel,
+                                fontSize = 12.sp,
+                                color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                            )
+                        }
+
+                        if (isEnabled) {
+                            val itemOrderIndex = currentItems.indexOf(itemId)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                IconButton(
+                                    onClick = {
+                                        if (itemOrderIndex > 0) {
+                                            val copy = currentItems.toMutableList()
+                                            val temp = copy[itemOrderIndex]
+                                            copy[itemOrderIndex] = copy[itemOrderIndex - 1]
+                                            copy[itemOrderIndex - 1] = temp
+                                            onSetFloatingSwitcherItems(copy)
+                                        }
+                                    },
+                                    enabled = itemOrderIndex > 0,
+                                    modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(26.dp)
+                                ) {
+                                    Icon(Icons.Outlined.ExpandLess, contentDescription = L.settings.dialog.moveUp, modifier = Modifier.size(16.dp))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (itemOrderIndex < currentItems.size - 1) {
+                                            val copy = currentItems.toMutableList()
+                                            val temp = copy[itemOrderIndex]
+                                            copy[itemOrderIndex] = copy[itemOrderIndex + 1]
+                                            copy[itemOrderIndex + 1] = temp
+                                            onSetFloatingSwitcherItems(copy)
+                                        }
+                                    },
+                                    enabled = itemOrderIndex < currentItems.size - 1,
+                                    modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(26.dp)
+                                ) {
+                                    Icon(Icons.Outlined.ExpandMore, contentDescription = L.settings.dialog.moveDown, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Card 5: Position
+        PillSettingsGroupCard(title = L.settings.dialog.pillGroupPosition) {
+            OutlinedButton(
+                onClick = onResetFloatingSwitcherPosition,
+                modifier = Modifier.searchableSetting(
+                    SettingsSection.FLOATING_PILLS, L.settings.dialog.resetScreenPositionToRightCenter, keywords = "switcher pill move back"
+                ).fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = ClaudeTerracotta)
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(L.settings.dialog.resetScreenPositionToRightCenter, fontSize = 12.sp)
             }
         }
     }
@@ -3777,6 +3954,7 @@ private fun McpSubScreen(
     var serverToDelete by remember { mutableStateOf<String?>(null) }
     var expandedTools by remember { mutableStateOf(setOf<String>()) }
     var expandedErrors by remember { mutableStateOf(setOf<String>()) }
+    val deviceId = currentMcpDeviceId()
 
     // Auto-dismiss status toast after 3.5 seconds
     LaunchedEffect(statusMessage) {
@@ -3988,21 +4166,19 @@ private fun McpSubScreen(
         )
 
         run {
-            val context = LocalContext.current
-            val deviceId = remember(context) { ai.aishaai.data.remote.LocalServerAuth.key(context) }
+            val deviceHeaders = mapOf(McpDeviceId.HEADER to deviceId)
             val extensionManager = remember { ai.aishaai.ui.browser.BrowserExtensionManager.instance }
             if (chooseWebViewExtension) WebViewExtensionMcpPicker(onDismiss = { chooseWebViewExtension = false }) { extension ->
                 serverToEdit = ai.aishaai.domain.model.McpServerSpec(
                     serverName = extensionManager.mcpServerName(extension.id),
                     serverUrl = extensionManager.mcpUrl(extension.id),
-                    headers = if (deviceId.isNotBlank()) mapOf("X-Device-Id" to deviceId) else emptyMap()
+                    headers = deviceHeaders
                 )
                 chooseWebViewExtension = false
                 showDialog = true
             }
             val bridge = ai.aishaai.data.remote.AndroidLocalBridgeServer
             val local = "http://127.0.0.1:${bridge.DEFAULT_PORT}"
-            val deviceHeaders = if (deviceId.isNotBlank()) mapOf("X-Device-Id" to deviceId) else emptyMap()
             fun localSpec(name: String, path: String) =
                 ai.aishaai.domain.model.McpServerSpec(serverName = name, serverUrl = "$local$path", headers = deviceHeaders)
             // Already added (the plugin developer also under its old name): edit that one instead of adding a duplicate
@@ -4209,9 +4385,11 @@ private fun McpSubScreen(
             val isExpanded = expandedTools.contains(server.name)
             val isErrorExpanded = expandedErrors.contains(server.name)
             val isSse = server.spec?.serverUrl?.isNotBlank() == true
+            val deviceIdOutdated = McpDeviceId.needsUpdate(server.spec?.serverUrl, server.spec?.headers.orEmpty(), deviceId)
 
             val statusColor = when {
                 !server.isEnabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                deviceIdOutdated -> Color.Red
                 server.status.contains("RUNNING", ignoreCase = true) || server.status.contains("OK", ignoreCase = true) || server.tools.isNotEmpty() -> QuotaGreen
                 server.status.contains("ERROR", ignoreCase = true) || !server.error.isNullOrBlank() -> Color.Red
                 else -> ai.aishaai.theme.AppColors.warning
@@ -4219,6 +4397,7 @@ private fun McpSubScreen(
             // off: no status badge, the switch shows it
             val statusLabel = when {
                 !server.isEnabled -> null
+                deviceIdOutdated -> L.settings.dialog.error
                 server.status.contains("RUNNING", ignoreCase = true) || server.status.contains("OK", ignoreCase = true) || server.tools.isNotEmpty() -> L.common.ready
                 server.status.contains("ERROR", ignoreCase = true) || !server.error.isNullOrBlank() -> L.settings.dialog.error
                 else -> server.status.removePrefix("MCP_SERVER_STATUS_").lowercase().replaceFirstChar { it.uppercase() }
@@ -4387,7 +4566,9 @@ private fun McpSubScreen(
                     }
 
                     // Error banner
-                    if (!server.error.isNullOrBlank()) {
+                    if (deviceIdOutdated) {
+                        McpDeviceIdWarning()
+                    } else if (!server.error.isNullOrBlank()) {
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -4691,6 +4872,9 @@ private fun AddEditMcpServerDialog(
     onDismiss: () -> Unit,
     onSave: (ai.aishaai.domain.model.McpServerSpec, String?) -> Unit
 ) {
+    val deviceId = currentMcpDeviceId()
+    val refreshDeviceId = McpDeviceId.needsUpdate(initialSpec?.serverUrl, initialSpec?.headers.orEmpty(), deviceId)
+    val initialHeaders = initialSpec?.headers.orEmpty()
     var mode by remember {
         mutableStateOf(
             if (initialSpec?.serverUrl?.isNotBlank() == true) McpEditMode.SSE
@@ -4702,7 +4886,10 @@ private fun AddEditMcpServerDialog(
     var argsText by remember { mutableStateOf(initialSpec?.args?.joinToString(" ") ?: "") }
     var cwdText by remember { mutableStateOf(initialSpec?.cwd ?: "") }
     var serverUrl by remember { mutableStateOf(initialSpec?.serverUrl ?: "") }
-    var headersText by remember { mutableStateOf(initialSpec?.headers?.map { "${it.key}: ${it.value}" }?.joinToString("\n") ?: "") }
+    var headersText by remember {
+        val headers = if (refreshDeviceId) McpDeviceId.withCurrentHeader(initialHeaders, deviceId) else initialHeaders
+        mutableStateOf(headers.entries.joinToString("\n") { "${it.key}: ${it.value}" })
+    }
     var envText by remember { mutableStateOf(initialSpec?.env?.map { "${it.key}=${it.value}" }?.joinToString("\n") ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
@@ -4877,6 +5064,9 @@ private fun AddEditMcpServerDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (refreshDeviceId && mode != McpEditMode.STDIO) {
+                    Text(L.settings.mcpDeviceId.saveHint, style = MaterialTheme.typography.bodySmall)
+                }
                 // Mode Selector: Stdio | SSE | Raw
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -5087,13 +5277,19 @@ private fun AddEditMcpServerDialog(
                                 return@Button
                             }
                             val isDis = sObj.optBoolean("disabled", initialSpec?.disabled ?: false)
+                            if (refreshDeviceId) {
+                                val hObj = sObj.optJSONObject("headers") ?: JSONObject()
+                                hObj.keys().asSequence().filter(McpDeviceId::isHeader).toList().forEach { hObj.remove(it) }
+                                if (McpDeviceId.isAppEndpoint(sUrl)) hObj.put(McpDeviceId.HEADER, deviceId)
+                                if (hObj.length() > 0) sObj.put("headers", hObj) else sObj.remove("headers")
+                            }
                             val spec = ai.aishaai.domain.model.McpServerSpec(
                                 serverName = cleanName,
                                 command = sCmd,
                                 serverUrl = sUrl,
                                 disabled = isDis
                             )
-                            onSave(spec, rawJsonText.trim())
+                            onSave(spec, if (refreshDeviceId) sObj.toString(2) else rawJsonText.trim())
                         } catch (e: Exception) {
                             validationError = L.settings.dialog.invalidJsonMessage(e.message)
                             return@Button
@@ -5155,7 +5351,7 @@ private fun AddEditMcpServerDialog(
                         val spec = ai.aishaai.domain.model.McpServerSpec(
                             serverName = cleanName,
                             serverUrl = cleanUrl,
-                            headers = headersMap,
+                            headers = if (refreshDeviceId) McpDeviceId.editedHeaders(cleanUrl, headersMap, deviceId) else headersMap,
                             disabled = initialSpec?.disabled ?: false
                         )
                         onSave(spec, null)
@@ -5222,6 +5418,8 @@ private fun TerminalSubScreen(
         .collectAsState(initial = terminalPrefs.getTerminalSessionPillEnabledSync())
     val drawerSwipeArea by terminalPrefs.terminalDrawerSwipeArea
         .collectAsState(initial = terminalPrefs.getTerminalDrawerSwipeAreaSync())
+    val drawerSwipeHint by terminalPrefs.terminalDrawerSwipeHint
+        .collectAsState(initial = terminalPrefs.getTerminalDrawerSwipeHintSync())
     val charBasedInput by terminalPrefs.terminalCharBasedInput
         .collectAsState(initial = terminalPrefs.getTerminalCharBasedInputSync())
 
@@ -5461,6 +5659,134 @@ private fun TerminalSubScreen(
                     colors = SliderDefaults.colors(thumbColor = ClaudeTerracotta, activeTrackColor = ClaudeTerracotta)
                 )
 
+                // Terminal Font (~/.termux/font.ttf)
+                val hasCustomFont = ai.aishaai.theme.ThemeTerminal.hasCustomFont
+                val customFontLabel = ai.aishaai.theme.ThemeTerminal.customFontLabel
+                val terminalTypeface = ai.aishaai.theme.ThemeTerminal.typeface
+                var isUpdatingFont by remember { mutableStateOf(false) }
+                val fontLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                DisposableEffect(fontLifecycleOwner) {
+                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            ai.aishaai.theme.ThemeTerminal.refreshIfChangedAsync(context)
+                        }
+                    }
+                    fontLifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { fontLifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+                val fontPicker = rememberFilePickerLauncher(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        isUpdatingFont = true
+                        coroutineScope.launch {
+                            val ok = ai.aishaai.theme.ThemeTerminal.importFont(context, uri)
+                            isUpdatingFont = false
+                            Toast.makeText(
+                                context,
+                                if (ok) L.settings.dialog.terminalFontUpdated else L.settings.dialog.terminalFontInvalid,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .searchableSetting(
+                            SettingsSection.TERMINAL,
+                            L.settings.dialog.terminalFont,
+                            hint = L.settings.dialog.terminalFontHint,
+                            keywords = "typeface ttf otf nerd font powerlevel10k termux"
+                        )
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = L.settings.dialog.terminalFont,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (hasCustomFont) (customFontLabel ?: "~/.termux/font.ttf") else L.settings.dialog.terminalFontHint,
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (hasCustomFont) {
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(enabled = !isUpdatingFont) {
+                                            isUpdatingFont = true
+                                            coroutineScope.launch {
+                                                ai.aishaai.theme.ThemeTerminal.resetFont(context)
+                                                isUpdatingFont = false
+                                                Toast.makeText(context, L.settings.dialog.terminalFontResetDone, Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
+                                ) {
+                                    Text(
+                                        text = L.settings.dialog.terminalFontReset,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(enabled = !isUpdatingFont) {
+                                        fontPicker.launch(arrayOf("*/*"))
+                                    },
+                                shape = RoundedCornerShape(8.dp),
+                                color = ClaudeTerracotta,
+                                border = BorderStroke(1.dp, ClaudeTerracotta)
+                            ) {
+                                Text(
+                                    text = if (hasCustomFont) L.settings.dialog.terminalFontChange else L.settings.dialog.terminalFontChoose,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (hasCustomFont) {
+                        val previewFamily = remember(terminalTypeface) { FontFamily(terminalTypeface) }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            color = ai.aishaai.theme.ThemeTerminal.bg,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                        ) {
+                            Text(
+                                text = "user@antigem ~ \$ ls -la  AaBbCc 0123 [] {} ->",
+                                fontFamily = previewFamily,
+                                fontSize = 12.sp,
+                                color = ai.aishaai.theme.ThemeTerminal.on(Color.White),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+
                 // Cursor Style
                 Text(L.settings.dialog.cursorStyle, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 Row(
@@ -5651,6 +5977,35 @@ private fun TerminalSubScreen(
                             }
                         }
                     }
+                }
+
+                // Show or hide the faint vertical bar on the left edge marking where the drawer swipe works
+                Row(
+                    modifier = Modifier.searchableSetting(
+                        SettingsSection.TERMINAL, L.settings.dialog.showDrawerSwipeHint, hint = L.settings.dialog.showDrawerSwipeHintDesc,
+                        keywords = "gesture edge indicator bar marker"
+                    ).fillMaxWidth().toggleRowSemantics(drawerSwipeHint, { show -> coroutineScope.launch { terminalPrefs.saveTerminalDrawerSwipeHint(show) } }),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(L.settings.dialog.showDrawerSwipeHint, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = L.settings.dialog.showDrawerSwipeHintDesc,
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
+                    Switch(
+                        checked = drawerSwipeHint,
+                        modifier = Modifier.mergedIntoRow(),
+                        onCheckedChange = { show -> coroutineScope.launch { terminalPrefs.saveTerminalDrawerSwipeHint(show) } },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = ClaudeTerracotta
+                        )
+                    )
                 }
 
                 // The keys above the keyboard and the CTRL session shortcuts, like Termux's extra-keys / shortcut.*
@@ -5988,8 +6343,8 @@ private fun BackupsSubScreen(
     val backupPrefs = remember { context.getSharedPreferences(BACKUP_PREFS, Context.MODE_PRIVATE) }
     var envBackupDir by remember { mutableStateOf(backupPrefs.getString(KEY_ENV_BACKUP_DIR, null) ?: StoragePaths.defaultBackupDir) }
     var envBackupDirError by remember { mutableStateOf<String?>(null) }
-    val envBackupDirPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val envBackupDirPicker = rememberFilePickerLauncher(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri == null) return@rememberFilePickerLauncher
         val path = StoragePaths.treeUriToPath(uri)
         if (path == null) {
             envBackupDirError = L.settings.dialog.pickAFolderOnThisPhones
@@ -6753,7 +7108,7 @@ private fun ProjectsBackupRestoreDialog(
         }
     }
 
-    val filePickerLauncher = rememberLauncherForActivityResult(
+    val filePickerLauncher = rememberFilePickerLauncher(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {

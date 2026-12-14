@@ -45,8 +45,8 @@ jobs:
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run routing, relocation, codex filter and ChatScreen smoke tests
-        run: ./gradlew :app:testDebugUnitTest --tests "ai.aishaai.data.routing.*" --tests "ai.aishaai.data.agent.codex.CodexModelFilterTest" --tests "ai.aishaai.data.local.TermuxRelocationTest" --tests "ai.aishaai.ui.chat.ChatScreenSmokeTest" --no-daemon
+      - name: Run routing, relocation, codex filter, beta.7 and ChatScreen smoke tests
+        run: ./gradlew :app:testDebugUnitTest --tests "ai.aishaai.data.routing.*" --tests "ai.aishaai.data.agent.codex.CodexModelFilterTest" --tests "ai.aishaai.data.local.TermuxRelocationTest" --tests "ai.aishaai.ui.chat.ChatScreenSmokeTest" --tests "ai.aishaai.data.agent.queue.*" --tests "ai.aishaai.crash.ForegroundServiceCrashTest" --tests "ai.aishaai.data.http.HttpReasonTest" --tests "ai.aishaai.data.memory.MemorySyncTest" --tests "ai.aishaai.domain.chat.TrajectoryIdleTest" --tests "ai.aishaai.ui.agents.AgentApiStatusTest" --tests "ai.aishaai.data.remote.McpDeviceIdTest" --tests "ai.aishaai.data.teams.*" --no-daemon
 
       - name: Build debug APK (clean, no incremental cache)
         run: |

@@ -281,6 +281,9 @@ internal fun ChatAgentEmptySetupSection(
     systemConnectionState: SystemConnectionState,
     isJarvisTextChat: Boolean,
     inputState: TextFieldState,
+    needsApiModel: Boolean,
+    onOpenChatModelSelector: () -> Unit,
+    onOpenCodexAccountSettings: () -> Unit,
     onShowServerLogs: () -> Unit
 ) {
     val agent = currentConv?.agent
@@ -289,7 +292,20 @@ internal fun ChatAgentEmptySetupSection(
     val isCodexChat = agent == AgentKind.CODEX
     val isAgyChat = !isClaudeChat && !isOpenCodeChat && !isCodexChat && agent != AgentKind.LOCAL && agent != AgentKind.DSH
 
-    if (isClaudeChat && claudeChatState != ClaudeStatus.READY) {
+    if (needsApiModel && !serverRestarting) {
+        ai.aishaai.ui.agents.AgentSetupPrompt(
+            agent = if (isCodexChat) AgentKind.CODEX else AgentKind.CLAUDE,
+            title = L.common.apiConfigured,
+            message = L.chat.screen.chooseCustomProviderModel,
+            statusColor = ai.aishaai.theme.QuotaGreen,
+            actionLabel = L.chat.screen.chooseApiModel,
+            onAction = onOpenChatModelSelector,
+            secondaryLabel = L.common.accountCli,
+            onSecondary = {
+                if (isCodexChat) onOpenCodexAccountSettings() else openClaudeSetup()
+            }
+        )
+    } else if (isClaudeChat && claudeChatState != ClaudeStatus.READY) {
         ai.aishaai.ui.claude.ClaudeStatusPrompt(
             state = claudeChatState,
             error = claudeStatusError,
@@ -621,6 +637,8 @@ internal fun ChatComposerInputSection(
     codexState: CodexState,
     inputState: TextFieldState,
     activeConversationKey: String,
+    activeDraftKey: String,
+    needsApiModel: Boolean,
     inputExpanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     focusManager: FocusManager,
@@ -628,7 +646,7 @@ internal fun ChatComposerInputSection(
     chatInputFocusRequester: FocusRequester,
     isActivelyRunning: Boolean,
     isBackgroundActive: Boolean,
-    onOpenModelSelector: () -> Unit,
+    openChatModelSelector: () -> Unit,
     onOpenThinkingSelector: () -> Unit,
     onShowStopConfirmDialog: () -> Unit,
     onShowAttachmentSelector: () -> Unit,
@@ -663,11 +681,12 @@ internal fun ChatComposerInputSection(
         else if (isOpenCodeChat || freeUi.isUsingFreeEngineInAgy) !openCodeState.isBlocking
         else if (isClaudeChat) !claudeState.isBlocking
         else systemConnectionState.canSend,
-        isAuth = if (ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) true
+        isAuth = if (needsApiModel || ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) true
         else if (isCodexChat) codexState != CodexState.SIGNED_OUT
         else if (isOpenCodeChat || freeUi.isUsingFreeEngineInAgy) true
-        else if (isClaudeChat) claudeChatState != ClaudeStatus.SIGNED_OUT && claudeChatState != ClaudeStatus.SIGNING_IN
+        else if (isClaudeChat) !claudeChatState.needsSignIn
         else systemConnectionState.isAuth,
+        needsApiModel = needsApiModel,
         offlineMessage = if (ai.aishaai.ui.local.isLocalChatOnScreen()) L.chat.screen.downloadTheRuntimeAndAModel2
         else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) when (ai.aishaai.ui.dsh.dshStateOnScreen()) {
             ai.aishaai.data.agent.dsh.DshState.NOT_INSTALLED -> L.chat.screen.dshIsNotInstalledOnThe
@@ -697,11 +716,7 @@ internal fun ChatComposerInputSection(
         thinkingPreference = thinkingPref,
         textFieldState = inputState,
         onPasteUris = ::attachPastedUris,
-        onOpenModelSelector = {
-            focusManager.clearFocus(force = true)
-            keyboardController?.hide()
-            onOpenModelSelector()
-        },
+        onOpenModelSelector = openChatModelSelector,
         onOpenThinkingSelector = {
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
@@ -710,8 +725,8 @@ internal fun ChatComposerInputSection(
         isStreaming = isActivelyRunning,
         isBackgroundActive = isBackgroundActive,
         onSendMessage = { text ->
-            if (attachments.isEmpty() && ai.aishaai.ui.dsh.runDshAppCommand(text, onOpenModelSelector)) {
-                viewModel.clearDraft(activeConversationKey)
+            if (attachments.isEmpty() && ai.aishaai.ui.dsh.runDshAppCommand(text, openChatModelSelector)) {
+                viewModel.clearDraft(activeDraftKey)
                 inputState.clearText()
                 onExpandedChange(false)
                 return@ChatInputBar
@@ -720,16 +735,20 @@ internal fun ChatComposerInputSection(
             val codexCmd = if (isCodexChat && attachments.isEmpty()) viewModel.codexBackend.appCommand(text) else null
             if (codexCmd != null) {
                 handleCodexCommand(codexCmd)
-                viewModel.clearDraft(activeConversationKey)
+                viewModel.clearDraft(activeDraftKey)
                 inputState.clearText()
                 onExpandedChange(false)
+                return@ChatInputBar
+            }
+            if (needsApiModel && appCmd == null) {
+                openChatModelSelector()
                 return@ChatInputBar
             }
             if (isAgyChat && attachments.isEmpty() && text.trim().equals("/${ai.aishaai.data.remote.SlashCommandsCache.APP_CONTEXT}", ignoreCase = true) &&
                 !ai.aishaai.data.remote.SlashCommandsCache.isHubCommand(ai.aishaai.data.remote.SlashCommandsCache.APP_CONTEXT)
             ) {
                 onShowAgyContext()
-                viewModel.clearDraft(activeConversationKey)
+                viewModel.clearDraft(activeDraftKey)
                 inputState.clearText()
                 onExpandedChange(false)
                 return@ChatInputBar
@@ -742,15 +761,16 @@ internal fun ChatComposerInputSection(
                     L.chat.screen.claudeCantReadAudioOrVideo,
                     ai.aishaai.ui.components.ChatToastType.ERROR
                 )
+                inputState.clearText()
                 return@ChatInputBar
             }
             if (appCmd != null) {
                 handleClaudeCommand(appCmd)
             } else {
-                viewModel.sendMessage(text)
+                if (!viewModel.sendMessage(text)) return@ChatInputBar
                 onUserSentMessage()
             }
-            viewModel.clearDraft(activeConversationKey)
+            viewModel.clearDraft(activeDraftKey)
             inputState.clearText()
             onExpandedChange(false)
         },
@@ -768,6 +788,7 @@ internal fun ChatComposerInputSection(
         voiceNotesEnabled = true,
         cascadeId = activeConversationKey,
         focusRequester = chatInputFocusRequester,
+        messageQueue = viewModel.messageQueue,
         queuedMessages = queuedMessages,
         onSendQueuedNow = { viewModel.sendQueuedNow(it) },
         onDeleteQueued = { viewModel.deleteQueued(it) },
@@ -790,6 +811,8 @@ internal fun ChatModelAndThinkingSheets(
     quotaSummary: QuotaSummaryResponse?,
     isRefreshingModels: Boolean,
     openCodeState: OpenCodeState,
+    apiModelsOnly: Boolean,
+    isActivelyRunning: Boolean,
     showModelSelector: Boolean,
     onDismissModelSelector: () -> Unit,
     showThinkingSelector: Boolean,
@@ -808,9 +831,9 @@ internal fun ChatModelAndThinkingSheets(
 
     if (isClaudeChat) ai.aishaai.ui.claude.ClaudeProviderSwitchDialog(viewModel.claudeBackend)
     if (showModelSelector && isClaudeChat) {
-        ai.aishaai.ui.claude.ClaudeModelSheet(viewModel.claudeBackend, viewModel.claudeAccount) { onDismissModelSelector() }
+        ai.aishaai.ui.claude.ClaudeModelSheet(viewModel.claudeBackend, viewModel.claudeAccount, apiModelsOnly = apiModelsOnly) { onDismissModelSelector() }
     } else if (showModelSelector && isCodexChat) {
-        ai.aishaai.ui.codex.CodexModelSheet(viewModel.codexBackend, onOpenSettings = onOpenCodexSettings) { onDismissModelSelector() }
+        ai.aishaai.ui.codex.CodexModelSheet(viewModel.codexBackend, apiModelsOnly = apiModelsOnly, onOpenSettings = onOpenCodexSettings) { onDismissModelSelector() }
     } else if (showModelSelector && ai.aishaai.ui.dsh.isDshChatOnScreen()) {
         ai.aishaai.ui.dsh.DshModelSheetOnScreen { onDismissModelSelector() }
     } else if (showModelSelector && ai.aishaai.ui.local.isLocalChatOnScreen()) {
@@ -831,6 +854,7 @@ internal fun ChatModelAndThinkingSheets(
             quotas = if (isAgyChat) quotas else freeUi.agyQuotas,
             quotaSummary = quotaSummary,
             isRefreshing = isRefreshingModels,
+            isRunning = isActivelyRunning,
             onRefresh = { viewModel.refreshQuotas(force = true, showToastFeedback = true) },
             onSelectModel = { modelId -> viewModel.selectModelFromUnifiedPicker(modelId) },
             isAutoActive = freeUi.isSmartAutoActive,
@@ -867,12 +891,66 @@ internal fun ChatMessageActionDialogs(
     onUserSentMessage: () -> Unit,
     showStopConfirmDialog: Boolean,
     onDismissStopConfirm: () -> Unit,
-    terminatedToolDialogState: Pair<ToolCall, String>?
+    terminatedToolDialogState: Pair<ToolCall, String>?,
+    showJarvisModeConfirmation: Boolean,
+    onDismissJarvisModeConfirmation: () -> Unit,
+    onConfirmJarvisChat: () -> Unit,
+    pendingChatLinkUrl: String?,
+    onDismissChatLinkUrl: () -> Unit,
+    scope: CoroutineScope,
+    onNavigateToBrowser: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val currentUriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    val currentOnNavigateToBrowser by rememberUpdatedState(onNavigateToBrowser)
     val agent = currentConv?.agent
     val isClaudeChat = agent == AgentKind.CLAUDE
     val isOpenCodeChat = agent == AgentKind.OPENCODE
     val isCodexChat = agent == AgentKind.CODEX
+
+    if (showJarvisModeConfirmation) {
+        AlertDialog(
+            onDismissRequest = onDismissJarvisModeConfirmation,
+            properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
+            title = { Text(L.chat.screen.startJarvisModeTitle) },
+            text = { Text(L.chat.screen.startJarvisModeMessage(L.chat.screen.newChat)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDismissJarvisModeConfirmation()
+                    onConfirmJarvisChat()
+                }) { Text(L.common.start) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissJarvisModeConfirmation) { Text(L.common.cancel) }
+            }
+        )
+    }
+
+    pendingChatLinkUrl?.let { tappedUrl ->
+        ai.aishaai.ui.components.ChatLinkOpenSheet(
+            url = tappedUrl,
+            onChooseBuiltIn = { rememberChoice ->
+                onDismissChatLinkUrl()
+                if (rememberChoice) {
+                    scope.launch { viewModel.authPreferences.saveChatLinkOpenMode("IN_APP") }
+                    ai.aishaai.ui.components.AppToastHelper.showToast(L.chat.linkOpener.savedBuiltIn, ai.aishaai.ui.components.ChatToastType.INFO)
+                }
+                ai.aishaai.ui.components.openUrlInBuiltInBrowser(context, tappedUrl, currentOnNavigateToBrowser)
+            },
+            onChooseExternal = { rememberChoice ->
+                onDismissChatLinkUrl()
+                if (rememberChoice) {
+                    scope.launch { viewModel.authPreferences.saveChatLinkOpenMode("EXTERNAL") }
+                    ai.aishaai.ui.components.AppToastHelper.showToast(L.chat.linkOpener.savedExternal, ai.aishaai.ui.components.ChatToastType.INFO)
+                }
+                runCatching { currentUriHandler.openUri(tappedUrl) }.onFailure { e ->
+                    android.util.Log.e("ChatScreen", "Failed to open external URI: $tappedUrl", e)
+                    ai.aishaai.ui.components.AppToastHelper.showToast(L.chat.linkOpener.couldNotOpenExternal, ai.aishaai.ui.components.ChatToastType.ERROR)
+                }
+            },
+            onDismiss = onDismissChatLinkUrl
+        )
+    }
 
     pendingMessageAction?.let { action ->
         AlertDialog(

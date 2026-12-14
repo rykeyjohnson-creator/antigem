@@ -26,9 +26,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 171,
-    "version_name": "2.0.9-beta.10",
+    "version_code": 172,
+    "version_name": "2.0.9-beta.11",
     "changelog": [
+      "Merged upstream AntiGem v2.0.9-beta.2 through v2.0.9-beta.7 improvements: universal message queue for all agents, OpenCode auto model loading & provider account naming, OOM/startup crash fixes, Antigravity quota/model refresh on account switch, terminal font picker, and Teams DM/group chat upgrades",
       "Fixed ChatScreen java.lang.VerifyError crash on launch by decomposing ChatScreen into focused section composables and state holders well within Android DEX parameter limits",
       "Antigravity chats now run OpenCode Free and OpenRouter coding models directly inside the same Antigravity chat without opening or switching to an OpenCode chat, keeping the Antigravity title, controls, unified picker, and persistent history",
       "Changed debug applicationId to standalone ai.aishacd (10-byte Termux layout preserved) so Aisha Code installs cleanly without conflicting with AntiGem, release, or leftover Vault Profile ai.aishadv packages",
@@ -38,9 +39,7 @@
       "Fixed Linux rootfs relocation so AntiGem rootfs paths (ai.antigem) are rewritten for ai.aishaai and ai.aishadv binaries and packages",
       "Fixed local Linux shell startup by exposing the Termux library directory to Android's linker",
       "Fixed Linux environment setup downloads and restored the official GitHub and Hugging Face sources",
-      "Rebranded the Linux bootstrap relocation for ai.aishaai while preserving same-length binary paths",
-      "Jump-to-bottom button (↓) in chats: now sits on the bottom-right by default with a translucent look, gently fades after 1s while you read, brightens again as soon as you scroll, and stays at full contrast with TalkBack on",
-      "Customize the jump-to-bottom button in Settings → Appearance → Jump to Bottom Button: set Left, Center or Right, edge distance, height above the input box, background opacity, idle opacity and fade delay with a live preview"
+      "Rebranded the Linux bootstrap relocation for ai.aishaai while preserving same-length binary paths"
     ]
   }
 }

@@ -25,6 +25,7 @@ import ai.aishaai.ui.chat.ChatScreen
 import ai.aishaai.ui.browser.BrowserScreen
 import ai.aishaai.ui.chat.ChatViewModel
 import ai.aishaai.ui.chat.ChatViewModelHolder
+import ai.aishaai.data.service.BackgroundRecovery
 import ai.aishaai.ui.ide.IdeScreen
 import ai.aishaai.ui.components.pageSnapshotSource
 import ai.aishaai.ui.components.hiddenWhileOffscreen
@@ -112,6 +113,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BackgroundRecovery.onUserOpened(this)
         enableEdgeToEdge()
         instanceRef = java.lang.ref.WeakReference(this)
         ai.aishaai.data.jarvis.JarvisPreferences.init(this)
@@ -132,10 +134,7 @@ class MainActivity : ComponentActivity() {
         // web data in a spare folder because an old Aisha process is stuck closing: says so once
         ai.aishaai.ui.browser.WebViewDataDir.noticeIfSpare(this)
 
-        if (ai.aishaai.ui.components.PermissionUtils.hasNotificationPermission(this)) {
-            ai.aishaai.data.service.AishaService.start(this, fromForeground = true)
-            ai.aishaai.data.local.LocalServerManager.autoStartOnAppLaunch(this)
-        }
+        ai.aishaai.data.service.AishaService.startForChatScreen(this)
         ai.aishaai.data.daemon.IdeDaemonManager.init(this)
         ai.aishaai.ui.browser.BrowserSessionManager.instance.init(this)
         ai.aishaai.data.local.LocalTerminalBridge.instance.init(this)
@@ -325,9 +324,20 @@ class MainActivity : ComponentActivity() {
             // off: the pills only keep above the keyboard, not above the chat's input box (Settings → Appearance)
             val switcherKeepAboveInput by switcherPrefs.floatingSwitcherKeepAboveInput
                 .collectAsState(initial = switcherPrefs.getFloatingSwitcherKeepAboveInputSync())
-            // locked: dragging either pill moves nothing (the open switcher's lock button or Settings → Appearance)
+            // locked: dragging either pill moves nothing (the open switcher's lock button, long-press or Settings)
             val switcherLocked by switcherPrefs.floatingSwitcherLocked
                 .collectAsState(initial = switcherPrefs.getFloatingSwitcherLockedSync())
+            val switcherStyle by switcherPrefs.floatingSwitcherStyle
+                .collectAsState(initial = switcherPrefs.getFloatingSwitcherStyleSync())
+            val switcherEdgeHandle = switcherStyle.equals("RIGHT_EDGE", ignoreCase = true)
+            val switcherEdgeHandleScale by switcherPrefs.floatingSwitcherEdgeHandleScale
+                .collectAsState(initial = switcherPrefs.getFloatingSwitcherEdgeHandleScaleSync())
+            val switcherShowLockButton by switcherPrefs.floatingSwitcherShowLockButton
+                .collectAsState(initial = switcherPrefs.getFloatingSwitcherShowLockButtonSync())
+            val switcherLongPressLock by switcherPrefs.floatingSwitcherLongPressLock
+                .collectAsState(initial = switcherPrefs.getFloatingSwitcherLongPressLockSync())
+            val switcherLongPressLockMs by switcherPrefs.floatingSwitcherLongPressLockMs
+                .collectAsState(initial = switcherPrefs.getFloatingSwitcherLongPressLockMsSync())
             val switcherTapOpensOverview = pageOverviewMode == "SWITCHER"
             val overviewPillEnabled = pageOverviewMode == "OWN_PILL"
             val floatingSwitcherScale by switcherPrefs.floatingSwitcherScale
@@ -355,11 +365,12 @@ class MainActivity : ComponentActivity() {
 
             var appUpdateCheckDone by remember { mutableStateOf(false) }
             // beta updates turned off by themselves with this stable version: told once, after the app's update dialog
-            var showBetaOffNotice by remember { mutableStateOf(ai.aishaai.data.updater.BetaUpdates.offNoticeDue(this@MainActivity)) }
+            var showBetaOffNotice by remember { mutableStateOf(false) }
             // the settings file was found damaged and rebuilt (AuthPreferences.rebuildSettings): told once, after the update notices
             val settingsResetNotice by ai.aishaai.data.preferences.AuthPreferences.settingsResetNotice.collectAsState()
 
             LaunchedEffect(Unit) {
+                showBetaOffNotice = ai.aishaai.data.updater.BetaUpdates.offNoticeDue(this@MainActivity)
                 updateManager.checkForUpdates().onSuccess { info ->
                     pendingUpdateInfo = info
                 }
@@ -926,6 +937,7 @@ class MainActivity : ComponentActivity() {
                                                     if (previousViewMode == AppViewMode.TEAMS) AppViewMode.CHAT else previousViewMode
                                             },
                                             onShowChat = {
+                                                ai.aishaai.ui.teams.TeamsNav.closeMainChat()
                                                 previousViewMode = currentViewMode
                                                 currentViewMode = AppViewMode.CHAT
                                             }
@@ -1062,6 +1074,11 @@ class MainActivity : ComponentActivity() {
                                     onPositionLockedChange = { locked ->
                                         lifecycleScope.launch { switcherPrefs.saveFloatingSwitcherLocked(locked) }
                                     },
+                                    edgeHandleStyle = switcherEdgeHandle,
+                                    edgeHandleScale = switcherEdgeHandleScale,
+                                    showLockButtonInPanel = switcherShowLockButton,
+                                    longPressLockEnabled = switcherLongPressLock,
+                                    longPressLockMs = switcherLongPressLockMs,
                                     // the chat stays composed (moved off-screen) under other screens: use it only when shown
                                     bottomAreaTopPx = {
                                         if (currentViewMode == AppViewMode.CHAT && switcherKeepAboveInput) chatBottomAreaTop.value else null
@@ -1124,6 +1141,11 @@ class MainActivity : ComponentActivity() {
                                         tapOpensOverview = true,
                                         onOpenOverview = togglePageOverview,
                                         positionLocked = switcherLocked,
+                                        onPositionLockedChange = { locked ->
+                                            lifecycleScope.launch { switcherPrefs.saveFloatingSwitcherLocked(locked) }
+                                        },
+                                        longPressLockEnabled = switcherLongPressLock,
+                                        longPressLockMs = switcherLongPressLockMs,
                                         bottomAreaTopPx = {
                                             if (currentViewMode == AppViewMode.CHAT && switcherKeepAboveInput) chatBottomAreaTop.value else null
                                         },
@@ -1352,6 +1374,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     }
+                    ai.aishaai.ui.vscreen.VScreenOverlay()
                 }
             }
             }
@@ -1380,10 +1403,7 @@ class MainActivity : ComponentActivity() {
             recreate()
             return
         }
-        if (ai.aishaai.ui.components.PermissionUtils.hasNotificationPermission(this)) {
-            ai.aishaai.data.service.AishaService.start(this, fromForeground = true)
-            ai.aishaai.data.local.LocalServerManager.autoStartOnAppLaunch(this)
-        }
+        ai.aishaai.data.service.AishaService.startForChatScreen(this)
         // the chroot's DNS: a network switch the callback missed while Aisha was in the background (no root call when unchanged)
         val chroot = ai.aishaai.data.local.chroot.ChrootManager
         if (chroot.isActiveNow()) chroot.scope.launch { chroot.refreshDns(applicationContext) }

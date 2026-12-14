@@ -86,6 +86,8 @@ fun TeamChatMenuDialogs(vm: ChatViewModel) {
             TeamCore.adoptChat(a.conv.id, m.id)
                 .onSuccess { ai.aishaai.ui.components.AppToastHelper.showToast(L.teams.teamChatMenu.thisChatIsNowNameS(m.name), ai.aishaai.ui.components.ChatToastType.INFO) }
                 .onFailure { ai.aishaai.ui.components.AppToastHelper.showToast(it.message ?: L.teams.teamChatMenu.couldNotHandOverTheChat, ai.aishaai.ui.components.ChatToastType.ERROR) }
+        } else if (a.conv.agent == ai.aishaai.domain.model.AgentKind.LOCAL) {
+            TeamsNav.showUnsupportedAgent()
         } else {
             val msgs = if (vm.currentConversation.value?.id == a.conv.id) vm.messages.value else emptyList()
             TeamCore.continueWith(m.id, a.conv, msgs)

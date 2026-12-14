@@ -99,14 +99,23 @@ fun CodexSettingsGroup(backend: CodexChatBackend, cardBg: Color, onOpen: (CodexS
     }
     fun row(page: CodexSettingsPage, icon: androidx.compose.ui.graphics.vector.ImageVector, value: String? = null, valueColor: Color? = null) =
         ai.aishaai.ui.settings.SettingsRowItem(icon, CodexAccent, page.title, value, valueColor) { onOpen(page) }
-    val ready = state == CodexState.READY
+    val usingCustomApi = account == null && state.isReadyViaApi(null, providers.any { it.models.isNotEmpty() })
+    val accountLabel = when {
+        account?.isApiKey == true -> L.codex.settings.openaiApiKey
+        account != null -> account?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" } ?: L.common.signedIn
+        usingCustomApi -> CodexState.SIGNED_OUT.label
+        else -> state.label
+    }
+    val accountColor = when {
+        usingCustomApi -> MaterialTheme.colorScheme.onSurfaceVariant
+        state == CodexState.READY -> CodexAccent
+        else -> MaterialTheme.colorScheme.error
+    }
     ai.aishaai.ui.settings.SettingsRowList(
         cardBg = cardBg,
         groups = listOf(
             listOf(
-                row(CodexSettingsPage.ACCOUNT, Icons.Outlined.AccountCircle,
-                    if (account != null) account?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" } ?: L.common.signedIn else state.label,
-                    if (ready) CodexAccent else MaterialTheme.colorScheme.error),
+                row(CodexSettingsPage.ACCOUNT, Icons.Outlined.AccountCircle, accountLabel, accountColor),
                 row(CodexSettingsPage.USAGE, Icons.Outlined.DataUsage, limits?.primary?.let { "${it.usedPercent.toInt()}% used" }),
                 row(CodexSettingsPage.PROVIDERS, Icons.Outlined.Cloud, providers.size.takeIf { it > 0 }?.let { L.codex.providers.countProviders(it) })
             ),
@@ -154,6 +163,7 @@ fun CodexSettingsScreen(
     val state by backend.state.collectAsState()
     val status by backend.status.collectAsState()
     val account by backend.account.collectAsState()
+    val providers by backend.providers.collectAsState()
     val limits by backend.rateLimits.collectAsState()
     val login by backend.login.collectAsState()
     val authRoute by backend.authRoute.collectAsState()
@@ -242,7 +252,7 @@ fun CodexSettingsScreen(
             job?.let { j ->
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    (if (j.kind == "update") L.common.update else L.common.install) + ": " + when {
+                    (when (j.kind) { "update" -> L.common.update; "uninstall" -> L.common.uninstall; else -> L.common.install }) + ": " + when {
                         j.running -> "running…"
                         j.exit_code == 0 -> "done"
                         else -> "failed"
@@ -269,6 +279,8 @@ fun CodexSettingsScreen(
 
         // ---- account
         if (page == CodexSettingsPage.ACCOUNT) ClaudeCard {
+            val apiKeyAuth = account?.isApiKey == true
+            val usingCustomApi = account == null && state.isReadyViaApi(null, providers.any { it.models.isNotEmpty() })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ai.aishaai.ui.agents.AgentMark(AgentKind.CODEX, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
@@ -282,11 +294,17 @@ fun CodexSettingsScreen(
                     }
                     Text(
                         when {
-                            account != null -> listOfNotNull(routeTag, account?.email, account?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" }).joinToString(" · ")
+                            apiKeyAuth -> "$routeTag · ${L.codex.settings.openaiApiKey}"
+                            account != null -> listOfNotNull(routeTag, account?.email, account?.plan?.replaceFirstChar { it.uppercase() }?.let { "$it plan" }).joinToString(" · ").ifBlank { L.common.signedIn }
+                            usingCustomApi -> L.common.notSignedInCustomApiConfigured
                             else -> state.label
                         },
                         fontSize = 12.sp,
-                        color = if (state == CodexState.READY) CodexAccent else MaterialTheme.colorScheme.error
+                        color = when {
+                            usingCustomApi -> MaterialTheme.colorScheme.onSurfaceVariant
+                            state == CodexState.READY -> CodexAccent
+                            else -> MaterialTheme.colorScheme.error
+                        }
                     )
                 }
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -317,7 +335,7 @@ fun CodexSettingsScreen(
                     Text(l.url, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                 }
-                state == CodexState.SIGNED_OUT -> {
+                state == CodexState.SIGNED_OUT || usingCustomApi || (state == CodexState.READY && apiKeyAuth) -> {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         L.codex.settings.signInWithTheChatgptAccount,
@@ -325,11 +343,19 @@ fun CodexSettingsScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val signInModifier = if (apiKeyAuth) Modifier.searchableSetting(
+                            SettingsSection.CODEX_PAGE, L.codex.settings.switchToChatgpt,
+                            keywords = "login subscription switch account api key", page = "ACCOUNT"
+                        ) else Modifier.searchableSetting(
+                            SettingsSection.CODEX_PAGE, L.codex.settings.signInWithChatgpt,
+                            keywords = "login subscription account", page = "ACCOUNT"
+                        )
                         Button(
+                            modifier = signInModifier,
                             onClick = { backend.startLogin(deviceCode = remote) },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CodexAccent, contentColor = Color.White)
-                        ) { Text(L.codex.settings.signInWithChatgpt) }
+                        ) { Text(if (apiKeyAuth) L.codex.settings.switchToChatgpt else L.codex.settings.signInWithChatgpt) }
                         Spacer(Modifier.width(8.dp))
                         if (!remote) TextButton(onClick = { backend.startLogin(deviceCode = true) }) { Text(L.codex.settings.useACode) }
                     }
@@ -345,23 +371,38 @@ fun CodexSettingsScreen(
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }
-                account != null -> {
-                    Spacer(Modifier.height(8.dp))
-                    var confirmSignOut by remember { mutableStateOf(false) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { confirmSignOut = true }, shape = RoundedCornerShape(12.dp)) { Text(L.common.signOut) }
-                        OutlinedButton(onClick = { showApiKeyDialog = true }, shape = RoundedCornerShape(12.dp)) {
-                            Text(if (authRoute == CodexAuthRoute.OPENAI_API_KEY) "Change API Key" else "Switch to API Key")
-                        }
-                    }
-                    if (confirmSignOut) {
-                        ai.aishaai.ui.agents.ConfirmSignOutDialog(
-                            AgentKind.CODEX.label(), account?.email,
-                            onConfirm = { backend.logout() }, onDismiss = { confirmSignOut = false }
-                        )
+            }
+            if (l == null && account != null && state != CodexState.SIGNED_OUT) {
+                Spacer(Modifier.height(8.dp))
+                var confirmSignOut by remember { mutableStateOf(false) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { confirmSignOut = true }, shape = RoundedCornerShape(12.dp)) { Text(L.common.signOut) }
+                    OutlinedButton(onClick = { showApiKeyDialog = true }, shape = RoundedCornerShape(12.dp)) {
+                        Text(if (authRoute == CodexAuthRoute.OPENAI_API_KEY) "Change API Key" else "Switch to API Key")
                     }
                 }
+                if (confirmSignOut) {
+                    ai.aishaai.ui.agents.ConfirmSignOutDialog(
+                        AgentKind.CODEX.label(), account?.email,
+                        onConfirm = { backend.logout() }, onDismiss = { confirmSignOut = false }
+                    )
+                }
             }
+        }
+        if (page == CodexSettingsPage.ACCOUNT && status?.installed == true) {
+            ai.aishaai.ui.agents.AgentUninstallCard(
+                agentName = L.common.codex,
+                jobRunning = jobRunning,
+                uninstalling = jobRunning && job?.kind == "uninstall",
+                loadInfo = { backend.uninstallInfo() },
+                onConfirmUninstall = { deleteData -> backend.startCliJob("uninstall", deleteData) },
+                modifier = Modifier.searchableSetting(
+                    SettingsSection.CODEX_PAGE,
+                    L.codex.settings.uninstallCodex,
+                    keywords = "uninstall remove delete free storage",
+                    page = "ACCOUNT"
+                )
+            )
         }
 
         // ---- usage

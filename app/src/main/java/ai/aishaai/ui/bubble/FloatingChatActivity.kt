@@ -28,6 +28,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import ai.aishaai.AppViewMode
 import ai.aishaai.MainActivity
+import ai.aishaai.data.daemon.IdeDaemonManager
+import ai.aishaai.data.homescreen.HomeLinks
+import ai.aishaai.data.service.AishaService
+import ai.aishaai.data.service.BackgroundRecovery
 import ai.aishaai.theme.GeminiTheme
 import ai.aishaai.theme.isSystemInDarkThemeRobust
 import ai.aishaai.ui.browser.BrowserScreen
@@ -35,6 +39,7 @@ import ai.aishaai.ui.chat.ChatScreen
 import ai.aishaai.ui.chat.ChatViewModel
 import ai.aishaai.ui.chat.ChatViewModelHolder
 import ai.aishaai.ui.components.LocalTerminalContent
+import ai.aishaai.ui.components.pet.PetFloating
 import ai.aishaai.ui.ide.IdeScreen
 
 class FloatingChatActivity : SafeComponentActivity() {
@@ -57,9 +62,18 @@ class FloatingChatActivity : SafeComponentActivity() {
         if (ai.aishaai.theme.AppFontScale.read(this) != appFontScaleSaved) recreate()
     }
 
+    override fun onStart() {
+        super.onStart()
+        AishaService.startForChatScreen(this)
+    }
+
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BackgroundRecovery.onUserOpened(this)
+        IdeDaemonManager.init(this)
+        if (savedInstanceState == null) openRequestedChat(intent)
+        PetFloating.attach(this, chatViewModel)
         enableEdgeToEdge()
         overridePendingTransition(0, 0)
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
@@ -110,6 +124,16 @@ class FloatingChatActivity : SafeComponentActivity() {
         }
         // Guards Android's copy/paste bar bug (crash in LocalFloatingToolbarPopup), see SafeActionModeLayout
         ai.aishaai.ui.components.SafeActionModeLayout.wrapContent(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openRequestedChat(intent)
+    }
+
+    private fun openRequestedChat(intent: Intent) {
+        val target = HomeLinks.parse(intent.data) as? HomeLinks.Target.Chat ?: return
+        chatViewModel.openChatFromOutside(target.id, target.agent)
     }
 
     @Suppress("DEPRECATION")

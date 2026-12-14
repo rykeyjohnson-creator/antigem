@@ -1422,7 +1422,7 @@ internal fun ChatSettingsOverlay(
             claude = claudeSettingsDeps,
             initialClaudePage = claudeSettingsPage,
             openCode = viewModel.openCodeBackend,
-            initialOpenCodePage = openOpenCodeSettingsPage,
+            initialOpenCodePage = openCodeSettingsPage,
             codex = viewModel.codexBackend,
             initialCodexPage = codexSettingsPage,
             dsh = viewModel.dshBackend,

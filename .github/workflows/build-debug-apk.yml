@@ -45,11 +45,79 @@ jobs:
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run routing, relocation and codex filter unit tests
-        run: ./gradlew :app:testDebugUnitTest --tests "ai.aishaai.data.routing.*" --tests "ai.aishaai.data.agent.codex.CodexModelFilterTest" --tests "ai.aishaai.data.local.TermuxRelocationTest" --no-daemon
+      - name: Run routing, relocation, codex filter and ChatScreen smoke tests
+        run: ./gradlew :app:testDebugUnitTest --tests "ai.aishaai.data.routing.*" --tests "ai.aishaai.data.agent.codex.CodexModelFilterTest" --tests "ai.aishaai.data.local.TermuxRelocationTest" --tests "ai.aishaai.ui.chat.ChatScreenSmokeTest" --no-daemon
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Build debug APK (clean, no incremental cache)
+        run: ./gradlew clean :app:assembleDebug --no-daemon
+
+      - name: Verify DEX parameter limits on ChatScreenKt and ChatScreenSectionsKt
+        run: |
+          python3 - <<'PY'
+          import glob, struct, sys, zipfile
+
+          apks = glob.glob("app/build/outputs/apk/debug/*.apk")
+          assert apks, "No debug APK found"
+          apk = apks[0]
+          targets = {b"Lai/aishaai/ui/chat/ChatScreenKt;", b"Lai/aishaai/ui/chat/ChatScreenSectionsKt;"}
+          violations = []
+          max_seen = {}
+          with zipfile.ZipFile(apk) as zf:
+              for n in sorted(x for x in zf.namelist() if x.endswith(".dex")):
+                  d = zf.read(n)
+                  if not any(t in d for t in targets):
+                      continue
+                  type_ids_off = struct.unpack_from("<I", d, 68)[0]
+                  string_ids_off = struct.unpack_from("<I", d, 60)[0]
+                  method_ids_off = struct.unpack_from("<I", d, 92)[0]
+                  class_defs_size, class_defs_off = struct.unpack_from("<II", d, 96)
+                  def get_str(idx):
+                      p = struct.unpack_from("<I", d, string_ids_off + 4 * idx)[0]
+                      while d[p] & 0x80:
+                          p += 1
+                      p += 1
+                      return d[p:d.index(0, p)].decode("utf-8", "replace")
+                  def get_type(tidx):
+                      return get_str(struct.unpack_from("<I", d, type_ids_off + 4 * tidx)[0])
+                  def uleb(pos):
+                      val, shift = 0, 0
+                      while True:
+                          b = d[pos]; pos += 1
+                          val |= (b & 0x7f) << shift
+                          if not (b & 0x80):
+                              return val, pos
+                          shift += 7
+                  for ci in range(class_defs_size):
+                      class_idx, _, _, _, _, _, class_data_off, _ = struct.unpack_from("<IIIIIIII", d, class_defs_off + 32 * ci)
+                      cname = get_type(class_idx)
+                      if cname.encode("ascii") not in targets or not class_data_off:
+                          continue
+                      p = class_data_off
+                      sf, p = uleb(p); inf, p = uleb(p); dm, p = uleb(p); vm, p = uleb(p)
+                      for _ in range(sf + inf):
+                          _, p = uleb(p); _, p = uleb(p)
+                      midx = 0
+                      for i in range(dm + vm):
+                          if i == dm:
+                              midx = 0
+                          diff, p = uleb(p); midx += diff
+                          _, p = uleb(p); code_off, p = uleb(p)
+                          if not code_off:
+                              continue
+                          name_idx = struct.unpack_from("<I", d, method_ids_off + 8 * midx + 4)[0]
+                          mname = get_str(name_idx)
+                          regs, ins, outs, tries, _, insns_size = struct.unpack_from("<HHHHII", d, code_off)
+                          prev = max_seen.get(cname, (0, 0, 0, ""))
+                          if ins > prev[1] or outs > prev[2]:
+                              max_seen[cname] = (regs, ins, outs, mname)
+                          if ins > 200 or outs > 200:
+                              violations.append(f"{cname}.{mname}: regs={regs} ins={ins} outs={outs} insns={insns_size}")
+          for k, v in max_seen.items():
+              print(f"{k}: max regs={v[0]} ins={v[1]} outs={v[2]} ({v[3]})")
+          if violations:
+              print("DEX VERIFIER LIMIT VIOLATIONS (>200):", violations)
+              sys.exit(1)
+          PY
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

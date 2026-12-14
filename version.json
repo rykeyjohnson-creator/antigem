@@ -26,9 +26,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 170,
-    "version_name": "2.0.9-beta.9",
+    "version_code": 171,
+    "version_name": "2.0.9-beta.10",
     "changelog": [
+      "Fixed ChatScreen java.lang.VerifyError crash on launch by decomposing ChatScreen into focused section composables and state holders well within Android DEX parameter limits",
       "Antigravity chats now run OpenCode Free and OpenRouter coding models directly inside the same Antigravity chat without opening or switching to an OpenCode chat, keeping the Antigravity title, controls, unified picker, and persistent history",
       "Changed debug applicationId to standalone ai.aishacd (10-byte Termux layout preserved) so Aisha Code installs cleanly without conflicting with AntiGem, release, or leftover Vault Profile ai.aishadv packages",
       "Renamed user-visible Jarvis assistant branding to Aisha across Settings, notifications, Quick Settings tile, shortcuts, voice prompts, wake phrase, strings, and docs (preserving internal identifiers, LICENSE, copyright notices, and Modified from AntiGem credits)",

@@ -46,7 +46,7 @@ The build fails until each has a DSH branch:
 - `ui/settings/SettingsDialog.kt`: `SettingsSection` (~:125-140) and ~:357-395, ~:476, ~:857-880, ~:994.
 - `ui/chat/PromptNavigator.kt` (~:173) — prompts chip in the dsh controls strip.
 - `ui/drawer/ChatHistoryDrawer.kt` (~:1741).
-- Jarvis: `JarvisMcp.kt` agent lists in tool schemas (~:127-277, ~:786, ~:1171-1184, ~:1302, ~:1360, ~:1389, ~:1474),
+- Aisha: `JarvisMcp.kt` agent lists in tool schemas (~:127-277, ~:786, ~:1171-1184, ~:1302, ~:1360, ~:1389, ~:1474),
   `JarvisSettingsScreen.kt` (~:110, ~:177, ~:187, ~:255-283), `JarvisController.kt` (~:1895).
 - `data/egm/EgmManager.kt` (~:701): each agent's subagent tool name → `subagent` for dsh.
 - i18n: every new text in `app/src/main/assets/i18n/en.json` and used through `L.*`; state labels as lambdas.
@@ -81,7 +81,7 @@ provider, image icon, effort picker), `dshApprovalItems`. Old branch files `ui/d
 | Troubleshoot | `data/debug/Troubleshoot.kt` + bridge `debug_report.go` | dsh status, versions, last log lines |
 | Chat backups | `ChatBackups.kt` + scripts | `~/.dsh` minus caches |
 | Home actions / widgets | `HomeAction.kt`, `HomeIcons.kt` | |
-| Jarvis (drive dsh chats) | Jarvis files above | `createChatNow`, `rememberChoices`, `skipQuestions` |
+| Aisha (drive dsh chats) | Aisha files above | `createChatNow`, `rememberChoices`, `skipQuestions` |
 | EGM reviews | `EgmManager.kt` | subagent tool name |
 | Voice dictation | ChatScreen voice flags | Android dictation like Codex |
 | REA / MCP presets | MCP page | generic, connected through dsh's own MCP config (agent-neutral rule) |

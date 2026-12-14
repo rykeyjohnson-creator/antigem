@@ -25,9 +25,9 @@ object JarvisYesNo {
         "yes", "yeah", "yep", "yup", "approve", "approved", "allow", "ok", "okay", "sure", "accept", "proceed", "confirm",
         "confirmed", "affirmative", "alright", "correct"
     )
-    private val filler = setOf("please", "jarvis", "hey", "go", "ahead", "do", "it", "that", "this", "run", "fine", "then", "thanks", "thank", "you", "now")
+    private val filler = setOf("please", "aisha", "jarvis", "hey", "go", "ahead", "do", "it", "that", "this", "run", "fine", "then", "thanks", "thank", "you", "now")
     private val strongPhrases = listOf("go ahead", "do it", "run it")
-    private val polite = setOf("please", "jarvis", "hey")
+    private val polite = setOf("please", "aisha", "jarvis", "hey")
     private val allPhrases = setOf("approve all", "approve everything", "approve them all", "approve all of them")
 
     fun normalize(text: String?): String = text.orEmpty().lowercase()

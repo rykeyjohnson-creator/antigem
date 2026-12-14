@@ -17,7 +17,7 @@ start. With a local bridge the newest page should already arrive in ~50–150 ms
   (temp file + rename).
 - On open: if there is no kept tail in memory, read the file (off main, ~ms), emit it, then load the fresh page and
   merge (Phase 3.7 rules: same id + equal content keeps the object; removed messages go).
-- Deleted chat → delete its file (every agent's delete path, plus `HiddenChats` / Jarvis / Teams hidden sessions if
+- Deleted chat → delete its file (every agent's delete path, plus `HiddenChats` / Aisha / Teams hidden sessions if
   they ever get tails). Logout / account switch / "clear app data" style actions → delete the folder.
 - `ChatMessage` is already `@Serializable` (`Models.kt:125-152`).
 
@@ -36,7 +36,7 @@ start. With a local bridge the newest page should already arrive in ~50–150 ms
 | Shows content of a chat that was rewound / edited elsewhere for a moment | the merge removes and replaces messages as soon as the page arrives |
 | Private content in app storage | app-private `filesDir`, same as Local chats (`filesDir/local_chats/`) |
 | Grows without limit | count + size caps, LRU |
-| Hidden chats (Teams / Jarvis sessions) appear somewhere | tails are only read by `selectConversation`; nothing lists them |
+| Hidden chats (Teams / Aisha sessions) appear somewhere | tails are only read by `selectConversation`; nothing lists them |
 
 ## Done when
 

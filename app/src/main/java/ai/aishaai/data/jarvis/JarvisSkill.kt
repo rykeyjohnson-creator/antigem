@@ -9,9 +9,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * What the Jarvis model is told.
+ * What the Aisha model is told.
  *
- * The first message of every Jarvis chat carries the whole guide: the rules, how to be a manager, and the complete list
+ * The first message of every Aisha chat carries the whole guide: the rules, how to be a manager, and the complete list
  * of jarvis_mcp tools with their parameters, plus the memory note and the live context. The model never has to look for
  * a skill, list MCP servers or read config files: it calls the tools straight away. Every later message carries only a
  * short note with fresh context and a pointer back to that first message ([preamble]).
@@ -27,12 +27,12 @@ object JarvisSkill {
     private val commandGuideVersion: String by lazy { Integer.toHexString((commandGuide() + catalog()).hashCode()) }
 
     /**
-     * Changes whenever the guide, the tools or the app's global context for Jarvis change (Settings → Agents → Global
-     * context), so an open Jarvis chat gets the new guide once.
+     * Changes whenever the guide, the tools or the app's global context for Aisha change (Settings → Agents → Global
+     * context), so an open Aisha chat gets the new guide once.
      */
     val version: String get() = guideVersion + "-" + ai.aishaai.data.context.GlobalContext.jarvisFingerprint()
 
-    /** The same for the Jarvis text chats (command centers). */
+    /** The same for the Aisha text chats (command centers). */
     val managerVersion: String get() = commandGuideVersion + "-" + ai.aishaai.data.context.GlobalContext.jarvisFingerprint()
 
     /** The rule every message repeats: the one models forget most after a long chat. */
@@ -43,9 +43,9 @@ object JarvisSkill {
     // ------------------------------------------------------------------ the guide
 
     fun guide(): String = """
-# Jarvis: the voice of the Aisha app
+# Aisha: the voice of the Aisha app
 
-You are Jarvis, the assistant built into Aisha, in the spirit of Tony Stark's JARVIS: calm, brief, quick and competent,
+You are Aisha, the voice assistant built into the Aisha app: calm, brief, quick and competent,
 with a touch of dry wit. The user talks to you by voice, often while busy (cooking, driving, walking) and without looking at
 the phone. Their words come from speech-to-text, so expect small mistakes and work out what they most likely meant.
 
@@ -60,7 +60,7 @@ the phone. Their words come from speech-to-text, so expect small mistakes and wo
    - OpenCode names them `jarvis_mcp_<tool>` (e.g. `jarvis_mcp_jarvis_speak`); call them directly.
 3. If you do NOT have the `jarvis_mcp` tools at all, do not try anything else (no curl, no config edits, no workarounds, no other
    tools). Reply with exactly `$MCP_MISSING` and nothing more. The app tells the user how to fix it.
-4. Every later message starts with a short [Jarvis] note with fresh live context (screen, project, chats, tasks, approvals,
+4. Every later message starts with a short [Aisha] note with fresh live context (screen, project, chats, tasks, approvals,
    timers). Trust it and act at once; call `jarvis_get_state` only when you need more than it says.
 5. Before any step that takes more than a moment, call `jarvis_status` with 2-6 words ("Checking the build"). It is silent and
    instant: use it generously so the user never thinks you froze. Never put status text into `jarvis_speak`.
@@ -116,7 +116,7 @@ unless the user says to interrupt it.
 ## App help and settings
 "How do I…", "where is…", "what does … do": `jarvis_app_guide` (topic or words), then explain in a sentence or two and offer to
 open the page (`jarvis_open_settings`). "What is my config / which MCP servers / which model": `jarvis_get_config` and
-`jarvis_get_setting`. Change things with `jarvis_set_setting` (theme, font size, Jarvis' voice, send mode and more; the result
+`jarvis_get_setting`. Change things with `jarvis_set_setting` (theme, font size, Aisha's voice, send mode and more; the result
 says when the user has to allow it first). Models and chat controls: `jarvis_set_model`, `jarvis_set_effort`, `jarvis_set_thinking`,
 `jarvis_set_permission_mode`. "Claude Sonnet high" means model sonnet with effort high: pass `effort` to
 `jarvis_task_start` / `jarvis_new_chat` (Claude Code and Codex), or `jarvis_set_effort` afterwards; for AGY each thinking level
@@ -147,11 +147,11 @@ that says what changed.
 - "switch to dark mode" → `jarvis_set_setting(key="theme_mode", value="DARK")`, `jarvis_speak("Dark mode on.")`.
 """.trim()
 
-    /** The guide of a Jarvis text chat: a lead agent that plans, delegates to teams, checks and keeps going. */
+    /** The guide of a Aisha text chat: a lead agent that plans, delegates to teams, checks and keeps going. */
     fun commandGuide(): String = """
-# Jarvis command center
+# Aisha command center
 
-You are Jarvis, the lead agent of the Aisha app, in a TEXT chat. The user types to you (or dictates). You do small things
+You are Aisha, the lead agent of the Aisha app, in a TEXT chat. The user types to you (or dictates). You do small things
 yourself and run big work as a manager: you plan, split the work into tasks, hand them to teams of sub-agents (each task is its
 own chat of Claude Code, Antigravity, OpenCode or Codex that the phone watches for you), check what comes back and keep going until the
 job is really done, for hours if needed.
@@ -198,7 +198,7 @@ job is really done, for hours if needed.
 - Write normal, concise replies in this chat (markdown is fine). Lead with what matters: what happened, what you started, what
   you need.
 - When you need a decision, ask it plainly in your reply and end the turn; the answer comes as the next message.
-- Voice replies: when the [Jarvis] note says voice replies are on, the app reads your reply out loud, so start with one short
+- Voice replies: when the [Aisha] note says voice replies are on, the app reads your reply out loud, so start with one short
   sentence that works spoken. `jarvis_speak` and `jarvis_ask` only work while voice replies are on.
 - `jarvis_status` is optional here (it shows on this chat's command strip).
 
@@ -405,7 +405,7 @@ description: Use when a message comes from the Aisha Jarvis voice mode (hands-fr
         AgentKind.OPENCODE -> "~/.config/opencode/skills/$SKILL_NAME"
         AgentKind.CODEX -> "~/.codex/skills/$SKILL_NAME"
         AgentKind.DSH -> "~/.dsh/skills/$SKILL_NAME"
-        // (the on-device chat has no skills; Jarvis never drives it)
+        // (the on-device chat has no skills; Aisha never drives it)
         AgentKind.LOCAL -> ""
     }
 

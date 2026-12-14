@@ -89,7 +89,7 @@ rebuilt in full** on every emit (`ClaudeTranscript.kt:865-923`: every part `toSt
 `ToolCall` compared with `==`). `stream_event` emits at most every 40 ms; **every other line type emits at once with no
 throttle** (`ClaudeChatBackend.kt:1529`, `:1587`).
 
-**Other copies:** Jarvis and Teams make their own `ClaudeChatBackend`s (`JarvisDriver.kt:23,91`, `JarvisTasks.kt:156`,
+**Other copies:** Aisha and Teams make their own `ClaudeChatBackend`s (`JarvisDriver.kt:23,91`, `JarvisTasks.kt:156`,
 `EngineRunner.kt:140`).
 
 ### Codex (`app/…/data/agent/codex/`, `bridge/pkg/codex/`)

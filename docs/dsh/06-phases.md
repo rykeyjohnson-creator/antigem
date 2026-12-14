@@ -12,7 +12,7 @@ OpenRouter free models as a fallback (50 requests/day).
 | 3 Chats on disk | `sessions.go`: list, paged transcript, attachment route, rename/archive/delete, meta | list works with dsh stopped; `tail`/`after_seq` correct on a long chat; a sent image comes back |
 | 4 App backend | `data/agent/dsh/`: client, backend, transcript (04-chat.md), `AgentKind.DSH` + the compiler-checked places (05-app-wiring.md) so it builds | the phone checklist below passes |
 | 5 Screens + wiring | settings pages, model sheet, controls strip, all non-compiler places, i18n | install, keys, custom provider, MCP, skills all from the UI; no dsh action reaches AGY |
-| 6 Shared features | toggles, memory, backups, Troubleshoot, home actions, Jarvis, EGM, voice | each feature tried once with a dsh chat |
+| 6 Shared features | toggles, memory, backups, Troubleshoot, home actions, Aisha, EGM, voice | each feature tried once with a dsh chat |
 | 7 Chroot | Ubuntu Node ≥ 24.22.3, official prebuilds, link check | chroot build: same checklist |
 | 8 x86_64 | Termux Node x64 + same fixes | emulator: same checklist |
 | 9 Optional | "Ask before running" hook; goal chip; action cards; changed-files card | as decided then |

@@ -31,7 +31,7 @@ The root causes (details and line numbers in [01-findings.md](01-findings.md)):
 | G3 | RAM of an open chat does not depend on its length or on how long it has been open | open chat ≤ ~25 MB of Java heap above an empty chat, caches included (tuned in Phase 0) |
 | G4 | Scrolling up feels "already loaded" | no spinner in normal scrolling, no jump of what is on screen |
 | G5 | A streaming update costs the changed message, not the chat | update cost flat from message 10 to message 2 000 |
-| G6 | Nothing loses data | export, share, Jarvis, Teams, memory sync, copy output, edit / rewind / fork all still see what they need |
+| G6 | Nothing loses data | export, share, Aisha, Teams, memory sync, copy output, edit / rewind / fork all still see what they need |
 
 **Not goals:** changing how chats look; changing the agents' protocols beyond paging and trimming payloads; anything
 in release builds before the phases are phone-tested.

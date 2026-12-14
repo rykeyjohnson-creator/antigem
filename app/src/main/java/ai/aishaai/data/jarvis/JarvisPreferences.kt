@@ -107,8 +107,8 @@ object JarvisPreferences {
     val silenceMs = pref("silence_ms", 1500)
     /** "push" (button only) or "phrase" (say the wake phrase while hands-free is on). */
     val hotword = pref("hotword", "push")
-    /** One or more wake phrases, separated by commas ("hey jarvis, ok jarvis"). */
-    val wakePhrase = pref("wake_phrase", "hey jarvis")
+    /** One or more wake phrases, separated by commas ("hey aisha, ok aisha"). */
+    val wakePhrase = pref("wake_phrase", "hey aisha")
     /** "phrase" (the whole phrase must be heard) or "name" (the name alone, e.g. "Jarvis, …", wakes it). */
     val wakeMatch = pref("wake_match", "phrase")
     /** Old on/off switch of follow-up listening; replaced by [listenAfter], kept so old settings still load. */

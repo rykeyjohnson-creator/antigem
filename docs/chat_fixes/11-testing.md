@@ -76,7 +76,7 @@ Run once per agent after every Phase 3 / 4 step (and after any Phase 2 item for 
 7. Subagent / background task (where the agent has them): its card, its result, open the child chat.
 8. Pictures: a sent image and a generated / read image still show after re-open.
 9. Prompt navigator: list, arrows, "Load earlier prompts".
-10. Jarvis: "read chat" on this chat gives the whole chat; Teams member result (if the agent is used by a member).
+10. Aisha: "read chat" on this chat gives the whole chat; Teams member result (if the agent is used by a member).
 11. Export / share the chat: whole content.
 12. TalkBack on: open the chat, scroll up through pages (nothing announced), reply finishes (announced once).
 13. Floating chat window: open the big chat there once.

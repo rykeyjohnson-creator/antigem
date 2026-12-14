@@ -47,13 +47,13 @@ at, silently** (06-notifications.md).
 
 ## Decisions (made 2026-12-05, recommended by Claude, user said "do what you recommend")
 
-1. **Runs in the app** (Kotlin, next to Jarvis), reusing Jarvis' screenless agent chats; not in the Go bridge.
+1. **Runs in the app** (Kotlin, next to Aisha), reusing Aisha's screenless agent chats; not in the Go bridge.
 2. **Name: Teams.**
 3. **Growth applies automatically with Undo**; "ask me first" per member is an option.
 4. **Side chats (members among themselves) are visible to the user, muted.**
 5. **2 members work at once** on the phone by default (1–4 setting; 1 on battery saver / heat).
-6. **Jarvis' own "teams"** (named roles for task chats) were to be replaced in Phase 7 by real members. Built: Jarvis'
-   tools for Teams (`jarvis_teams`, `jarvis_teams_send`, `jarvis_teams_answer`); Jarvis' own teams are **kept for now**
+6. **Aisha's own "teams"** (named roles for task chats) were to be replaced in Phase 7 by real members. Built: Aisha's
+   tools for Teams (`jarvis_teams`, `jarvis_teams_send`, `jarvis_teams_answer`); Aisha's own teams are **kept for now**
    (removing a working feature is the user's call).
 7. **VS Code Crew stays as is** for now and moves to this design later.
 8. Default access **Edit**; outward actions (push, send, publish, pay) **always ask**.
@@ -77,14 +77,14 @@ at, silently** (06-notifications.md).
 
 ## Noticed while studying (not part of Teams, not changed)
 
-- Jarvis task chats are not hidden: they show in the drawer as normal chats, `ChatCompletionMonitor` buzzes for them,
+- Aisha task chats are not hidden: they show in the drawer as normal chats, `ChatCompletionMonitor` buzzes for them,
   and `JarvisTasks.isTask` only knows the newest 30, so older task chats become eligible for notifications again.
   The `HiddenChats` gate from Phase 0 would fix this if wanted.
 - Notification id **7731** is used by both `UserConfirm` and `AgyVoiceCallService`, so one can replace the other.
 
 ## Status
 
-- 2026-12-05: studied OpenMausBot (today's main), the VS Code Crew, and the Android app (chats, agents, Jarvis,
+- 2026-12-05: studied OpenMausBot (today's main), the VS Code Crew, and the Android app (chats, agents, Aisha,
   notifications, pets). Plan written.
 - 2026-12-05: Phases 0–7 built and phone-tested in the Android app (see PROGRESS.md for what changed from this plan,
   what was tested and what is left).

@@ -12,7 +12,7 @@ first when picking the work up.
 | 4 · Needs you, safety, quiet | **done 2026-12-05** (phone-tested; leftovers listed below) |
 | 5 · Growth | **done 2026-12-05** (phone design: no nightly reflection; phone-tested; leftovers listed below) |
 | 6 · Routines & background | **done 2026-12-05** (user-set only; phone-tested; leftovers listed below) |
-| 7 · Templates, sharing, Jarvis | **done 2026-12-05** (phone-tested; leftovers listed below) |
+| 7 · Templates, sharing, Aisha | **done 2026-12-05** (phone-tested; leftovers listed below) |
 
 ## Phase 0 · Foundations
 
@@ -20,8 +20,8 @@ first when picking the work up.
 - 2026-12-05 (user): **Fresh chats after a long idle** with full user control per agent / per model / per member
   (idle time default 60 min, size limits, summary size, extra rules, by hand). Added to 02-runtime.md § Fresh chats,
   08-ui.md, 10 (sessions columns), 11 (Phase 1).
-- `EngineRunner` is **new code next to Jarvis**, not moved out of `JarvisTasks`: Jarvis stays untouched (no risk to
-  it). Jarvis can switch to it in Phase 7.
+- `EngineRunner` is **new code next to Aisha**, not moved out of `JarvisTasks`: Aisha stays untouched (no risk to
+  it). Aisha can switch to it in Phase 7.
 - Bridge keeps the VS Code fork's wire names (`crew` in `bridge_config`, `/api/opencode/crew`, agents `crew-<id>`), so
   the VS Code extension can use this bridge later without changes. Plan text says TeamSpawn; the code says CrewSpawn.
 - `team_mcp` is routed directly (`/team`, `/team/s/<token>`), not added to `McpEndpoint`, so it is never offered to
@@ -29,7 +29,7 @@ first when picking the work up.
 - 2026-12-05 (user): **a chat can become a member's**: pick a member in an empty chat's agent chip, or "Make this chat
   Raj's" on an existing chat (keeps history), besides "Continue with a member…". DMs the user opened stay in the chat
   list with the member's face; member-made sessions stay hidden (03-conversations.md § DMs, 06 Step 1). Phase 1.
-- `HiddenChats` covers team sessions only; Jarvis' chats keep today's behaviour (the leak is listed in 00-README).
+- `HiddenChats` covers team sessions only; Aisha's chats keep today's behaviour (the leak is listed in 00-README).
 
 - Tool names all start with `team_` (`team_info`, `team_note`, `team_message`, …) so one allow/deny pattern covers them
   on every agent (10-storage-and-tools.md).
@@ -46,7 +46,7 @@ first when picking the work up.
   (members, DM turn with one-turn-per-member lock, life log, gate refresh).
 - Backends: `ClaudeProtocol.CrewSpawnFrame` + `ClaudeChatBackend.teamSetup` (sent as `bridge_config` on socket open);
   `CodexChatBackend.teamSetup`; `OpenCodeChatBackend.teamAgent`; `OpenCodeBridgeClient.crew()`.
-- Wiring: `AndroidLocalBridgeServer` routes `/team*`; `MainActivity` attaches `TeamCore` after Jarvis.
+- Wiring: `AndroidLocalBridgeServer` routes `/team*`; `MainActivity` attaches `TeamCore` after Aisha.
 - Tests: `app/src/test/.../teams/TeamsPhase0Test.kt`.
 - Bridge (helper): CrewSpawn port in `pkg/claude`, `/api/opencode/crew` in `pkg/opencode`.
 
@@ -63,7 +63,7 @@ first when picking the work up.
 - Health: a wrong Codex model showed "Model … is no longer offered · PICK_MODEL"; right after app start Claude showed
   "Signed out of Claude" for a moment (ClaudeAccountManager's first check) → Phase 1 must treat "first check not done"
   as unknown, not can't-work.
-- Not re-tested live: a Jarvis task (Jarvis code untouched; the only shared change is the `conversations` filter) and
+- Not re-tested live: a Aisha task (Aisha code untouched; the only shared change is the `conversations` filter) and
   the pet (PackSignals gate is one line).
 
 ### Found while testing
@@ -84,9 +84,9 @@ first when picking the work up.
 ### Design notes (decided while building)
 - **A DM opens in the normal chat screen.** Its first message is run by the Team core headlessly (`TeamCore.dm`,
   proven in Phase 0: creates the native chat with the member's setup, registers the session as `listed`), and the
-  screen opens that chat (`vm.openChatFromOutside`) while it streams, like opening a Jarvis task chat. Later messages
+  screen opens that chat (`vm.openChatFromOutside`) while it streams, like opening a Aisha task chat. Later messages
   typed on screen go through the screen's own backend: `ChatViewModel.sendNow` asks
-  `TeamCore.interceptScreenMessage(chatId, text)` (next to Jarvis' intercept) which adds the hidden turn notes (why,
+  `TeamCore.interceptScreenMessage(chatId, text)` (next to Aisha's intercept) which adds the hidden turn notes (why,
   "since you were last here", persona for AGY/dsh when changed), marks the turn live for `team_mcp`, and watches it to
   write the life log. No global context / Agent Memory for team chats (members have their own).
 - **Screen backends get a member's setup per chat** through `data/agent/AgentTeamLinks` (providers set by TeamCore):
@@ -106,7 +106,7 @@ first when picking the work up.
   (`life.sessionId`), models `FreshCard`/`FreshRule`, `Member.fresh`, `CompanySettings.fresh`, session fields.
 - `HiddenChats.isQuiet` (member-made chats) vs list visibility: DMs the user opened notify like normal chats (alerts,
   approvals, reply from the notification all reuse AgentNotifier); member-made ones never do, even when listed.
-- `ChatViewModel.sendNow`: Teams intercept after Jarvis' (no global context / Agent Memory for member chats).
+- `ChatViewModel.sendNow`: Teams intercept after Aisha's (no global context / Agent Memory for member chats).
 - UI `ui/teams/`: `TeamsScreen` (People · Chats pager, fixed button, settings menu, slide navigation stack),
   `MemberPage` (face, model, state, Pick another model, Chats · Activity · Notes, Message button, Edit / Pause / Delete),
   `MemberEditor` (name, pet face + colours, role chips with soul text, agent, talk/work model + thinking, soul,
@@ -412,14 +412,14 @@ first when picking the work up.
   is being changed by another session.
 - Test data on the phone: routines "Quiet check" and "Core open questions" (paused), "Clock" and "Missed test" (done).
 
-## Phase 7 · Templates, sharing, Jarvis (2026-12-05)
+## Phase 7 · Templates, sharing, Aisha (2026-12-05)
 
 ### Changes to the plan
 - Templates pre-fill each member with the user's new-chat agent and **the agent's default model** (what the user
   already uses), not "strongest / fastest" (user, 2026-12-05: who picks models? → the user, nothing silent). Startup
   (Chief of staff + 2 teams) left out.
 - Export file: front matter + readable body + one ```` ```json antigem-team ```` block (`TeamPlan`), not YAML data.
-- Jarvis gets Teams tools; Jarvis' own "teams" are **kept** (removing a working feature is the user's call).
+- Aisha gets Teams tools; Aisha's own "teams" are **kept** (removing a working feature is the user's call).
 - Website: one draft page `antigem_website/src/content/docs/05-power-features/17-teams.md` (`draft: true`; Teams is
   not released yet).
 
@@ -453,13 +453,13 @@ first when picking the work up.
   (front matter, body, data block, no memory).
 - Import: Teams ⋮ → Import a team → the file (from Download) → review with taken names as Ben2 / Vera2, agents kept →
   Create → "Review pair 2", access edit. Then deleted again (team, Ben2, Vera2, the files).
-- Jarvis code (`team_admin_jarvis_*`, Jarvis itself is off in the debug app): overview listed members, teams, open tasks,
+- Aisha code (`team_admin_jarvis_*`, Aisha itself is off in the debug app): overview listed members, teams, open tasks,
   Needs you; send to "Review pair" → task #14 for Ben with its card and report in the team chat ("isPasswordStrong").
 - Routines page and New routine dialog checked on screen; localized "Delete …?" titles shown.
 - Crash found and fixed (see above); after the fix deleting Ben2 on screen went back to the Teams home without errors.
 
 ### Phase 7 leftovers
-- Jarvis by voice not tried (Jarvis is off in the debug app; its tools use the tested code). Jarvis' own teams kept.
+- Aisha by voice not tried (Aisha is off in the debug app; its tools use the tested code). Aisha's own teams kept.
 - Startup template (Chief of staff + 2 teams), importing VS Code Crew / OpenMausBot packages: not built.
 - The website page is a draft (`draft: true`), not checked in the site build; remove the flag when Teams ships.
 - Health reasons (MemberHealth) and Growth history labels are still English (also read by agents).
@@ -472,15 +472,15 @@ first when picking the work up.
 - **Member chats in the chat list** show the member's face and "Raj · <title>" (`TeamCore.memberOfListedChat`, an
   in-memory map refreshed with the hidden-chat gate; other chats unchanged). Fixes the Phase 1 leftover "drawer rows
   of member DMs show the agent icon".
-- Not done on purpose: Startup template, removing Jarvis' own teams (user's call later).
+- Not done on purpose: Startup template, removing Aisha's own teams (user's call later).
 - Phone-tested: the chat list shows "Raj · Lin's Nepal capital question" / "Mia · Continue WebSockets chat" with their
   faces, other chats unchanged; AntiGem's notification read "Teams: 1 working · 0 sessions" while Raj worked on #15 and
   "0 sessions" after. Faces under 30 dp were cut off (the pet is drawn at a fixed size) → `FaceArt` zooms out below
   30 dp to keep the 30 dp framing (faces of 30 dp and more unchanged).
 - Test data: task #15 (Raj).
-- **Settings → Teams** (user, 2026-12-05): a Teams row in the app's Settings just above Jarvis, opening the same
+- **Settings → Teams** (user, 2026-12-05): a Teams row in the app's Settings just above Aisha, opening the same
   settings as Teams ⋮ → Settings (`TeamsSettingsContent`, shared by both; `SettingsSection.TEAMS` in SettingsDialog).
-  Phone-checked: row above Jarvis, page opens with the Settings header.
+  Phone-checked: row above Aisha, page opens with the Settings header.
 - Settings → Teams starts with an "Open the Teams page" card (only there, not on the Teams page's own settings):
   Settings closes and the Teams page from the page overview opens (`TeamsNav.open()`). Phone-checked.
 

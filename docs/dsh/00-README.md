@@ -127,15 +127,15 @@ Read in this order:
     editor with fetch / test, per-model efforts, Default / On / Off compat switches, the Anthropic "Adaptive
     thinking" switch, default route), MCP (presets like Codex's, REA), Plugins (dsh's plugin manager, live install
     log), Browser access, Permissions (full access explained).
-  - Jarvis: dsh chats can be read, stopped, re-modelled and written to while on screen; Jarvis tasks and its own
-    chat on dsh are refused for now (phase 6). Not done (phase 6): backups, EGM, skills install, Jarvis skill,
+  - Aisha: dsh chats can be read, stopped, re-modelled and written to while on screen; Aisha tasks and its own
+    chat on dsh are refused for now (phase 6). Not done (phase 6): backups, EGM, skills install, Aisha skill,
     "load older turns" on scroll (the backend has it; the chat UI has no such hook for any agent).
   - i18n: 477 new keys appended to en.json (untranslated); a few small fragments stay English (Node "not found").
 - 2026-12-04 (later): **the remaining pieces built, the untried cases tested on `ai.aishaai`.** Compiles; the last debug
   build is installed on the phone and the bundled bridge runs (Settings showed "Update the IDE bridge" → Restart server).
-  - Built: Jarvis on dsh (tasks with their own backend, Jarvis's own chat on dsh, dsh in every Jarvis tool's agent list,
-    models / efforts / stop / read, dsh approvals in Jarvis's permission list, Jarvis settings offer dsh with its MCP
-    setup step, Jarvis skill at `~/.dsh/skills`); skills (bridge `agentskills.go`: agent `dsh` = `$DSH_HOME/skills`,
+  - Built: Aisha on dsh (tasks with their own backend, Aisha's own chat on dsh, dsh in every Aisha tool's agent list,
+    models / efforts / stop / read, dsh approvals in Aisha's permission list, Aisha settings offer dsh with its MCP
+    setup step, Aisha skill at `~/.dsh/skills`); skills (bridge `agentskills.go`: agent `dsh` = `$DSH_HOME/skills`,
     turned-off skills moved to `~/.antigem/disabled-skills/dsh` like AGY; Settings → DeepSeek Harness → Skills page;
     skills in dsh's "/" menu; a "/skill" message goes alone, dsh runs it as its own command); chat backups
     (`.dsh`, `.local/share/dsh/config.json` + `meta.json`, plugin `node_modules` left out; both scripts + ChatBackups);
@@ -163,8 +163,8 @@ Read in this order:
        (model revises) → Approve.
     3. Plugins: type `@deepseek-ai/dsh-subagent-codex` (bare name) → Install works (pinned to 0.2.2-rc.5) → Remove.
     4. Model picker chips say "OpenRouter"; `/` menu has no `/permission`; tapping `/goal` only inserts it.
-    5. Jarvis on dsh: Jarvis is turned off on the phone (needs the user's OK to turn on): a task with agent `dsh`
-       (`jarvis_task_start`), Jarvis's own chat on dsh, Jarvis MCP step for dsh in Settings → Jarvis.
+    5. Aisha on dsh: Aisha is turned off on the phone (needs the user's OK to turn on): a task with agent `dsh`
+       (`jarvis_task_start`), Aisha's own chat on dsh, Aisha MCP step for dsh in Settings → Aisha.
     6. "Show earlier messages": needs a dsh chat with more than 40 turns (none on the phone yet).
     7. Restore of a dsh backup (`restore_chats --agents dsh`), and Settings → Chat backups listing dsh.
     8. Approvals: can't be produced on Android (no sandbox: dsh's bash and tools never escalate); the panel path
@@ -196,7 +196,7 @@ Read in this order:
     are read-only (Edit/Delete only changed the app's Antigravity list, so they did nothing there); a streaming summary
     message shows the summarizing card; adding a skill from GitHub failed to parse `"replaced": null` (app + bridge
     fixed); agent order everywhere: … Codex, DeepSeek Harness, On-device (enum order).
-  - Not tested by me: picture "From Files" flicker, Jarvis on dsh (Jarvis off), "Show earlier messages" (no 40+ turn
+  - Not tested by me: picture "From Files" flicker, Aisha on dsh (Aisha off), "Show earlier messages" (no 40+ turn
     chat), backup restore, real phone browser.
 - 2026-12-04: x86_64 build and Ubuntu chroot runtime: DeepSeek Harness is greyed out in the agents picker (Settings →
   Agents and the first-run screen, `AgentSelector`); tapping it explains it comes in a future version (added only if

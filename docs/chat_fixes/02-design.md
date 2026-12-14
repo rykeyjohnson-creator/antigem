@@ -4,7 +4,7 @@
 
 | Word | Meaning |
 |---|---|
-| **prompt** | a message the user sent (role `USER`, not a tool result, not a Jarvis event card) |
+| **prompt** | a message the user sent (role `USER`, not a tool result, not a Aisha event card) |
 | **turn** | a prompt and everything after it up to the next prompt |
 | **page** | a run of whole turns, newest first when loading; **a page always starts at a prompt** |
 | **newest page** / **tail** | the last page of a chat: what an open shows first |
@@ -111,7 +111,7 @@ interface AgentChatBackend {
     suspend fun loadOlder(): Boolean = false
     /** Drops messages before [keepFromId] (a prompt) from memory; they come back with [loadOlder]. */
     fun trimBefore(keepFromId: String) {}
-    /** The whole chat, for export / Jarvis / memory sync. Never the window. Default: the window. */
+    /** The whole chat, for export / Aisha / memory sync. Never the window. Default: the window. */
     suspend fun loadAllMessages(id: String): List<ChatMessage> = messages.value
 }
 ```

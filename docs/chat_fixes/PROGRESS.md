@@ -201,7 +201,7 @@ the Codex refresh after a reply asks 3 turns. Clients got `rpcSized` / `getSized
   entries with a marker), `FullSizeKey` = `antigem_full_size`.
 - App: `AgentChatBackend.requestToolDetail(toolCall)`; `ChatViewModel` init sets `ToolDetailRequests.handler` to the
   open chat's backend (Antigravity's own handler moved there: `AgyChatBackend.requestToolDetail` = `loadFullStep`).
-  Each backend has `toolPreviews` (constructor, default false); only `ChatViewModel`'s backends pass true, so Jarvis,
+  Each backend has `toolPreviews` (constructor, default false); only `ChatViewModel`'s backends pass true, so Aisha,
   Teams, export and memory sync keep full outputs. A card opened while `detailPending` asks once; the backend puts the
   full result into its transcript and emits.
 - **Claude — done, compiled, Go tests pass.** Bridge `history_preview.go`: `/history?…&preview=1` cuts tool_result
@@ -222,7 +222,7 @@ the Codex refresh after a reply asks 3 turns. Clients got `rpcSized` / `getSized
   `ToolResult.preview` → `detailPending`, `DshChatBackend.requestToolDetail`.
 - **Antigravity — done, compiled (2026-12-07).** No bridge part (the hub stream goes to the app directly), so the cut is
   in the app: `TrajectoryEngine(toolPreviews)`; only `AgyChatBackend` of `ChatViewModel` passes true (export, share,
-  Jarvis, Teams, memory sync build their own `TrajectoryEngine()` and keep whole outputs). A finished step (done /
+  Aisha, Teams, memory sync build their own `TrajectoryEngine()` and keep whole outputs). A finished step (done /
   error / cancelled / interrupted) whose card output is longer than 6 K chars shows its first 4 K + last 1 K chars with
   the line `⋯ 120.3 KB more ⋯` (new text `L.chat.trajectoryEngine.outputCutMore`), `detailPending` = true and its
   key in `slimStepKeys`, so opening the card reads the step whole through the existing `loadFullStep` /
@@ -231,7 +231,7 @@ the Codex refresh after a reply asks 3 turns. Clients got `rpcSized` / `getSized
   detail (edits, reads) also get the preview of what they show meanwhile. Full copies kept: the last 16 opened
   (`FULL_STEPS_KEPT`, oldest dropped first; trim / leaving the chat resets them anyway). `toolImageCache` holds its
   step weakly (it kept every step with pictures alive, picture bytes and outputs included).
-- Checked: the readers that take the open chat's on-screen messages (Jarvis get / read chat, `JarvisController.readChat`
+- Checked: the readers that take the open chat's on-screen messages (Aisha get / read chat, `JarvisController.readChat`
   callers, `JarvisDriver`, memory sync) never use a card's output (texts, tool name / command / status only), so
   previews there change nothing. The Antigravity "terminated command" feedback (`proceedAfterTermination`) now sends
   a cancelled command's preview, not its whole output, when that output is longer than 6 K chars.
@@ -252,7 +252,7 @@ the Codex refresh after a reply asks 3 turns. Clients got `rpcSized` / `getSized
   again shows that tail at once (memory; after an app start read from disk, shown only while the agent still loads
   the chat) until the agent's first list for the chat comes; then each unchanged message is shown as the kept object
   (identity map built once by `==`), so its rows are not parsed again. A load that ends without messages (empty chat,
-  error) drops the tail. On-device chats are left out. While a tail shows, `hasOlderMessages` is true (Jarvis /
+  error) drops the tail. On-device chats are left out. While a tail shows, `hasOlderMessages` is true (Aisha /
   memory sync read the whole chat themselves; the screen does not ask the agent for older ones yet). A cut tail moves
   the chat's row window to its first message (`FeedWindow.remember` on leave, `FeedWindow.startAt` after a disk read,
   which also updates the window on screen if it has not chosen yet). When the agent's messages take over and the list
@@ -355,7 +355,7 @@ the Codex refresh after a reply asks 3 turns. Clients got `rpcSized` / `getSized
      Fix: `ChatTurn.Assistant.createdAt` = the reply's first step's `metadata.created_at` (`turnTime`), used by
      `assistantMessage`. After: "same content 20, changed 0".
   Not tested: approval cards (Claude in Auto mode asked for none), the error case (would need stopping the phone's
-  local server), Jarvis read chat (Jarvis off on this phone).
+  local server), Aisha read chat (Aisha off on this phone).
 - **"Loading earlier messages" stuck on a Claude chat over Connect to PC (2026-12-07):** the chat had 3 turns of
   0 / 1.13 / 12.45 MB. Pages are whole turns (at least the newest), and `loadOlder` grew the budget by a fixed
   500 KB from the start (1 MB, 1.5 MB…): the 1.13 MB turn fitted only past 13.6 MB, ~27 requests away, each sending the
@@ -388,7 +388,7 @@ the Codex refresh after a reply asks 3 turns. Clients got `rpcSized` / `getSized
 
 **Then:** build + install the debug app (the debug build compiles the bridge from this repo) and test each agent:
 open time, scroll to the top and back, streaming, opening a big tool card (full text after a moment), Copy output,
-export, Jarvis read chat; re-open a chat (rows at once from the kept tail, no jump when the agent's page arrives, the
+export, Aisha read chat; re-open a chat (rows at once from the kept tail, no jump when the agent's page arrives, the
 same row on screen as when left), force-stop + start + open a recent chat (tail from disk before the bridge answers),
 a chat that got replies while away (end follows), delete a chat (its file in `files/chat_tails/` goes). Also take the
 1.9 `dexdump` count of ChatScreen's content lambda. Unit test `NumberedLinesTest` written, not run.
@@ -444,7 +444,7 @@ The screen calls `loadOlder` when its row window already covers every loaded mes
 - Claude: bridge `GET /history?tail_bytes=B[&before_off=O]` → newest whole turns up to B bytes (a turn starts at a
   user line that is not a tool result or meta), `has_more`, `first_off` (Go test added); the app opens with 500 KB;
   `loadOlder` / trim re-read a bigger / the first page, only while no Claude process is live for the chat.
-- Whole-chat readers: memory sync, Jarvis get/read chat and `JarvisController.readChat` use the on-screen messages only
+- Whole-chat readers: memory sync, Aisha get/read chat and `JarvisController.readChat` use the on-screen messages only
   when nothing older is left out; otherwise they read the whole chat as for a chat not on screen. Export already reads
   whole (`loadMessages`, `full=1`).
 

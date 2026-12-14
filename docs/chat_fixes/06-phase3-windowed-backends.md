@@ -103,7 +103,7 @@ log concatenated equal the whole transcript.
    cheap; cache the plan per (file, size, mtime) so `before` pages don't re-scan.
 4. Compaction: the chain walk follows `logicalParentUuid` across the compact boundary (`transcripts.go:387-392`); a
    page that reaches a compact boundary includes the summary line as the first item of the next older page boundary.
-5. No `tail_turns` → old behaviour (export / Jarvis `full=1` unchanged).
+5. No `tail_turns` → old behaviour (export / Aisha `full=1` unchanged).
 
 **Change, app** (`ClaudeChatBackend.kt:1284-1391`, `ClaudeTranscript.kt:281-313`):
 1. Open with `tail_turns ≈ 10` + `max_bytes`; emit after `finishHistory()`.
@@ -191,7 +191,7 @@ Each one is changed when the first backend returns a real window (3.1). Found wi
 | `ChatViewModel.kt:222` (`isFreshChat`) | empty list | unchanged (a window of an existing chat is never empty) |
 | `JarvisMcp.kt:1258` (`get_chat` → `message_count`) | size of the list | `history.total ?: size` (+ "more" flag) |
 | `JarvisMcp.kt:1271`, `JarvisController.readChat` (`:1958`), `MemorySync.messagesOf` (`MemorySync.kt:118`) | the open chat's list | `loadAllMessages(id)` when `history.hasOlder`, else the list |
-| `JarvisController.kt:486-489,525-531,604,1402-1405,2282`; `JarvisTasks.kt:412,571-613`; `JarvisDriver.kt:171-176` | Jarvis' own backends' lists (tasks it started) | fine for "last reply" / "find this call" (the newest part is always loaded); check each for "whole chat" use |
+| `JarvisController.kt:486-489,525-531,604,1402-1405,2282`; `JarvisTasks.kt:412,571-613`; `JarvisDriver.kt:171-176` | Aisha's own backends' lists (tasks it started) | fine for "last reply" / "find this call" (the newest part is always loaded); check each for "whole chat" use |
 | `data/teams/engine/EngineSessions.kt:62-102`, `data/teams/TeamTurns.kt:268`, `ui/teams/TeamChatMenu.kt:75,90` | member sessions' lists | same check: newest-part uses are fine; "whole history" uses → `loadAllMessages` |
 | `ui/chat/AgyChatControls.kt:276` | non-empty check | unchanged |
 | Export / share / copy chat | (find the call sites: `grep -rn "export\|share" app/…/ui/chat`) | `loadAllMessages` |
@@ -204,5 +204,5 @@ Per agent, on the phone with its Phase 0 big chat:
 - scroll to the very top loads every page, with no jump and no spinner in normal scrolling; content equals the old
   full load (spot-check 3 places);
 - streaming at the bottom for 30 min: heap flat (G3), the window trims;
-- regression checklist passes (edit, rewind, fork, retry, approval, question, compaction, subagent, Jarvis read chat,
+- regression checklist passes (edit, rewind, fork, retry, approval, question, compaction, subagent, Aisha read chat,
   export).

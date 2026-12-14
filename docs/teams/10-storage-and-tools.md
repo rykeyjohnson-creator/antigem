@@ -96,7 +96,7 @@ kotlinx-coroutines-test are already set up).
 
 | Place | Change |
 |---|---|
-| `JarvisTasks` | its per-agent "start a hidden chat / reply / stop / watch" code moves into `EngineRunner`; Jarvis calls it (behaviour unchanged) |
+| `JarvisTasks` | its per-agent "start a hidden chat / reply / stop / watch" code moves into `EngineRunner`; Aisha calls it (behaviour unchanged) |
 | `ChatViewModel.conversations`, `AgentNotifier.eligible`, `ChatCompletionMonitor.onFinished`, `PackSignals` | ask `HiddenChats.isHidden(id)` (06-notifications.md § Step 1) |
 | `AndroidLocalBridgeServer` | `McpEndpoint.TEAM`, route `/team` and `/team/s/*` |
 | `AntiGemService` | appends the Teams status to its ongoing line |

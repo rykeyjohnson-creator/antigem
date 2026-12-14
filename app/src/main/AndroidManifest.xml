@@ -405,12 +405,12 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Jarvis Quick Settings tile: tap to talk from anywhere -->
+        <!-- Aisha Quick Settings tile: tap to talk from anywhere -->
         <service
             android:name="ai.aishaai.data.jarvis.JarvisTileService"
             android:exported="true"
             android:icon="@drawable/ic_jarvis_mic"
-            android:label="Jarvis"
+            android:label="Aisha"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

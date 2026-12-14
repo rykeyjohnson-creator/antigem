@@ -11,11 +11,11 @@ for; everything else is there to look at, silently.**
   summaries) and posts per chat, tagged `needs:<chatId>` / `done:<chatId>` (id 7802) on channels `agent_needs_you`
   (HIGH) and `agent_finished` (DEFAULT). Chat on screen → nothing; app in front → `AttentionBanner` (one slot); app in
   background → notification. Actions: Approve / Deny / question options / Reply (RemoteInput) / Open. No grouping.
-- The only filter is `AgentNotifier.eligible()`: it skips Jarvis chats, Jarvis tasks, Jarvis managers, and any chat
+- The only filter is `AgentNotifier.eligible()`: it skips Aisha chats, Aisha tasks, Aisha managers, and any chat
   that is not in `vm.allConversations`. The same filter feeds the banner, the "Working: …" line in `AntiGemService`'s
   notification, and the pet (`petEvents`, `waitingChats`, `glanceChats`).
 - `ChatCompletionMonitor` buzzes (pref `vibrate_on_complete`) and feeds `HomeSnapshot` (widget "done" ticks),
-  `MemorySync` and Jarvis announcements when any chat goes busy → idle; it only skips Jarvis chats.
+  `MemorySync` and Aisha announcements when any chat goes busy → idle; it only skips Aisha chats.
 - The bridge's attention feed has **no owner or hidden flag**: approvals and turn endings of hidden team sessions
   (Claude, Codex, OpenCode, dsh) arrive in `AttentionHub` automatically; AGY through the summaries stream.
 - Settings (`chat_alerts`): `notifications_on`, `notify_needs_you`, `notify_finished`, `in_app_banner`,
@@ -24,20 +24,20 @@ for; everything else is there to look at, silently.**
 ## Step 1: team sessions are invisible to the generic system
 
 Every native chat Teams creates is in `TeamSessions.ids` (02-runtime.md § Sessions). One shared check
-`HiddenChats.isHidden(id)` (Jarvis chat ids + Jarvis tasks + team sessions) is used by:
+`HiddenChats.isHidden(id)` (Aisha chat ids + Aisha tasks + team sessions) is used by:
 
 | Place | Effect for team sessions |
 |---|---|
 | `ChatViewModel.conversations` (drawer, home widgets via `HomeSnapshot`) | not listed (unless Settings → Teams → "Show team chats in the chat list"); **DMs the user opened are listed** with the member's face (03-conversations.md § DMs) |
 | `AgentNotifier.eligible()` | no generic notification, banner, working-line entry or pet cue |
-| `ChatCompletionMonitor.onFinished` | no buzz, no widget tick, no `MemorySync`, no Jarvis "done" announcement |
+| `ChatCompletionMonitor.onFinished` | no buzz, no widget tick, no `MemorySync`, no Aisha "done" announcement |
 | `PackSignals` (pet working tiers) | not counted; Teams feeds the pet itself (07-pets.md) |
 
 Team sessions still report into `AttentionHub` (the core reads their approvals and states from it). Then **the Team
 core's own Attention policy** decides what the user sees, with the member's face and the reason. Nothing reaches the
 user twice.
 
-(Today's Jarvis task chats leak into the drawer, buzz on finish, and become eligible again after the newest 30. That is
+(Today's Aisha task chats leak into the drawer, buzz on finish, and become eligible again after the newest 30. That is
 a separate bug, listed in 00-README.md. `HiddenChats` would fix it if the user wants.)
 
 ## Step 2: every team event gets a level
@@ -138,7 +138,7 @@ Taps open exactly the chat, task or Needs-you item, through signed `HomeLinks` (
 | Quiet hours | Follow Do Not Disturb · plus my own hours (from–to) | follow DND, own hours off |
 | During quiet hours | Hold everything until the end (then one summary) / Still tell me when work is blocked | hold everything |
 | Morning summary | off / at a time: one quiet notification (channel `teams_updates`) within 2 h after it, once a day, only when something happened ("3 tasks done · 1 needs you · 5 unread messages"); only while AntiGem runs | off |
-| Read Needs you aloud with Jarvis | when hands-free is on | off |
+| Read Needs you aloud with Aisha | when hands-free is on | off |
 
 **Per chat** (chat ⋮ → Notifications): Default / Mute 1 h / 8 h / Until I unmute / Every message (levels 1 → 2).
 **Per member** (profile → Notifications): Default / Needs you only / Off (Needs you still shows in the app list).

@@ -22,7 +22,7 @@ class JarvisTileService : TileService() {
         JarvisPreferences.init(this)
         qsTile?.apply {
             state = if (JarvisPreferences.enabled.value) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            label = "Jarvis"
+            label = "Aisha"
             if (Build.VERSION.SDK_INT >= 29) subtitle = if (JarvisPreferences.handsFree.value) L.jarvis.tileService.handsFree else if (JarvisPreferences.enabled.value) L.jarvis.tileService.tapToTalk else L.jarvis.tileService.off
             updateTile()
         }

@@ -11,12 +11,12 @@ Line numbers below are as of `643c8e25` (approximate).
 ## Backend contract
 
 `AgentChatBackend` (`data/agent/AgentChatBackend.kt`) is unchanged since November; the real contract is what
-ChatViewModel / ChatScreen / Jarvis call on the Codex backend by name (`CodexChatBackend.kt`). DshChatBackend needs:
+ChatViewModel / ChatScreen / Aisha call on the Codex backend by name (`CodexChatBackend.kt`). DshChatBackend needs:
 `start/stop/detach`, `state` (enum with `isBlocking`, lambda labels for i18n like `CodexState`),
 `isCurrentChatActivelyRunning`, `availableModels`, `selectedModelId`, `isRefreshingModels`, `selectModel`,
 `refreshModels`, `slashCommands`, `appCommand()`, `queuedMessages`, `sendQueuedNow`, `deleteQueued`, `regenerate`,
 `editMessage`, `renameConversation`, `setArchived`, `loadMessages`, `interrupt`, `hasOlderHistory`, `approveTool`,
-`rejectTool`, `submitChoices`, `cancelChoices`, `toasts`, and for Jarvis `createChatNow`, `setWorkspaceOfNewChat`
+`rejectTool`, `submitChoices`, `cancelChoices`, `toasts`, and for Aisha `createChatNow`, `setWorkspaceOfNewChat`
 and the constructor flags `rememberChoices`/`skipQuestions`. Shared state through `ChatSessionStore`
 (`sendMessage` reads and clears `store.attachments`).
 

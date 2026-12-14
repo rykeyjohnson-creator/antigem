@@ -36,7 +36,7 @@ undo the saving).
 **Consumers that need full text** (must use details or `loadAllMessages`, never the preview):
 - Copy output / "view raw" in the card;
 - export / share chat;
-- Jarvis tools that read tool results (`JarvisTasks.kt:412`, `JarvisController.kt:2282`, `JarvisMcp` read chat);
+- Aisha tools that read tool results (`JarvisTasks.kt:412`, `JarvisController.kt:2282`, `JarvisMcp` read chat);
 - Teams engine reading a member's results (`data/teams/engine/EngineSessions.kt`);
 - memory sync (`MemorySync`) — check whether it sends tool outputs at all; if yes, from `loadAllMessages`;
 - feed text selection "select all" inside a tool card (copies what is shown: the preview, with the marker — acceptable,
@@ -110,4 +110,4 @@ unchanged), app change, phone check that every tool card looks the same closed a
 - For each agent's test chat: page bytes and heap after open recorded before/after (expect a large drop for
   agent-heavy chats).
 - Every tool type's card checked closed and opened (list in [11-testing.md](11-testing.md#tool-cards)).
-- Copy output, export, Jarvis read chat and a Teams member result give the full text.
+- Copy output, export, Aisha read chat and a Teams member result give the full text.

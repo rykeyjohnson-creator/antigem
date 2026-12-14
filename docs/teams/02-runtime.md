@@ -2,11 +2,11 @@
 
 ## Where it runs
 
-The **Team core** is Kotlin in the app process, next to Jarvis (`ai.aishaai.data.teams`). It is UI-free: Compose
+The **Team core** is Kotlin in the app process, next to Aisha (`ai.aishaai.data.teams`). It is UI-free: Compose
 screens only read its state flows and call its actions. It drives the agents through the same screenless chat backends
-Jarvis tasks use today (`JarvisTasks`: one `ClaudeChatBackend` / `CodexChatBackend` / `OpenCodeChatBackend` /
+Aisha tasks use today (`JarvisTasks`: one `ClaudeChatBackend` / `CodexChatBackend` / `OpenCodeChatBackend` /
 `DshChatBackend` per hidden chat, AGY through `AgyHubClient`). That code is moved into a shared `EngineRunner` used by
-both Jarvis and Teams (Jarvis behaviour unchanged).
+both Aisha and Teams (Aisha behaviour unchanged).
 
 ```mermaid
 flowchart LR
@@ -22,7 +22,7 @@ flowchart LR
       ATT[Attention policy]
     end
     MCP[team_mcp on the app's local MCP server]
-    ER[EngineRunner, shared with Jarvis]
+    ER[EngineRunner, shared with Aisha]
   end
   RUN --> ER --> BR[Go bridge: Claude, Codex, OpenCode, dsh] & HUB[AGY hub]
   BR & HUB -- member tool calls --> MCP --> OUT
@@ -182,7 +182,7 @@ Checked before every turn (cached 30 s) and whenever an agent's state changes.
 | Signed in | `SIGNED_OUT` / state labels | "Signed out of Claude" | Sign in |
 | Model still offered | each backend's `availableModels` (+ `JarvisMcp.findModel` logic) | "Model glm-4.7 is no longer offered" | Pick model / Use backup |
 | Thinking level valid | `effortLevelsFor(kind, model)` | fixed silently to the nearest valid level, noted in the profile | — |
-| Quota | Claude / AGY usage windows (Jarvis usage tool) | "Out of Claude quota until 18:40" | Wait / Pick model on another provider |
+| Quota | Claude / AGY usage windows (Aisha usage tool) | "Out of Claude quota until 18:40" | Wait / Pick model on another provider |
 
 When a member **can't work**:
 1. Its letters wait (nothing lost, nothing dropped).

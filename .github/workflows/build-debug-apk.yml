@@ -49,7 +49,9 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --tests "ai.aishaai.data.routing.*" --tests "ai.aishaai.data.agent.codex.CodexModelFilterTest" --tests "ai.aishaai.data.local.TermuxRelocationTest" --tests "ai.aishaai.ui.chat.ChatScreenSmokeTest" --no-daemon
 
       - name: Build debug APK (clean, no incremental cache)
-        run: ./gradlew clean :app:assembleDebug --no-daemon
+        run: |
+          ./gradlew clean --no-daemon
+          ./gradlew assembleDebug --no-daemon
 
       - name: Verify DEX parameter limits on ChatScreenKt and ChatScreenSectionsKt
         run: |

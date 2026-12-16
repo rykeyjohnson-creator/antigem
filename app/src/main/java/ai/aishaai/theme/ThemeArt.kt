@@ -652,3 +652,18 @@ internal fun DrawScope.autumnLeaves() {
         leaf(p, (6f + rnd.nextFloat() * 4f).dp.toPx(), colors[rnd.nextInt(colors.size)].copy(alpha = 0.7f), rnd.nextFloat() * 360f)
     }
 }
+
+/** Aisha Obsidian: luminous violet, rose and warm gold aura glows kept subtle at the corners so text stays crisp. */
+internal fun DrawScope.aishaObsidian() {
+    glow(Offset(size.width * 0.88f, size.height * 0.10f), size.width * 0.65f, Color(0x40A855F7))
+    glow(Offset(size.width * 0.12f, size.height * 0.88f), size.width * 0.62f, Color(0x33F472B6))
+    glow(Offset(size.width * 0.78f, size.height * 0.92f), size.width * 0.45f, Color(0x22F59E0B))
+    starField(707, top = 0f, bottom = 0.30f, every = 52f, maxAlpha = 0.35f, tints = listOf(Color(0xFFE9D5FF), Color(0xFFFBCFE8), Color(0xFFFDE68A)))
+}
+
+/** Aisha Pearl: gentle luminous violet and rose corner washes on crisp pearl light. */
+internal fun DrawScope.aishaPearl() {
+    glow(Offset(size.width * 0.86f, size.height * 0.08f), size.width * 0.60f, Color(0x267C3AED))
+    glow(Offset(size.width * 0.14f, size.height * 0.90f), size.width * 0.58f, Color(0x1FDB2777))
+    glow(Offset(size.width * 0.82f, size.height * 0.94f), size.width * 0.40f, Color(0x18D97706))
+}

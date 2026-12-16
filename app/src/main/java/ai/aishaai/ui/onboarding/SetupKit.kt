@@ -162,8 +162,8 @@ internal fun SetupPage(
 internal fun HeroCircle(tint: Color, size: Int = 76, content: @Composable BoxScope.() -> Unit) {
     val pop = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(90)
-        pop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow))
+        delay(120)
+        pop.animateTo(1f, spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow))
     }
     Box(
         Modifier
@@ -187,7 +187,7 @@ internal fun HeroIcon(icon: ImageVector, tint: Color, size: Int = 76) {
         AnimatedContent(
             targetState = icon,
             transitionSpec = {
-                (scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = 0.5f)) + fadeIn(tween(180))) togetherWith fadeOut(tween(120))
+                (scaleIn(initialScale = 0.55f, animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow)) + fadeIn(tween(340))) togetherWith fadeOut(tween(220))
             },
             label = "heroIcon"
         ) { shown ->
@@ -204,8 +204,8 @@ internal fun HeroIcon(icon: ImageVector, tint: Color, size: Int = 76) {
 internal fun Modifier.staggerIn(index: Int): Modifier {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(110L + index * 45L)
-        p.animateTo(1f, tween(320, easing = EnterEasing))
+        delay(140L + index * 70L)
+        p.animateTo(1f, tween(520, easing = EnterEasing))
     }
     val shift = with(LocalDensity.current) { 10.dp.toPx() }
     return this.graphicsLayer {
@@ -326,7 +326,7 @@ internal fun SetupStepBar(step: Int, total: Int, label: String, onBack: (() -> U
     Column(Modifier.widthIn(max = SetupMaxWidth).fillMaxWidth().padding(start = 12.dp, end = 22.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (i in 1..total) {
-                val fill by animateFloatAsState(if (i <= step) 1f else 0f, tween(420, easing = EnterEasing), label = "stepFill$i")
+                val fill by animateFloatAsState(if (i <= step) 1f else 0f, tween(640, easing = EnterEasing), label = "stepFill$i")
                 Box(
                     Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))

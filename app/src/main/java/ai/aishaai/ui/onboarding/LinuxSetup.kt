@@ -244,8 +244,8 @@ internal fun LinuxSetupStep(
     AnimatedContent(
         targetState = phase,
         transitionSpec = {
-            (fadeIn(tween(320, delayMillis = 80)) + scaleIn(initialScale = 0.97f, animationSpec = tween(360, easing = EnterEasing))) togetherWith
-                (fadeOut(tween(160)) + scaleOut(targetScale = 1.02f, animationSpec = tween(200)))
+            (fadeIn(tween(520, delayMillis = 90)) + scaleIn(initialScale = 0.96f, animationSpec = tween(560, easing = EnterEasing))) togetherWith
+                (fadeOut(tween(280)) + scaleOut(targetScale = 1.02f, animationSpec = tween(320)))
         },
         label = "linuxPhase"
     ) { shown ->
@@ -569,8 +569,8 @@ fun LinuxInstallScreen(authPreferences: AuthPreferences, onFinished: (FirstSetup
                 targetState = serverPage,
                 transitionSpec = {
                     val dir = if (targetState) 1 else -1
-                    (slideInHorizontally(tween(360, easing = EnterEasing)) { dir * it / 3 } + fadeIn(tween(300, delayMillis = 60))) togetherWith
-                        (slideOutHorizontally(tween(240, easing = ExitEasing)) { -dir * it / 3 } + fadeOut(tween(180)))
+                    (slideInHorizontally(tween(540, easing = EnterEasing)) { dir * it / 3 } + fadeIn(tween(440, delayMillis = 80))) togetherWith
+                        (slideOutHorizontally(tween(360, easing = ExitEasing)) { -dir * it / 3 } + fadeOut(tween(280)))
                 },
                 label = "linuxStandalone"
             ) { server ->
@@ -915,7 +915,7 @@ private fun StepRow(index: Int, title: String, done: Boolean, current: Boolean, 
 
 @Composable
 private fun StepProgress(fraction: Float) {
-    val animated by animateFloatAsState(fraction, animationSpec = tween(300, easing = LinearEasing), label = "stepProgress")
+    val animated by animateFloatAsState(fraction, animationSpec = tween(520, easing = LinearEasing), label = "stepProgress")
     Row(verticalAlignment = Alignment.CenterVertically) {
         LinearProgressIndicator(
             progress = { animated },

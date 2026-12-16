@@ -321,10 +321,10 @@ private fun BoxScope.ChatJumpButton(
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(150)) +
-            slideInVertically(tween(150), initialOffsetY = { enterOffset }) +
-            scaleIn(tween(150), initialScale = 0.94f),
-        exit = fadeOut(tween(120)),
+        enter = fadeIn(tween(360)) +
+            slideInVertically(tween(380, easing = FastOutSlowInEasing), initialOffsetY = { enterOffset }) +
+            scaleIn(tween(380, easing = FastOutSlowInEasing), initialScale = 0.92f),
+        exit = fadeOut(tween(260)),
         modifier = placementModifier
     ) {
         val isScrolling = listState.isScrollInProgress
@@ -341,7 +341,7 @@ private fun BoxScope.ChatJumpButton(
         }
         val buttonAlpha by animateFloatAsState(
             targetValue = if (dimmed) config.idleOpacity else 1f,
-            animationSpec = tween(if (dimmed) 220 else 90),
+            animationSpec = tween(if (dimmed) 420 else 180),
             label = "Jump button opacity"
         )
         Surface(

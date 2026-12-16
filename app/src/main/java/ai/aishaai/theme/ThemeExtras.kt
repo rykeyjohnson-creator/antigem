@@ -72,6 +72,9 @@ object ThemeExtras {
 
 /** The drawn wallpaper of the theme [id], or null when it has none. */
 private fun artOf(id: String): (DrawScope.() -> Unit)? = when (id) {
+    // Aisha signature aura
+    "aisha_obsidian" -> DrawScope::aishaObsidian
+    "aisha_pearl" -> DrawScope::aishaPearl
     // dark worlds
     "starry_night" -> DrawScope::starryNight
     "nebula" -> DrawScope::nebula

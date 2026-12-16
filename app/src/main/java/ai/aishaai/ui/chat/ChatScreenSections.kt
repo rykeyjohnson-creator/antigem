@@ -1396,8 +1396,8 @@ internal fun BoxScope.ChatFloatingOverlays(
 ) {
     AnimatedVisibility(
         visible = showArtifactsDrawer,
-        enter = fadeIn(animationSpec = tween(420, easing = FastOutSlowInEasing)),
-        exit = fadeOut(animationSpec = tween(320, easing = FastOutSlowInEasing)),
+        enter = fadeIn(animationSpec = tween(520, easing = FastOutSlowInEasing)),
+        exit = fadeOut(animationSpec = tween(400, easing = FastOutSlowInEasing)),
         modifier = Modifier.fillMaxSize().zIndex(90000f)
     ) {
         Box(
@@ -1412,8 +1412,8 @@ internal fun BoxScope.ChatFloatingOverlays(
         ) {
             AnimatedVisibility(
                 visible = showArtifactsDrawer,
-                enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(520, easing = FastOutSlowInEasing)),
-                exit = slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(400, easing = FastOutSlowInEasing)),
+                enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(620, easing = FastOutSlowInEasing)),
+                exit = slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(480, easing = FastOutSlowInEasing)),
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
@@ -1429,8 +1429,8 @@ internal fun BoxScope.ChatFloatingOverlays(
 
     AnimatedVisibility(
         visible = currentToast != null,
-        enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(460, easing = FastOutSlowInEasing)) + fadeIn(tween(380)),
-        exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(340, easing = FastOutSlowInEasing)) + fadeOut(tween(280)),
+        enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(540, easing = FastOutSlowInEasing)) + fadeIn(tween(460)),
+        exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(400, easing = FastOutSlowInEasing)) + fadeOut(tween(340)),
         modifier = Modifier.align(Alignment.BottomCenter).zIndex(99999f)
     ) {
         currentToast?.let { toast ->

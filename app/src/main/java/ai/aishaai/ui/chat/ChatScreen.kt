@@ -321,10 +321,10 @@ private fun BoxScope.ChatJumpButton(
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(360)) +
-            slideInVertically(tween(380, easing = FastOutSlowInEasing), initialOffsetY = { enterOffset }) +
-            scaleIn(tween(380, easing = FastOutSlowInEasing), initialScale = 0.92f),
-        exit = fadeOut(tween(260)),
+        enter = fadeIn(tween(460)) +
+            slideInVertically(tween(480, easing = FastOutSlowInEasing), initialOffsetY = { enterOffset }) +
+            scaleIn(tween(480, easing = FastOutSlowInEasing), initialScale = 0.88f),
+        exit = fadeOut(tween(340)),
         modifier = placementModifier
     ) {
         val isScrolling = listState.isScrollInProgress
@@ -353,6 +353,7 @@ private fun BoxScope.ChatJumpButton(
                 .clickable(role = Role.Button) { onJump() },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp).copy(alpha = config.defaultOpacity),
+            shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
         ) {
             Box(

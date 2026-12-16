@@ -667,3 +667,17 @@ internal fun DrawScope.aishaPearl() {
     glow(Offset(size.width * 0.14f, size.height * 0.90f), size.width * 0.58f, Color(0x1FDB2777))
     glow(Offset(size.width * 0.82f, size.height * 0.94f), size.width * 0.40f, Color(0x18D97706))
 }
+
+/** Sunset Peach: warm pastel peach and coral twilight corner glows matching Aisha's sunset look. */
+internal fun DrawScope.aishaSunsetLight() {
+    glow(Offset(size.width * 0.88f, size.height * 0.08f), size.width * 0.68f, Color(0x33E96436))
+    glow(Offset(size.width * 0.14f, size.height * 0.86f), size.width * 0.64f, Color(0x24C2415E))
+    glow(Offset(size.width * 0.80f, size.height * 0.94f), size.width * 0.48f, Color(0x1FD97706))
+}
+
+/** Sunset Obsidian: deep plum-twilight night with warm coral and rose aura glows. */
+internal fun DrawScope.aishaSunsetDark() {
+    glow(Offset(size.width * 0.88f, size.height * 0.10f), size.width * 0.66f, Color(0x3DF47448))
+    glow(Offset(size.width * 0.12f, size.height * 0.88f), size.width * 0.62f, Color(0x30FB7185))
+    glow(Offset(size.width * 0.78f, size.height * 0.92f), size.width * 0.44f, Color(0x22FBBF24))
+}

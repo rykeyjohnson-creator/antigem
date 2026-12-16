@@ -831,7 +831,7 @@ internal fun ChatFeedListSection(
                             AssistantMessageFooter(
                                 message = feedItem.message,
                                 showStats = showMessageStats,
-                                modifier = Modifier.animateItem(fadeInSpec = tween(440, easing = FastOutSlowInEasing), placementSpec = null, fadeOutSpec = null),
+                                modifier = Modifier.animateItem(fadeInSpec = tween(560, easing = FastOutSlowInEasing), placementSpec = null, fadeOutSpec = null),
                                 isDevModeEnabled = isDevModeEnabled,
                                 canRetry = !isReadOnlyChat,
                                 onRetry = { targetMsg ->
@@ -879,7 +879,7 @@ internal fun ChatFeedListSection(
                             else ai.aishaai.ui.components.AgyAccent,
                             compacting = (isClaudeChat && claudeCompacting) || (isAgyChat && agyCompacting),
                             claude = isClaudeChat,
-                            modifier = Modifier.animateItem(fadeInSpec = tween(380, easing = FastOutSlowInEasing), placementSpec = null, fadeOutSpec = null)
+                            modifier = Modifier.animateItem(fadeInSpec = tween(480, easing = FastOutSlowInEasing), placementSpec = null, fadeOutSpec = null)
                         )
                     }
                 }
@@ -1283,8 +1283,8 @@ internal fun ChatSettingsOverlay(
 
     AnimatedVisibility(
         visible = visible,
-        enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(540, easing = FastOutSlowInEasing)) + fadeIn(animationSpec = tween(420)),
-        exit = slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(420, easing = FastOutLinearInEasing)) + fadeOut(animationSpec = tween(320)),
+        enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(640, easing = FastOutSlowInEasing)) + fadeIn(animationSpec = tween(520)),
+        exit = slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(480, easing = FastOutLinearInEasing)) + fadeOut(animationSpec = tween(380)),
         modifier = Modifier.fillMaxSize()
     ) {
         SettingsDialog(

@@ -693,11 +693,11 @@ fun ChatInputBar(
                 shape = RoundedCornerShape(28.dp),
                 color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.78f) else cardColor,
                 contentColor = contentColorFor(cardColor),
-                tonalElevation = 2.dp,
-                shadowElevation = 6.dp,
+                tonalElevation = 4.dp,
+                shadowElevation = 12.dp,
                 border = BorderStroke(
                     1.dp,
-                    AppColors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
+                    AppColors.primary.copy(alpha = if (isDark) 0.34f else 0.26f)
                 )
             ) {
                 if (isRecordingAudio) {

@@ -38,6 +38,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -461,9 +462,15 @@ fun UserMessageBubble(
             modifier = Modifier
                 .widthIn(max = 330.dp)
                 .bringIntoViewRequester(bubbleBringIntoView)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = bubbleShape,
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                )
                 .clip(bubbleShape)
                 .background(ai.aishaai.theme.AppColors.userBubble)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), bubbleShape)
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), bubbleShape)
                 // TalkBack: the actions under the bubble are also in its actions menu (no need to open the row).
                 // A heading: TalkBack's heading navigation jumps prompt to prompt in a long chat (the reply follows each)
                 .semantics {

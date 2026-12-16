@@ -10,8 +10,12 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -59,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -165,16 +170,34 @@ internal fun HeroCircle(tint: Color, size: Int = 76, content: @Composable BoxSco
         delay(120)
         pop.animateTo(1f, spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow))
     }
+    val drift = rememberInfiniteTransition(label = "hero3d")
+    val tiltY by drift.animateFloat(
+        initialValue = -7f,
+        targetValue = 7f,
+        animationSpec = infiniteRepeatable(tween(3600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "heroTiltY"
+    )
+    val tiltX by drift.animateFloat(
+        initialValue = 3f,
+        targetValue = -3f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "heroTiltX"
+    )
+    val camDist = with(LocalDensity.current) { 12f * density }
     Box(
         Modifier
             .size(size.dp)
             .graphicsLayer {
-                val s = 0.6f + 0.4f * pop.value
+                val s = 0.58f + 0.42f * pop.value
                 scaleX = s; scaleY = s
                 alpha = pop.value.coerceIn(0f, 1f)
+                cameraDistance = camDist
+                rotationY = tiltY
+                rotationX = tiltX
             }
+            .shadow(10.dp, CircleShape, ambientColor = tint.copy(alpha = 0.45f), spotColor = tint.copy(alpha = 0.55f))
             .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.30f), tint.copy(alpha = 0.07f)))),
+            .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.34f), tint.copy(alpha = 0.08f)))),
         contentAlignment = Alignment.Center,
         content = content
     )
@@ -204,13 +227,20 @@ internal fun HeroIcon(icon: ImageVector, tint: Color, size: Int = 76) {
 internal fun Modifier.staggerIn(index: Int): Modifier {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(140L + index * 70L)
-        p.animateTo(1f, tween(520, easing = EnterEasing))
+        delay(140L + index * 85L)
+        p.animateTo(1f, tween(680, easing = EnterEasing))
     }
-    val shift = with(LocalDensity.current) { 10.dp.toPx() }
+    val density = LocalDensity.current
+    val shift = with(density) { 14.dp.toPx() }
+    val camDist = with(density) { 14f * density.density }
     return this.graphicsLayer {
         alpha = p.value
         translationY = (1f - p.value) * shift
+        cameraDistance = camDist
+        rotationX = (1f - p.value) * 14f
+        val s = 0.93f + 0.07f * p.value
+        scaleX = s
+        scaleY = s
     }
 }
 
@@ -257,9 +287,11 @@ internal fun SetupTextButton(text: String, onClick: () -> Unit, modifier: Modifi
 @Composable
 internal fun SetupCard(modifier: Modifier = Modifier, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = tint?.copy(alpha = 0.08f) ?: AppColors.card,
-        border = BorderStroke(1.dp, tint?.copy(alpha = 0.35f) ?: AppColors.border.copy(alpha = 0.6f)),
+        tonalElevation = 2.dp,
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, tint?.copy(alpha = 0.35f) ?: AppColors.border.copy(alpha = 0.65f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp), content = content)

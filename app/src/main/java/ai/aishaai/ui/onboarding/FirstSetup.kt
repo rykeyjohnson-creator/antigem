@@ -68,10 +68,14 @@ object FirstSetup {
         prefs?.edit()?.apply { if (value == null) remove(KEY_LINUX) else putString(KEY_LINUX, value.name) }?.apply()
     }
 
-    /** The agents ticked on the agents step (applied when the setup finishes); empty until then. */
+    /** The agents ticked on the agents step (applied when the setup finishes); Antigravity and OpenCode by default. */
     val agents: Set<AgentKind>
-        get() = prefs?.getStringSet(KEY_AGENTS, null).orEmpty()
-            .mapNotNull { n -> AgentKind.entries.firstOrNull { it.name == n } }.toSet()
+        get() {
+            val p = prefs
+            if (p == null || !p.contains(KEY_AGENTS)) return setOf(AgentKind.AGY, AgentKind.OPENCODE)
+            return p.getStringSet(KEY_AGENTS, null).orEmpty()
+                .mapNotNull { n -> AgentKind.entries.firstOrNull { it.name == n } }.toSet()
+        }
 
     fun setAgents(value: Set<AgentKind>) {
         prefs?.edit()?.putStringSet(KEY_AGENTS, value.map { it.name }.toSet())?.apply()

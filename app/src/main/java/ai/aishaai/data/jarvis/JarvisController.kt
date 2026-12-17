@@ -256,9 +256,11 @@ object JarvisController {
         app = application
         vm = viewModel
         JarvisPreferences.init(app)
+        ai.aishaai.data.voicestudio.VoiceStudioPreferences.init(app)
         JarvisManagers.init(app)
         loadLog()
         JarvisVoice.init(app)
+        configureLiveCallbacks()
         // the microphone is never open after a restart until the user starts it again
         JarvisPreferences.handsFree.set(false)
         JarvisTasks.start(application, scope)
@@ -277,6 +279,7 @@ object JarvisController {
             showNotice(L.jarvis.controller.pickTheAgentJarvisTalksTo, "agent")
         }
         if (!on) {
+            ai.aishaai.data.jarvis.live.AishaLiveController.stop()
             setHandsFree(false)
             stopEverything()
             panelOpen.value = false
@@ -296,6 +299,7 @@ object JarvisController {
             return
         }
         setHandsFree(false)
+        ai.aishaai.data.jarvis.live.AishaLiveController.stop()
         cancelCapture()
         JarvisVoice.stop()
         quietUntil = 0L
@@ -311,11 +315,17 @@ object JarvisController {
             if (!hasMic()) { showNotice(L.jarvis.controller.allowTheMicrophoneFirst, "mic"); JarvisPreferences.handsFree.set(false); return }
             try {
                 JarvisService.start(app)
+                if (JarvisPreferences.liveEnabled.value && JarvisPreferences.liveApiKey.value.isNotBlank()) {
+                    ai.aishaai.data.jarvis.live.AishaLiveController.start(app, scope, keep24x7 = true)
+                }
             } catch (_: RuntimeException) {
                 JarvisPreferences.handsFree.set(false)
                 showProblem(L.jarvis.service.handsFreeCouldntStartAndroidDoesnt)
             }
         } else {
+            if (ai.aishaai.data.jarvis.live.AishaLiveController.isActive && !JarvisPreferences.live24x7.value) {
+                ai.aishaai.data.jarvis.live.AishaLiveController.stop()
+            }
             stopWake()
             JarvisService.stop()
         }
@@ -350,13 +360,17 @@ object JarvisController {
 
     /** 0..1 live level of whatever is making sound right now (microphone while listening, voice while speaking). */
     fun level(): Float = when {
+        ai.aishaai.data.jarvis.live.AishaLiveController.isActive -> ai.aishaai.data.jarvis.live.AishaLiveController.level.value
         listening.value -> activeStt?.latestAmplitude?.value ?: 0.1f
         JarvisVoice.speaking.value -> JarvisVoice.level.value
         isSpeaking() -> 0.35f
         else -> 0f
     }
 
-    private fun isSpeaking(): Boolean = JarvisVoice.speaking.value || System.currentTimeMillis() < quietUntil
+    private fun isSpeaking(): Boolean =
+        JarvisVoice.speaking.value ||
+            ai.aishaai.data.jarvis.live.AishaLiveController.livePhase.value == ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.SPEAKING ||
+            System.currentTimeMillis() < quietUntil
 
     /** A jarvis_mcp tool was called (the tools are connected). */
     fun onToolCall(name: String) {
@@ -374,11 +388,26 @@ object JarvisController {
         while (scope.isActive) {
             try {
                 val enabled = JarvisPreferences.enabled.value
+                val liveActive = ai.aishaai.data.jarvis.live.AishaLiveController.isActive
+                val liveState = ai.aishaai.data.jarvis.live.AishaLiveController.livePhase.value
+                if (liveActive) {
+                    val userLine = ai.aishaai.data.jarvis.live.AishaLiveController.userTranscript.value
+                    val botLine = ai.aishaai.data.jarvis.live.AishaLiveController.assistantTranscript.value
+                    if (userLine.isNotBlank() && _heard.value != userLine) _heard.value = userLine
+                    if (botLine.isNotBlank() && _said.value != botLine) _said.value = botLine
+                }
                 val speaking = isSpeaking()
-                val isBusy = enabled && computeBusy()
+                val isBusy = enabled && (computeBusy() || (liveActive && (liveState == ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.CONNECTING || liveState == ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.THINKING)))
                 busy.value = isBusy
                 val p = when {
                     !enabled -> Phase.OFF
+                    liveActive -> when (liveState) {
+                        ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.LISTENING -> Phase.LISTENING
+                        ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.SPEAKING -> Phase.SPEAKING
+                        ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.CONNECTING,
+                        ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.THINKING -> Phase.THINKING
+                        else -> if (!ai.aishaai.data.jarvis.live.AishaLiveController.muted.value && _heard.value.isNotBlank()) Phase.LISTENING else Phase.IDLE
+                    }
                     listening.value -> Phase.LISTENING
                     speaking -> Phase.SPEAKING
                     isBusy -> Phase.THINKING
@@ -782,6 +811,10 @@ object JarvisController {
      */
     fun onTaskEvent(t: JarvisTasks.Task, kind: String, detail: String) {
         if (!JarvisPreferences.enabled.value) return
+        if (ai.aishaai.data.jarvis.live.AishaLiveController.isActive) {
+            val summary = "${t.title} (${t.agent.name.lowercase()}) $kind: ${firstSentence(detail.removePrefix("…"), 180)}"
+            ai.aishaai.data.jarvis.live.AishaLiveController.notifyTaskEvent(summary)
+        }
         val owner = JarvisManagers.ownerOrVoice(t.owner)
         val line = when (kind) { "done" -> L.jarvis.controller.doneTitle(t.title); "failed" -> L.jarvis.controller.failedTitle(t.title); else -> L.jarvis.controller.stuckTitle(t.title) }.take(60)
         if (owner == JarvisManagers.VOICE) postStatus(line, explicit = false) else JarvisManagers.setStatus(owner, line)
@@ -872,6 +905,27 @@ object JarvisController {
     /** The mic button: start listening, stop speaking, or send what has been heard so far. */
     fun onMicPressed(origin: Origin = Origin.BUTTON) {
         if (!JarvisPreferences.enabled.value) return
+        if (JarvisPreferences.liveEnabled.value) {
+            val live = ai.aishaai.data.jarvis.live.AishaLiveController
+            if (live.isActive) {
+                when (live.livePhase.value) {
+                    ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.SPEAKING -> live.interruptPlayback()
+                    else -> live.toggleMute()
+                }
+                return
+            }
+            if (JarvisPreferences.liveApiKey.value.isBlank()) {
+                showNotice(L.jarvis.settings.liveApiKeyMissingNotice, "voice")
+                return
+            }
+            if (!hasMic()) {
+                showNotice(L.jarvis.controller.allowTheMicrophoneFirst, "mic")
+                return
+            }
+            JarvisVoice.stop()
+            live.start(app, scope, keep24x7 = JarvisPreferences.live24x7.value)
+            return
+        }
         when {
             listening.value -> finishListening()
             isSpeaking() -> { silence(); startListening(origin = origin) }
@@ -1164,6 +1218,7 @@ object JarvisController {
         inConversation = false
         listenAfterRequested = false
         quietUntil = 0L
+        ai.aishaai.data.jarvis.live.AishaLiveController.interruptPlayback()
         JarvisVoice.stop()
     }
 
@@ -1291,6 +1346,10 @@ object JarvisController {
         val t = text.trim()
         if (t.isEmpty() || !JarvisPreferences.enabled.value) return
         val shown = PromptExpansion.collapse(t).trim().ifBlank { t }
+        if (ai.aishaai.data.jarvis.live.AishaLiveController.isActive) {
+            ai.aishaai.data.jarvis.live.AishaLiveController.sendText(shown)
+            return
+        }
         scope.launch {
             pendingAsk?.let { addLog("You", shown); it.complete(shown); return@launch }
             addLog("You", shown)
@@ -1379,6 +1438,7 @@ object JarvisController {
 
     /** Stops speaking, listening and the Jarvis chat's current turn (tasks keep running). */
     fun stopEverything() {
+        ai.aishaai.data.jarvis.live.AishaLiveController.stop()
         JarvisVoice.stop()
         quietUntil = 0L
         cancelListening()
@@ -2594,6 +2654,192 @@ object JarvisController {
         "task" -> JarvisTasks.find(p.chatId)?.let { JarvisManagers.ownerOrVoice(it.owner) == caller } ?: (caller == JarvisManagers.VOICE)
         "manager" -> false
         else -> caller == JarvisManagers.VOICE
+    }
+
+    // ------------------------------------------------------------------ Aisha Round 15 Live bridge
+
+    private fun configureLiveCallbacks() {
+        ai.aishaai.data.jarvis.live.AishaLiveController.hostCallbacks =
+            object : ai.aishaai.data.jarvis.live.AishaLiveController.HostCallbacks {
+                override fun onLog(who: String, text: String) {
+                    addLog(who, text)
+                }
+
+                override fun onNotice(text: String, action: String?) {
+                    showNotice(text, action)
+                }
+
+                override fun onPromptData(): ai.aishaai.data.jarvis.live.AishaLiveController.PromptSnapshot {
+                    val enabled = runCatching { vm.enabledAgents.value }.getOrDefault(emptySet())
+                    val agentsSummary = enabled.joinToString(", ") { it.name }
+                    return ai.aishaai.data.jarvis.live.AishaLiveController.PromptSnapshot(
+                        apiKey = JarvisPreferences.liveApiKey.value,
+                        model = JarvisPreferences.liveModel.value,
+                        voice = JarvisPreferences.liveVoice.value,
+                        language = JarvisPreferences.liveLanguage.value,
+                        personality = JarvisPreferences.livePersonality.value,
+                        userName = JarvisPreferences.liveUserName.value,
+                        memory = JarvisPreferences.memory.value,
+                        aboutUser = JarvisPreferences.aboutUser.value,
+                        agentsSummary = agentsSummary,
+                        voiceStudioReady = ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()
+                    )
+                }
+
+                override suspend fun onExecuteTool(name: String, args: org.json.JSONObject): org.json.JSONObject {
+                    return executeLiveTool(name, args)
+                }
+            }
+    }
+
+    private suspend fun executeLiveTool(name: String, args: org.json.JSONObject): org.json.JSONObject = try {
+        when (name) {
+            "run_coding_task" -> {
+                val goal = args.optString("goal").trim()
+                if (goal.isEmpty()) return org.json.JSONObject().put("error", "goal is required")
+                val enabled = vm.enabledAgents.value.filter { it != AgentKind.LOCAL }
+                val requested = args.optString("agent").trim().uppercase()
+                    .takeIf { it.isNotBlank() }
+                    ?.let { runCatching { AgentKind.valueOf(it) }.getOrNull() }
+                val agent = requested?.takeIf { it in enabled }
+                    ?: JarvisPreferences.agentKind?.takeIf { it in enabled }
+                    ?: enabled.firstOrNull()
+                    ?: return org.json.JSONObject().put("error", "No coding agent enabled")
+                val projArg = args.optString("project").trim()
+                val projPath = if (projArg.isNotBlank()) {
+                    ai.aishaai.data.daemon.IdeApiClient.getProjects()
+                        .firstOrNull { it.name.equals(projArg, true) || it.path == projArg }
+                        ?.path ?: projArg
+                } else {
+                    ai.aishaai.data.daemon.IdeDaemonManager.activeProject.value?.path
+                }
+                val task = JarvisTasks.start(
+                    agent = agent,
+                    goal = goal,
+                    title = goal.take(48),
+                    modelId = null,
+                    projectPath = projPath,
+                    owner = JarvisManagers.VOICE
+                )
+                org.json.JSONObject()
+                    .put("ok", true)
+                    .put("task_id", task.id)
+                    .put("agent", task.agent.name)
+                    .put("title", task.title)
+                    .put("message", "Task started on ${task.agent.name}.")
+            }
+            "check_running_tasks" -> {
+                val list = org.json.JSONArray()
+                JarvisTasks.tasks.value.take(8).forEach { t ->
+                    list.put(
+                        org.json.JSONObject()
+                            .put("id", t.id)
+                            .put("title", t.title)
+                            .put("agent", t.agent.name)
+                            .put("state", t.state.label)
+                            .put("note", t.note)
+                            .put("result", t.result.take(400))
+                    )
+                }
+                org.json.JSONObject().put("ok", true).put("tasks", list)
+            }
+            "send_to_active_chat" -> {
+                val msg = args.optString("message").trim()
+                if (msg.isEmpty()) org.json.JSONObject().put("error", "message is required")
+                else {
+                    if (vm.currentConversation.value == null) {
+                        val a = vm.enabledAgents.value.firstOrNull()
+                        if (a != null) vm.startNewChat(a)
+                    }
+                    val sent = vm.sendMessage(msg)
+                    org.json.JSONObject().put("ok", sent).put("message", if (sent) "Sent to active chat." else "No active chat ready.")
+                }
+            }
+            "generate_voiceover" -> {
+                ai.aishaai.data.voicestudio.VoiceStudioPreferences.ensureInit(app)
+                if (!ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) {
+                    org.json.JSONObject().put("error", "VoiceStudio server URL is not configured in Settings -> VoiceStudio.")
+                } else {
+                    val script = args.optString("text").trim()
+                    if (script.isEmpty()) org.json.JSONObject().put("error", "text is required")
+                    else {
+                        val activeDir = ai.aishaai.data.daemon.IdeDaemonManager.activeProject.value?.path
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { java.io.File(it, "voiceovers") }
+                        ai.aishaai.data.voicestudio.VoiceStudioClient.generateAndSave(
+                            context = app,
+                            text = script,
+                            fileName = args.optString("target_scene").ifBlank { null },
+                            targetDir = activeDir,
+                            voiceOrProfile = args.optString("voice_style").ifBlank { null },
+                            emotion = args.optString("emotion").ifBlank { null }
+                        ).fold(
+                            onSuccess = { r ->
+                                org.json.JSONObject()
+                                    .put("ok", true)
+                                    .put("file", r.file.absolutePath)
+                                    .put("duration_sec", r.durationSec)
+                            },
+                            onFailure = { org.json.JSONObject().put("error", it.message ?: "VoiceStudio failed") }
+                        )
+                    }
+                }
+            }
+            "list_projects" -> {
+                val arr = org.json.JSONArray()
+                ai.aishaai.data.daemon.IdeApiClient.getProjects().forEach { p ->
+                    arr.put(org.json.JSONObject().put("name", p.name).put("path", p.path))
+                }
+                org.json.JSONObject().put("ok", true).put("projects", arr)
+            }
+            "open_app" -> {
+                val query = args.optString("app_name").trim()
+                if (query.isEmpty()) return org.json.JSONObject().put("error", "app_name is required")
+                val pm = app.packageManager
+                val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+                val resolved = pm.queryIntentActivities(launcher, 0).firstOrNull {
+                    it.loadLabel(pm).toString().contains(query, ignoreCase = true)
+                }
+                val pkg = resolved?.activityInfo?.packageName
+                val launch = pkg?.let { pm.getLaunchIntentForPackage(it) }
+                if (launch != null) {
+                    launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    app.startActivity(launch)
+                    org.json.JSONObject().put("ok", true).put("opened", resolved.loadLabel(pm).toString())
+                } else {
+                    org.json.JSONObject().put("error", "App '$query' not found")
+                }
+            }
+            "open_website" -> {
+                val raw = args.optString("url").trim()
+                if (raw.isEmpty()) org.json.JSONObject().put("error", "url is required")
+                else {
+                    val normalized = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(normalized))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    app.startActivity(intent)
+                    org.json.JSONObject().put("ok", true).put("url", normalized)
+                }
+            }
+            "open_settings_page" -> {
+                val sec = args.optString("section").trim().ifBlank { "JARVIS" }
+                requestSettings(sec)
+                org.json.JSONObject().put("ok", true).put("section", sec)
+            }
+            "save_memory" -> {
+                val note = args.optString("note").trim()
+                if (note.isEmpty()) org.json.JSONObject().put("error", "note is required")
+                else {
+                    val cur = JarvisPreferences.memory.value.trim()
+                    val next = if (cur.isBlank()) note else "$cur\n$note"
+                    JarvisPreferences.memory.set(next.take(4000))
+                    org.json.JSONObject().put("ok", true)
+                }
+            }
+            else -> org.json.JSONObject().put("error", "Unknown live tool: $name")
+        }
+    } catch (e: Exception) {
+        org.json.JSONObject().put("error", e.message ?: e.javaClass.simpleName)
     }
 
     // ------------------------------------------------------------------ small cues

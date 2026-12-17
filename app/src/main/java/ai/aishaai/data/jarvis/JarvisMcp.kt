@@ -382,6 +382,18 @@ object JarvisMcp {
             "project" to prop("string", "Link this local folder: project name or path, or \"active\" for the active project"),
             "push" to prop("boolean", "Push the folder's commits right away (default true)"),
             "remote" to prop("string", "Remote name for it (default origin)")))
+        // ---- VoiceStudio (2D animation voiceovers & custom TTS profiles)
+        put(tool("voicestudio_list_voices",
+            "List configured VoiceStudio profiles and preset voices from the connected VoiceStudio server.",
+            emptyList()))
+        put(tool("voicestudio_generate_voiceover",
+            "Generate a voiceover WAV/MP3 audio file via VoiceStudio (ideal for 2D animation dialogue) and save it to disk.",
+            listOf("text"),
+            "text" to prop("string", "Dialogue or narration script to synthesize"),
+            "voice" to prop("string", "Optional profile ID/name or preset voice (default: configured VoiceStudio voice)"),
+            "language" to prop("string", "Optional language code e.g. en, hi (default: configured language)"),
+            "emotion" to prop("string", "Optional emotion or instruct acting tag e.g. happy, excited, sad"),
+            "file_name" to prop("string", "Optional output file base name (without extension)")))
         // ---- session and memory
         put(tool("jarvis_new_session",
             "Start a fresh Jarvis chat on the next message (the user asked to start again, or the chat got long). Never do this by yourself while work is running.",
@@ -621,6 +633,56 @@ object JarvisMcp {
                 "jarvis_github_list_repos" -> githubListRepos(context, args)
                 "jarvis_github_clone" -> githubClone(context, args)
                 "jarvis_github_create_repo" -> githubCreateRepo(context, args)
+                "voicestudio_list_voices" -> {
+                    ai.aishaai.data.voicestudio.VoiceStudioPreferences.ensureInit(context)
+                    if (!ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) {
+                        error("VoiceStudio server URL is not configured. Set it in Settings -> VoiceStudio.")
+                    } else {
+                        val profiles = ai.aishaai.data.voicestudio.VoiceStudioClient.fetchProfiles(context).getOrDefault(emptyList())
+                        val voices = ai.aishaai.data.voicestudio.VoiceStudioClient.fetchVoices(context).getOrDefault(emptyList())
+                        json(JSONObject().apply {
+                            put("profiles", JSONArray().apply {
+                                profiles.forEach { p ->
+                                    put(JSONObject().put("id", p.id).put("name", p.name).put("language", p.language))
+                                }
+                            })
+                            put("voices", JSONArray(voices))
+                        })
+                    }
+                }
+                "voicestudio_generate_voiceover" -> {
+                    ai.aishaai.data.voicestudio.VoiceStudioPreferences.ensureInit(context)
+                    if (!ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) {
+                        error("VoiceStudio server URL is not configured. Set it in Settings -> VoiceStudio.")
+                    } else {
+                        val script = args.optString("text").trim()
+                        if (script.isEmpty()) error("text is required")
+                        else {
+                            val activeProjectDir = IdeDaemonManager.activeProject.value?.path
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let { java.io.File(it, "voiceovers") }
+                            ai.aishaai.data.voicestudio.VoiceStudioClient.generateAndSave(
+                                context = context,
+                                text = script,
+                                fileName = args.optString("file_name").ifBlank { null },
+                                targetDir = activeProjectDir,
+                                voiceOrProfile = args.optString("voice").ifBlank { null },
+                                language = args.optString("language").ifBlank { null },
+                                emotion = args.optString("emotion").ifBlank { null }
+                            ).fold(
+                                onSuccess = { res ->
+                                    json(JSONObject().apply {
+                                        put("file", res.file.absolutePath)
+                                        put("format", res.format)
+                                        put("bytes", res.bytes)
+                                        put("duration_sec", res.durationSec)
+                                    })
+                                },
+                                onFailure = { error(it.message ?: "VoiceStudio synthesis failed") }
+                            )
+                        }
+                    }
+                }
                 "jarvis_new_session" -> {
                     if (textChat) return error("Only the voice Jarvis chat starts over by itself. For a fresh start here the user opens a new Jarvis chat.")
                     JarvisController.newSession(args.optBoolean("carry_over", true))
@@ -688,6 +750,8 @@ object JarvisMcp {
         "jarvis_github_list_repos" -> "Looking at your repositories"
         "jarvis_github_clone" -> "Cloning ${args.optString("repo").substringAfterLast('/').removeSuffix(".git").take(30)}"
         "jarvis_github_create_repo" -> "Creating ${args.optString("name").take(30)} on GitHub"
+        "voicestudio_list_voices" -> "Checking VoiceStudio voices"
+        "voicestudio_generate_voiceover" -> "Generating 2D voiceover"
         "jarvis_new_session" -> "Starting fresh"
         "jarvis_memory_read", "jarvis_memory_write" -> "Updating memory"
         else -> null

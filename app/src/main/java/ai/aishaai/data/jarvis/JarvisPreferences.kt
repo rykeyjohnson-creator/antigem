@@ -73,8 +73,18 @@ object JarvisPreferences {
     /** The note Jarvis keeps across chats (jarvis_memory_write). */
     val memory = pref("memory", "")
 
+    // ---- Aisha Round 15 Live (24x7 Gemini Live real-time voice)
+    val liveEnabled = pref("live_enabled", true)
+    val liveApiKey = pref("live_api_key", "")
+    val liveModel = pref("live_model", ai.aishaai.data.jarvis.live.AishaLiveConstants.DEFAULT_MODEL)
+    val liveVoice = pref("live_voice", ai.aishaai.data.jarvis.live.AishaLiveConstants.DEFAULT_VOICE)
+    val liveLanguage = pref("live_language", ai.aishaai.data.jarvis.live.AishaLiveConstants.DEFAULT_LANGUAGE)
+    val livePersonality = pref("live_personality", ai.aishaai.data.jarvis.live.AishaLiveConstants.PERSONALITY_ASSISTANT)
+    val live24x7 = pref("live_24x7", true)
+    val liveUserName = pref("live_user_name", "")
+
     // ---- voice output
-    /** "android" (device TTS), "google_cloud" or "openai" (any OpenAI-compatible /audio/speech API). */
+    /** "android" (device TTS), "google_cloud", "openai" or "voicestudio". */
     val ttsEngine = pref("tts_engine", "android")
     val ttsVoice = pref("tts_voice", "")
     val ttsLanguage = pref("tts_language", "")

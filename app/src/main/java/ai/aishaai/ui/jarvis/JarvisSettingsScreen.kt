@@ -138,8 +138,10 @@ fun JarvisSettingsScreen(cardBg: Color, cardBorder: BorderStroke, onOpen: (Jarvi
                 row(JarvisSettingsPage.LISTEN, I.Mic, c.accentIndigo, L.jarvis.settings.listeningSending, if (autoSend) L.jarvis.settings.autoSend else L.jarvis.settings.manualSend),
                 row(JarvisSettingsPage.VOICE, I.RecordVoiceOver, c.accentAlt, L.jarvis.settings.voiceOutput, when {
                     quiet -> L.jarvis.settings.quiet
+                    P.liveEnabled.state.collectAsState().value -> "Round 15 · ${P.liveVoice.state.collectAsState().value}"
                     engine == "google_cloud" -> L.jarvis.settings.googleCloud
                     engine == "openai" -> "OpenAI"
+                    engine == "voicestudio" -> "VoiceStudio"
                     else -> L.jarvis.settings.thisDevice
                 })
             ),
@@ -609,6 +611,55 @@ fun JarvisSettingsSectionPage(page: JarvisSettingsPage, cardBg: Color, cardBorde
                 }
             }
             JarvisSettingsPage.VOICE -> {
+                val liveOn by P.liveEnabled.state.collectAsState()
+                val liveKey by P.liveApiKey.state.collectAsState()
+                val live24 by P.live24x7.state.collectAsState()
+                val liveVoice by P.liveVoice.state.collectAsState()
+                val liveLang by P.liveLanguage.state.collectAsState()
+                val livePersona by P.livePersonality.state.collectAsState()
+                val liveModel by P.liveModel.state.collectAsState()
+                val liveName by P.liveUserName.state.collectAsState()
+                val livePhase by ai.aishaai.data.jarvis.live.AishaLiveController.livePhase.collectAsState()
+                val liveConnLabel by ai.aishaai.data.jarvis.live.AishaLiveController.connectionLabel.collectAsState()
+
+                JCard(cardBg, cardBorder, L.jarvis.settings.liveTitle) {
+                    SearchableSetting(
+                        SettingsSection.JARVIS_VOICE, L.jarvis.settings.liveEnable, hint = L.jarvis.settings.liveEnableHint,
+                        keywords = "round 15 gemini live 24x7 real time hindi english"
+                    ) {
+                        JSwitch(L.jarvis.settings.liveEnable, L.jarvis.settings.liveEnableHint, liveOn) { P.liveEnabled.set(it) }
+                    }
+                    if (liveOn) {
+                        Text(liveConnLabel, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (livePhase == ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.ERROR) MaterialTheme.colorScheme.error else JarvisCyan)
+                        SearchableSetting(
+                            SettingsSection.JARVIS_VOICE, L.jarvis.settings.liveApiKey, hint = L.jarvis.settings.liveApiKeyHint,
+                            keywords = "gemini api key aiza aq"
+                        ) {
+                            JField(L.jarvis.settings.liveApiKey, liveKey, secret = true) { P.liveApiKey.set(it) }
+                        }
+                        JHint(L.jarvis.settings.liveApiKeyHint)
+                        SearchableSetting(
+                            SettingsSection.JARVIS_VOICE, L.jarvis.settings.liveAlwaysOn, hint = L.jarvis.settings.liveAlwaysOnHint,
+                            keywords = "24x7 background keep awake reconnect"
+                        ) {
+                            JSwitch(L.jarvis.settings.liveAlwaysOn, L.jarvis.settings.liveAlwaysOnHint, live24) { P.live24x7.set(it) }
+                        }
+                        Text(L.jarvis.settings.liveVoice, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        JChips(ai.aishaai.data.jarvis.live.AishaLiveConstants.SUPPORTED_VOICES.map { it to it }, liveVoice) { P.liveVoice.set(it) }
+                        JHint(L.jarvis.settings.liveVoiceHint)
+                        Text(L.jarvis.settings.liveLanguage, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        JChips(ai.aishaai.data.jarvis.live.AishaLiveConstants.SUPPORTED_LANGUAGES.map { it to it }, liveLang) { P.liveLanguage.set(it) }
+                        JHint(L.jarvis.settings.liveLanguageHint)
+                        Text(L.jarvis.settings.livePersonality, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        JChips(ai.aishaai.data.jarvis.live.AishaLiveConstants.SUPPORTED_PERSONALITIES.map { it to it }, livePersona) { P.livePersonality.set(it) }
+                        JHint(L.jarvis.settings.livePersonalityHint)
+                        Text(L.jarvis.settings.liveModel, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        JChips(ai.aishaai.data.jarvis.live.AishaLiveConstants.SUPPORTED_MODELS.map { it to it.removePrefix("models/") }, liveModel) { P.liveModel.set(it) }
+                        JField(L.jarvis.settings.liveUserName, liveName) { P.liveUserName.set(it) }
+                        JHint(L.jarvis.settings.liveStatusHint)
+                    }
+                }
+
                 JCard(cardBg, cardBorder, "") {
                     val quiet by P.quietMode.state.collectAsState()
                     SearchableSetting(
@@ -618,10 +669,15 @@ fun JarvisSettingsSectionPage(page: JarvisSettingsPage, cardBg: Color, cardBorde
                         JSwitch(L.jarvis.settings.quietMode, L.jarvis.settings.jarvisShowsItsAnswersOnThe, quiet) { P.quietMode.set(it) }
                     }
                     val engine by P.ttsEngine.state.collectAsState()
-                    JChips(listOf("android" to L.jarvis.settings.thisDevice, "google_cloud" to L.jarvis.settings.googleCloud, "openai" to "OpenAI-compatible"), engine) { P.ttsEngine.set(it) }
+                    JChips(listOf("android" to L.jarvis.settings.thisDevice, "google_cloud" to L.jarvis.settings.googleCloud, "openai" to "OpenAI-compatible", "voicestudio" to "VoiceStudio"), engine) { P.ttsEngine.set(it) }
                     val voice by P.ttsVoice.state.collectAsState()
                     val language by P.ttsLanguage.state.collectAsState()
-                    if (engine == "android") {
+                    if (engine == "voicestudio") {
+                        JHint(L.jarvis.settings.voiceStudioHint)
+                        OutlinedButton(onClick = { JarvisController.requestSettings("VOICESTUDIO") }) {
+                            Text(L.jarvis.settings.voiceStudioOpen)
+                        }
+                    } else if (engine == "android") {
                         var voices by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
                         var menu by remember { mutableStateOf(false) }
                         LaunchedEffect(Unit) { voices = runCatching { JarvisVoice.deviceVoices() }.getOrDefault(emptyList()) }

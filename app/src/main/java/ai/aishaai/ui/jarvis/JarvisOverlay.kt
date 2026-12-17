@@ -166,6 +166,7 @@ fun JarvisOverlay() {
         when {
             action == "mic" -> micLauncher.launch(Manifest.permission.RECORD_AUDIO)
             action == "agent" -> JarvisController.requestSettings("JARVIS_AGENT")
+            action == "voice" -> JarvisController.requestSettings("JARVIS_VOICE")
             // a Jarvis chat waits for the user: open it
             action.startsWith("chat:") -> {
                 JarvisController.panelOpen.value = false

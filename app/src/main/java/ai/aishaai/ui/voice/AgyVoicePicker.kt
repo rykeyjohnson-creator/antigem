@@ -165,7 +165,7 @@ private fun PickerContent(
                             voice = v, phase = AgyVoiceCall.Phase.LIVE, micLevel = 0f, voiceLevel = level,
                             modifier = Modifier.size(280.dp)
                         )
-                        Text(v.name, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text(v.label, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
                         Text(v.tone, color = Color.White.copy(alpha = 0.65f), fontSize = 15.sp)
                         Spacer(Modifier.height(16.dp))
@@ -217,7 +217,7 @@ private fun PickerContent(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(52.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(actionLabel(current.name), color = Color(0xFF07080C), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(actionLabel(current.label), color = Color(0xFF07080C), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.height(10.dp))

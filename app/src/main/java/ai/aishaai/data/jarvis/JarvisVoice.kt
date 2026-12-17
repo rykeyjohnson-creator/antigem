@@ -170,7 +170,7 @@ object JarvisVoice {
         for (chunk in chunks(text)) {
             val engine = JarvisPreferences.ttsEngine.value
             val ok = when (engine) {
-                "google_cloud", "openai" -> playOnline(engine, chunk)
+                "google_cloud", "openai", "voicestudio" -> playOnline(engine, chunk)
                 else -> false
             }
             if (!ok) speakAndroid(chunk)
@@ -290,6 +290,26 @@ object JarvisVoice {
     // ---- online voices
 
     private suspend fun playOnline(engine: String, text: String): Boolean {
+        if (engine == "voicestudio") {
+            return try {
+                ai.aishaai.data.voicestudio.VoiceStudioPreferences.ensureInit(app)
+                if (!ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) {
+                    _lastError.value = "VoiceStudio server URL is not set."
+                    return false
+                }
+                val bytes = ai.aishaai.data.voicestudio.VoiceStudioClient.synthesizeBytes(app, text).getOrNull()
+                if (bytes == null || bytes.isEmpty()) return false
+                _lastError.value = null
+                playBytes(bytes)
+                true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "voicestudio voice failed: ${e.message}")
+                _lastError.value = "VoiceStudio failed (${e.message}); used the device voice."
+                false
+            }
+        }
         val key = JarvisPreferences.ttsApiKey.value.trim()
         if (key.isBlank()) {
             _lastError.value = L.jarvis.voice.noApiKeySetForThe

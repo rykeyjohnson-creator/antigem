@@ -72,14 +72,29 @@ object VoiceStudioClient {
 
     private class HttpException(val code: Int, message: String) : IOException(message)
 
-    fun isConfigured(): Boolean = VoiceStudioPreferences.serverUrl.value.trim().isNotBlank()
+    fun isBuiltinMode(): Boolean = VoiceStudioPreferences.mode.value != "server"
+
+    fun isConfigured(): Boolean = isBuiltinMode() || VoiceStudioPreferences.serverUrl.value.trim().isNotBlank()
 
     suspend fun testConnection(context: Context): Result<ServerStatus> = safeIo {
         VoiceStudioPreferences.ensureInit(context)
+        if (isBuiltinMode()) {
+            val installedCount = VoiceStudioLocalEngine.VOICES.count {
+                VoiceStudioLocalEngine.isVoiceInstalled(context, it.id)
+            }
+            val detail = "Built-in VoiceStudio Ready (Sherpa-ONNX Piper Hindi + English · $installedCount/${VoiceStudioLocalEngine.VOICES.size} voices downloaded)"
+            return@safeIo ServerStatus(
+                reachable = true,
+                detail = detail,
+                profilesCount = 0,
+                voicesCount = VoiceStudioLocalEngine.VOICES.size
+            )
+        }
         val base = requireBaseUrl()
         val infoSummary = fetchSystemInfoBestEffort(base)
-        val profiles = fetchProfilesSync(base)
-        val voices = runCatching { fetchVoicesSync(base) }.getOrDefault(emptyList())
+        val profiles = runCatching { fetchProfilesSync(base) }.getOrDefault(emptyList())
+        val voices = runCatching { fetchVoicesSync(base) }
+            .getOrElse { fetchOpenAiModelsAsVoicesBestEffort(base) }
         val detail = buildString {
             append("Connected")
             if (infoSummary.isNotBlank()) append(" ($infoSummary)")
@@ -95,11 +110,15 @@ object VoiceStudioClient {
 
     suspend fun fetchProfiles(context: Context): Result<List<VoiceProfile>> = safeIo {
         VoiceStudioPreferences.ensureInit(context)
+        if (isBuiltinMode()) return@safeIo emptyList()
         fetchProfilesSync(requireBaseUrl())
     }
 
     suspend fun fetchVoices(context: Context): Result<List<String>> = safeIo {
         VoiceStudioPreferences.ensureInit(context)
+        if (isBuiltinMode()) {
+            return@safeIo listOf("default") + VoiceStudioLocalEngine.VOICES.map { it.id }
+        }
         fetchVoicesSync(requireBaseUrl())
     }
 
@@ -113,7 +132,7 @@ object VoiceStudioClient {
         format: String = "wav"
     ): Result<ByteArray> = safeIo {
         VoiceStudioPreferences.ensureInit(context)
-        synthesizeInternal(text, voiceOrProfile, language, emotion, speed, format).bytes
+        synthesizeInternal(context, text, voiceOrProfile, language, emotion, speed, format).bytes
     }
 
     suspend fun generateAndSave(
@@ -128,7 +147,7 @@ object VoiceStudioClient {
         format: String = VoiceStudioPreferences.outputFormat.value
     ): Result<GeneratedAudio> = safeIo {
         VoiceStudioPreferences.ensureInit(context)
-        val res = synthesizeInternal(text, voiceOrProfile, language, emotion, speed, format)
+        val res = synthesizeInternal(context, text, voiceOrProfile, language, emotion, speed, format)
         val dir = resolveOutputDir(context, targetDir)
         if (!dir.exists() && !dir.mkdirs()) {
             throw IOException("Could not create output folder: ${dir.absolutePath}")
@@ -292,7 +311,19 @@ object VoiceStudioClient {
         }
     }
 
-    private fun synthesizeInternal(
+    private fun fetchOpenAiModelsAsVoicesBestEffort(base: String): List<String> {
+        return runCatching {
+            val req = Request.Builder().url("$base/v1/models").withAuth().get().build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching emptyList()
+                val arr = JSONObject(resp.body?.string().orEmpty().ifBlank { "{}" }).optJSONArray("data") ?: return@runCatching emptyList()
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotBlank() } }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private suspend fun synthesizeInternal(
+        context: Context,
         text: String,
         voiceOrProfile: String?,
         language: String?,
@@ -302,12 +333,30 @@ object VoiceStudioClient {
     ): SynthesizeResponse {
         val cleanText = text.trim()
         if (cleanText.isEmpty()) throw IllegalArgumentException("Dialogue text cannot be empty")
-        val base = requireBaseUrl()
         val prefs = VoiceStudioPreferences
-        val effFormat = format.trim().lowercase().ifBlank { "wav" }
         val effLang = (language ?: prefs.language.value).trim()
-        val effEmotion = (emotion ?: prefs.emotion.value).trim()
         val effSpeed = (speed ?: prefs.speed.value).coerceIn(0.25f, 4.0f)
+
+        if (isBuiltinMode()) {
+            val reqVoice = voiceOrProfile?.trim()?.takeIf { it.isNotBlank() } ?: prefs.presetVoice.value
+            val (wavBytes, durSec) = VoiceStudioLocalEngine.synthesizeWav(
+                context = context,
+                text = cleanText,
+                voiceOrProfile = reqVoice,
+                language = effLang,
+                speed = effSpeed
+            )
+            return SynthesizeResponse(
+                bytes = wavBytes,
+                format = "wav",
+                audioId = "",
+                durationSec = String.format(java.util.Locale.US, "%.2f", durSec)
+            )
+        }
+
+        val base = requireBaseUrl()
+        val effFormat = format.trim().lowercase().ifBlank { "wav" }
+        val effEmotion = (emotion ?: prefs.emotion.value).trim()
         val effEngine = prefs.engine.value.trim()
 
         val (profileId, presetVoice) = resolveVoiceTarget(voiceOrProfile, prefs)
@@ -468,7 +517,7 @@ object VoiceStudioClient {
         return if (lower.endsWith(".$ext")) cleaned else "$cleaned.$ext"
     }
 
-    private suspend inline fun <T> safeIo(crossinline block: () -> T): Result<T> =
+    private suspend inline fun <T> safeIo(crossinline block: suspend () -> T): Result<T> =
         withContext(Dispatchers.IO) {
             try {
                 Result.success(block())

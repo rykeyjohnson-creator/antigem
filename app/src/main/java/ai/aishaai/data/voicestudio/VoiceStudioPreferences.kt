@@ -53,9 +53,11 @@ object VoiceStudioPreferences {
     private fun <T : Any> pref(key: String, default: T): Pref<T> = Pref(key, default).also { all += it }
 
     // ---- server connection
-    /** Base URL of the VoiceStudio FastAPI server, e.g. http://192.168.1.50:8000 or http://127.0.0.1:17493. */
+    /** "builtin" (on-device Sherpa-ONNX Piper Hindi/English, zero key/URL) or "server" (custom FastAPI/PC URL). */
+    val mode = pref("engine_mode", "builtin")
+    /** Base URL of an optional custom VoiceStudio FastAPI server, e.g. http://192.168.1.50:8000. */
     val serverUrl = pref("server_url", "")
-    /** Optional bearer token sent as Authorization: Bearer <apiKey> when non-blank. */
+    /** Optional bearer token sent only when using a protected custom VoiceStudio server. */
     val apiKey = pref("api_key", "")
 
     // ---- voice & style
@@ -65,8 +67,8 @@ object VoiceStudioPreferences {
     val profileName = pref("profile_name", "")
     /** OpenAI/preset voice fallback when no cloned profile is selected. */
     val presetVoice = pref("preset_voice", "default")
-    /** Target language code (e.g. "en", "hi", "ja", or "auto"). */
-    val language = pref("language", "en")
+    /** Target language code (e.g. "auto", "hi", "en"). */
+    val language = pref("language", "auto")
     /** Optional backend engine override (e.g. "omnivoice", "voxcpm2", "cosyvoice"); blank = server default. */
     val engine = pref("engine", "")
     /** Playback/synthesis speed multiplier (0.5f..2.0f). */

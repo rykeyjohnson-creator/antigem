@@ -3,6 +3,7 @@ package ai.aishaai.ui.voicestudio
 import ai.aishaai.data.voicestudio.GeneratedAudio
 import ai.aishaai.data.voicestudio.VoiceProfile
 import ai.aishaai.data.voicestudio.VoiceStudioClient
+import ai.aishaai.data.voicestudio.VoiceStudioLocalEngine
 import ai.aishaai.data.voicestudio.VoiceStudioPreferences
 import ai.aishaai.i18n.L
 import ai.aishaai.ui.components.bouncyVerticalScroll
@@ -128,15 +129,98 @@ private fun ServerConnectionCard(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = VoiceStudioPreferences
+    val mode by prefs.mode.state.collectAsState()
     val serverUrl by prefs.serverUrl.state.collectAsState()
     val apiKey by prefs.apiKey.state.collectAsState()
+    val presetVoice by prefs.presetVoice.state.collectAsState()
+    val downloadStatus by VoiceStudioLocalEngine.downloadStatus.collectAsState()
 
     var showApiKey by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
+    var downloadingId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf<String?>(null) }
     var statusError by remember { mutableStateOf(false) }
 
-    VCard(cardBg, cardBorder, L.voiceStudio.serverConnectionTitle) {
+    VCard(cardBg, cardBorder, L.voiceStudio.modeTitle) {
+        VChips(
+            options = listOf(
+                "builtin" to L.voiceStudio.modeBuiltin,
+                "server" to L.voiceStudio.modeServer
+            ),
+            selected = if (mode == "server") "server" else "builtin"
+        ) { nextMode ->
+            prefs.mode.set(nextMode)
+            statusText = null
+            statusError = false
+        }
+        if (mode != "server") {
+            VHint(L.voiceStudio.builtinReadyHint)
+            downloadStatus?.let { msg ->
+                Text(msg, fontSize = 12.sp, color = VoiceStudioAccent)
+            }
+            VoiceStudioLocalEngine.VOICES.forEach { v ->
+                val installed = remember(v.id, downloadStatus, downloadingId) {
+                    VoiceStudioLocalEngine.isVoiceInstalled(context, v.id)
+                }
+                val isSelected = presetVoice.equals(v.id, ignoreCase = true)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0.08f else 0.04f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(v.label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            if (installed) L.voiceStudio.readyBadge else "${v.sizeMb} MB · Auto-download on first speak",
+                            fontSize = 11.sp,
+                            color = if (installed) Color(0xFF22C55E) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                        )
+                    }
+                    OutlinedButton(
+                        enabled = downloadingId == null,
+                        onClick = {
+                            if (installed) {
+                                prefs.presetVoice.set(v.id)
+                                prefs.language.set(v.language)
+                            } else {
+                                downloadingId = v.id
+                                statusText = null
+                                scope.launch {
+                                    runCatching { VoiceStudioLocalEngine.ensureVoiceReady(context, v.id) }
+                                        .onSuccess {
+                                            prefs.presetVoice.set(v.id)
+                                            statusError = false
+                                            statusText = "${v.label} is ready."
+                                        }
+                                        .onFailure {
+                                            statusError = true
+                                            statusText = it.message ?: "Download failed"
+                                        }
+                                    downloadingId = null
+                                }
+                            }
+                        }
+                    ) {
+                        Text(
+                            when {
+                                downloadingId == v.id -> L.voiceStudio.testingConnection
+                                installed && isSelected -> "Active"
+                                installed -> "Use"
+                                else -> L.voiceStudio.downloadVoice
+                            },
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (mode == "server") VCard(cardBg, cardBorder, L.voiceStudio.serverConnectionTitle) {
         SearchableSetting(
             SettingsSection.VOICESTUDIO,
             L.voiceStudio.serverUrl,
@@ -223,6 +307,18 @@ private fun ServerConnectionCard(
         }
 
         VHint(L.voiceStudio.serverSetupHint)
+    } else if (statusText != null) {
+        val bannerColor = if (statusError) MaterialTheme.colorScheme.error else Color(0xFF22C55E)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(bannerColor.copy(alpha = 0.12f))
+                .border(1.dp, bannerColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                .padding(10.dp)
+        ) {
+            Text(statusText!!, fontSize = 12.sp, color = bannerColor)
+        }
     }
 }
 
@@ -409,7 +505,9 @@ private fun VoiceoverGeneratorCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val mode by VoiceStudioPreferences.mode.state.collectAsState()
     val serverUrl by VoiceStudioPreferences.serverUrl.state.collectAsState()
+    val isReady = mode != "server" || serverUrl.isNotBlank()
     val isPlaying by VoiceStudioClient.isPlaying.collectAsState()
 
     var dialogue by remember { mutableStateOf("") }
@@ -463,7 +561,7 @@ private fun VoiceoverGeneratorCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Button(
-                enabled = !generating && dialogue.isNotBlank() && serverUrl.isNotBlank(),
+                enabled = !generating && dialogue.isNotBlank() && isReady,
                 onClick = {
                     generating = true
                     genError = null

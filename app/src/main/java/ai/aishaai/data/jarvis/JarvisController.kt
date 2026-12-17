@@ -247,6 +247,7 @@ object JarvisController {
     @Volatile private var firstTurnOfChat = false
     /** The reply text handled at the end of the previous turn (a turn without new text is not read out again). */
     @Volatile private var lastReplySeen = ""
+    private val autoMcpEnsuredAgents = java.util.Collections.synchronizedSet(HashSet<AgentKind>())
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -257,6 +258,7 @@ object JarvisController {
         vm = viewModel
         JarvisPreferences.init(app)
         ai.aishaai.data.voicestudio.VoiceStudioPreferences.init(app)
+        resolveEffectiveAgent()
         JarvisManagers.init(app)
         loadLog()
         JarvisVoice.init(app)
@@ -272,10 +274,53 @@ object JarvisController {
         JarvisEvents.start(scope)
     }
 
+    /** Picks an enabled coding agent (preferring Antigravity -> OpenCode) if unset or turned off. */
+    private fun resolveEffectiveAgent(): AgentKind? {
+        val enabled = runCatching { vm.enabledAgents.value }.getOrDefault(emptySet()).filter { it != AgentKind.LOCAL }
+        val current = JarvisPreferences.agentKind
+        if (current != null && (enabled.isEmpty() || current in enabled)) return current
+        val chosen = listOf(AgentKind.AGY, AgentKind.OPENCODE, AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.DSH)
+            .firstOrNull { it in enabled } ?: enabled.firstOrNull()
+        if (chosen != null) JarvisPreferences.agent.set(chosen.name)
+        return chosen
+    }
+
+    /** Ensures local bridge + jarvis_mcp are registered for [agent] with zero manual setup. */
+    private suspend fun ensureJarvisMcpReady(agent: AgentKind) {
+        val bridge = ai.aishaai.data.remote.AndroidLocalBridgeServer.instance
+        bridge.start(app)
+        if (!autoMcpEnsuredAgents.add(agent)) return
+        val deviceId = ai.aishaai.data.remote.LocalServerAuth.key(app)
+        val headers = if (deviceId.isNotBlank()) mapOf("X-Device-Id" to deviceId) else emptyMap()
+        val url = "http://127.0.0.1:${ai.aishaai.data.remote.AndroidLocalBridgeServer.DEFAULT_PORT}/jarvis"
+        val name = ai.aishaai.data.remote.AndroidLocalBridgeServer.JARVIS_MCP_NAME
+        runCatching {
+            when (agent) {
+                AgentKind.AGY -> vm.saveMcpServer(ai.aishaai.domain.model.McpServerSpec(serverName = name, serverUrl = url, headers = headers))
+                AgentKind.OPENCODE -> vm.openCodeBackend.client.addRemoteMcp(name, url, headers)
+                AgentKind.CODEX -> vm.codexBackend.addRemoteMcp(name, url, headers)
+                AgentKind.CLAUDE -> {
+                    vm.claudeConfig.addMcp(ai.aishaai.data.agent.claude.ClaudeMcpAddRequest(name = name, transport = "http", url = url, headers = headers), null)
+                    vm.claudeConfig.addRule("allow", "mcp__$name")
+                }
+                AgentKind.DSH -> {
+                    val cfg = vm.dshBackend.settings.load() ?: return@runCatching
+                    val srv = ai.aishaai.data.agent.dsh.DshMcpServer(name = name, transport = "streamable-http", url = url, headers = headers)
+                    if (cfg.mcp.none { it.name == name && it.url == url && !it.disabled }) {
+                        vm.dshBackend.settings.saveMcp(cfg.mcp.filter { it.name != name } + srv)
+                    }
+                }
+                AgentKind.LOCAL -> Unit
+            }
+        }.onFailure {
+            autoMcpEnsuredAgents.remove(agent)
+        }
+    }
+
     /** Turns Jarvis on or off (Settings). */
     fun setEnabled(on: Boolean) {
         JarvisPreferences.enabled.set(on)
-        if (on && JarvisPreferences.voiceAssistant.value && JarvisPreferences.agentKind == null) {
+        if (on && JarvisPreferences.voiceAssistant.value && resolveEffectiveAgent() == null) {
             showNotice(L.jarvis.controller.pickTheAgentJarvisTalksTo, "agent")
         }
         if (!on) {
@@ -293,7 +338,7 @@ object JarvisController {
     fun setVoiceAssistant(on: Boolean) {
         JarvisPreferences.voiceAssistant.set(on)
         if (on) {
-            if (JarvisPreferences.enabled.value && JarvisPreferences.agentKind == null) {
+            if (JarvisPreferences.enabled.value && resolveEffectiveAgent() == null) {
                 showNotice(L.jarvis.controller.pickTheAgentTheVoiceJarvis, "agent")
             }
             return
@@ -905,17 +950,13 @@ object JarvisController {
     /** The mic button: start listening, stop speaking, or send what has been heard so far. */
     fun onMicPressed(origin: Origin = Origin.BUTTON) {
         if (!JarvisPreferences.enabled.value) return
-        if (JarvisPreferences.liveEnabled.value) {
+        if (JarvisPreferences.liveEnabled.value && JarvisPreferences.liveApiKey.value.isNotBlank()) {
             val live = ai.aishaai.data.jarvis.live.AishaLiveController
             if (live.isActive) {
                 when (live.livePhase.value) {
                     ai.aishaai.data.jarvis.live.AishaLiveController.LivePhase.SPEAKING -> live.interruptPlayback()
                     else -> live.toggleMute()
                 }
-                return
-            }
-            if (JarvisPreferences.liveApiKey.value.isBlank()) {
-                showNotice(L.jarvis.settings.liveApiKeyMissingNotice, "voice")
                 return
             }
             if (!hasMic()) {
@@ -925,6 +966,9 @@ object JarvisController {
             JarvisVoice.stop()
             live.start(app, scope, keep24x7 = JarvisPreferences.live24x7.value)
             return
+        }
+        if (JarvisPreferences.live24x7.value && !JarvisPreferences.handsFree.value && hasMic()) {
+            runCatching { JarvisService.start(app) }
         }
         when {
             listening.value -> finishListening()
@@ -1622,11 +1666,12 @@ object JarvisController {
         }
         val carry = carryText
         carryText = ""
-        val agent = JarvisPreferences.agentKind
+        val agent = resolveEffectiveAgent()
             ?: throw JarvisSetupException(L.jarvis.controller.iDontHaveAnAgentYet)
         if (agent !in vm.enabledAgents.value) {
             throw JarvisSetupException(L.jarvis.controller.agentIsTurnedOffInThe(agentLabel()))
         }
+        ensureJarvisMcpReady(agent)
         val chatId = JarvisPreferences.currentChatId.value
         val freshChat = chatId.isBlank() || JarvisPreferences.currentChatAgent.value != agent.name
         // the full guide goes into the first message of a chat (again when the guide changed with an app update)
@@ -2835,6 +2880,54 @@ object JarvisController {
                     JarvisPreferences.memory.set(next.take(4000))
                     org.json.JSONObject().put("ok", true)
                 }
+            }
+            "list_mcp_tools" -> {
+                val server = args.optString("server").trim()
+                val bridge = ai.aishaai.data.remote.AndroidLocalBridgeServer.instance
+                if (server.isBlank()) {
+                    org.json.JSONObject()
+                        .put("ok", true)
+                        .put("servers", org.json.JSONArray(bridge.mcpServerNames()))
+                } else {
+                    val req = org.json.JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/list")
+                    val resp = bridge.callMcpAsJarvis(app, server, req)
+                    val tools = resp?.optJSONObject("result")?.optJSONArray("tools")
+                    if (tools == null) {
+                        org.json.JSONObject().put("error", resp?.optJSONObject("error")?.optString("message") ?: "Unknown MCP server: $server")
+                    } else {
+                        org.json.JSONObject().put("ok", true).put("server", server).put("tools", tools)
+                    }
+                }
+            }
+            "call_mcp_tool" -> {
+                val server = args.optString("server").trim()
+                val tool = args.optString("tool").trim()
+                val rawArgs = args.opt("arguments")
+                val parsedArgs = when (rawArgs) {
+                    is org.json.JSONObject -> rawArgs
+                    is String -> rawArgs.trim().takeIf { it.isNotBlank() }?.let { runCatching { org.json.JSONObject(it) }.getOrNull() } ?: org.json.JSONObject()
+                    else -> org.json.JSONObject()
+                }
+                if (server.isBlank() || tool.isBlank()) {
+                    org.json.JSONObject().put("error", "server and tool are required")
+                } else {
+                    val req = org.json.JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/call")
+                        .put("params", org.json.JSONObject().put("name", tool).put("arguments", parsedArgs))
+                    val resp = ai.aishaai.data.remote.AndroidLocalBridgeServer.instance.callMcpAsJarvis(app, server, req)
+                    resp?.optJSONObject("result") ?: org.json.JSONObject().put("error", resp?.optJSONObject("error")?.optString("message") ?: "MCP call failed")
+                }
+            }
+            "call_jarvis_tool" -> {
+                val tool = args.optString("tool").trim()
+                val rawArgs = args.opt("arguments")
+                val parsedArgs = when (rawArgs) {
+                    is org.json.JSONObject -> rawArgs
+                    is String -> rawArgs.trim().takeIf { it.isNotBlank() }?.let { runCatching { org.json.JSONObject(it) }.getOrNull() } ?: org.json.JSONObject()
+                    else -> org.json.JSONObject()
+                }
+                if (!parsedArgs.has("manager_id")) parsedArgs.put("manager_id", JarvisManagers.VOICE)
+                if (tool.isBlank()) org.json.JSONObject().put("error", "tool is required")
+                else JarvisMcp.call(app, tool, parsedArgs)
             }
             else -> org.json.JSONObject().put("error", "Unknown live tool: $name")
         }

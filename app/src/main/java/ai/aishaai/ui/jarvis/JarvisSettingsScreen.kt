@@ -138,7 +138,7 @@ fun JarvisSettingsScreen(cardBg: Color, cardBorder: BorderStroke, onOpen: (Jarvi
                 row(JarvisSettingsPage.LISTEN, I.Mic, c.accentIndigo, L.jarvis.settings.listeningSending, if (autoSend) L.jarvis.settings.autoSend else L.jarvis.settings.manualSend),
                 row(JarvisSettingsPage.VOICE, I.RecordVoiceOver, c.accentAlt, L.jarvis.settings.voiceOutput, when {
                     quiet -> L.jarvis.settings.quiet
-                    P.liveEnabled.state.collectAsState().value -> "Round 15 · ${P.liveVoice.state.collectAsState().value}"
+                    P.liveEnabled.state.collectAsState().value && P.liveApiKey.state.collectAsState().value.isNotBlank() -> "Gemini Live · ${P.liveVoice.state.collectAsState().value}"
                     engine == "google_cloud" -> L.jarvis.settings.googleCloud
                     engine == "openai" -> "OpenAI"
                     engine == "voicestudio" -> "VoiceStudio"
@@ -669,7 +669,7 @@ fun JarvisSettingsSectionPage(page: JarvisSettingsPage, cardBg: Color, cardBorde
                         JSwitch(L.jarvis.settings.quietMode, L.jarvis.settings.jarvisShowsItsAnswersOnThe, quiet) { P.quietMode.set(it) }
                     }
                     val engine by P.ttsEngine.state.collectAsState()
-                    JChips(listOf("android" to L.jarvis.settings.thisDevice, "google_cloud" to L.jarvis.settings.googleCloud, "openai" to "OpenAI-compatible", "voicestudio" to "VoiceStudio"), engine) { P.ttsEngine.set(it) }
+                    JChips(listOf("voicestudio" to "VoiceStudio", "android" to L.jarvis.settings.thisDevice, "google_cloud" to L.jarvis.settings.googleCloud, "openai" to "OpenAI-compatible"), engine) { P.ttsEngine.set(it) }
                     val voice by P.ttsVoice.state.collectAsState()
                     val language by P.ttsLanguage.state.collectAsState()
                     if (engine == "voicestudio") {

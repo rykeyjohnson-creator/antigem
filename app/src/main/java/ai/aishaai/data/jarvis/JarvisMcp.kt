@@ -394,6 +394,18 @@ object JarvisMcp {
             "language" to prop("string", "Optional language code e.g. en, hi (default: configured language)"),
             "emotion" to prop("string", "Optional emotion or instruct acting tag e.g. happy, excited, sad"),
             "file_name" to prop("string", "Optional output file base name (without extension)")))
+        // ---- All built-in Aisha Code MCP servers (full system control: browser, terminal, android, notes, theme, language, pet, plugins, mini apps, network)
+        put(tool("jarvis_mcp_list_tools",
+            "List all built-in Aisha Code MCP servers (browser_mcp, terminal_mcp, android_automation_mcp, notes_mcp, theme_mcp, language_mcp, pet_mcp, " +
+                "mini_app_developer_mcp, custom_plugin_developer_mcp, google_flow_mcp, network_mcp) or list every tool on one server.",
+            emptyList(),
+            "server" to prop("string", "Optional MCP server name (omit to list all servers and summaries)")))
+        put(tool("jarvis_mcp_call",
+            "Call any tool on any built-in Aisha Code MCP server (Browser, Terminal, Android Phone Control, Notes, Themes, Languages, Pet, Mini Apps, Plugins, Network).",
+            listOf("server", "tool"),
+            "server" to prop("string", "Target MCP server name (e.g. browser_mcp, terminal_mcp, android_automation_mcp, notes_mcp, theme_mcp, language_mcp, pet_mcp, mini_app_developer_mcp, custom_plugin_developer_mcp, google_flow_mcp, network_mcp)"),
+            "tool" to prop("string", "Exact tool name on that MCP server (discover via jarvis_mcp_list_tools)"),
+            "arguments" to prop("string", "Optional JSON object string of arguments for the tool (e.g. \"{\\\"url\\\":\\\"https://...\\\"}\")")))
         // ---- session and memory
         put(tool("jarvis_new_session",
             "Start a fresh Jarvis chat on the next message (the user asked to start again, or the chat got long). Never do this by yourself while work is running.",
@@ -633,6 +645,8 @@ object JarvisMcp {
                 "jarvis_github_list_repos" -> githubListRepos(context, args)
                 "jarvis_github_clone" -> githubClone(context, args)
                 "jarvis_github_create_repo" -> githubCreateRepo(context, args)
+                "jarvis_mcp_list_tools" -> mcpListTools(context, args.optString("server").trim())
+                "jarvis_mcp_call" -> mcpCallTool(context, args.optString("server").trim(), args.optString("tool").trim(), args.opt("arguments"))
                 "voicestudio_list_voices" -> {
                     ai.aishaai.data.voicestudio.VoiceStudioPreferences.ensureInit(context)
                     if (!ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) {
@@ -752,6 +766,8 @@ object JarvisMcp {
         "jarvis_github_create_repo" -> "Creating ${args.optString("name").take(30)} on GitHub"
         "voicestudio_list_voices" -> "Checking VoiceStudio voices"
         "voicestudio_generate_voiceover" -> "Generating 2D voiceover"
+        "jarvis_mcp_list_tools" -> "Checking ${args.optString("server").ifBlank { "all MCP servers" }}"
+        "jarvis_mcp_call" -> "Running ${args.optString("tool").ifBlank { "MCP tool" }}"
         "jarvis_new_session" -> "Starting fresh"
         "jarvis_memory_read", "jarvis_memory_write" -> "Updating memory"
         else -> null
@@ -1598,7 +1614,7 @@ object JarvisMcp {
             bool("jarvis_quiet_mode", "Show answers instead of speaking them", true, { P.quietMode.value }, { P.quietMode.set(it) }),
             num("jarvis_voice_speed", "Speaking speed", true, 0.5f..2f, { P.ttsRate.value }, { P.ttsRate.set(it) }),
             num("jarvis_voice_pitch", "Voice pitch", true, 0.5f..2f, { P.ttsPitch.value }, { P.ttsPitch.set(it) }),
-            choice("jarvis_voice_engine", "Voice: device, Google Cloud or OpenAI-compatible (online ones need a key in settings)", true, listOf("android", "google_cloud", "openai"), { P.ttsEngine.value }, { P.ttsEngine.set(it) }),
+            choice("jarvis_voice_engine", "Voice: VoiceStudio (built-in/server), device, Google Cloud or OpenAI-compatible", true, listOf("voicestudio", "android", "google_cloud", "openai"), { P.ttsEngine.value }, { P.ttsEngine.set(it) }),
             bool("jarvis_speak_progress", "Say short progress lines during long work", true, { P.speakProgress.value }, { P.speakProgress.set(it) }),
             bool("jarvis_auto_send", "Send by itself when the user pauses (off: only a send phrase, Send or the headset button sends)", true, { P.autoSend.value }, { P.autoSend.set(it) }),
             choice("jarvis_auto_send_style", "With auto send: smart pause (longer when unfinished) or a fixed pause", true, listOf("smart", "pause"), { if (P.sendMode.value == "pause") "pause" else "smart" }, { P.sendMode.set(it) }),
@@ -1919,6 +1935,45 @@ object JarvisMcp {
         if (tab.isModified && !args.optBoolean("discard")) return error("${tab.name} has unsaved changes. Ask the user, then pass discard=true.")
         IdeDaemonManager.closeTab(tab.path)
         return text("Closed ${tab.name}.")
+    }
+
+    private suspend fun mcpListTools(context: Context, server: String): JSONObject {
+        val bridge = ai.aishaai.data.remote.AndroidLocalBridgeServer.instance
+        if (server.isBlank()) {
+            return json(JSONObject().apply {
+                put("servers", JSONArray(bridge.mcpServerNames()))
+                put("usage", "Pass server=<name> to see its tools, then call jarvis_mcp_call(server, tool, arguments).")
+            })
+        }
+        val req = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/list")
+        val resp = bridge.callMcpAsJarvis(context, server, req)
+            ?: return error("Unknown MCP server '$server'. Available: ${bridge.mcpServerNames().joinToString(", ")}")
+        resp.optJSONObject("error")?.let { err ->
+            return error(err.optString("message").ifBlank { "MCP error on $server" })
+        }
+        val tools = resp.optJSONObject("result")?.optJSONArray("tools") ?: JSONArray()
+        return json(JSONObject().put("server", server).put("count", tools.length()).put("tools", tools))
+    }
+
+    private suspend fun mcpCallTool(context: Context, server: String, tool: String, rawArgs: Any?): JSONObject {
+        if (server.isBlank() || tool.isBlank()) return error("server and tool are required")
+        val parsedArgs = when (rawArgs) {
+            is JSONObject -> rawArgs
+            is String -> rawArgs.trim().takeIf { it.isNotBlank() }?.let {
+                runCatching { JSONObject(it) }.getOrElse { return error("arguments must be a valid JSON object") }
+            } ?: JSONObject()
+            else -> JSONObject()
+        }
+        val req = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/call").put(
+            "params",
+            JSONObject().put("name", tool).put("arguments", parsedArgs)
+        )
+        val resp = ai.aishaai.data.remote.AndroidLocalBridgeServer.instance.callMcpAsJarvis(context, server, req)
+            ?: return error("Unknown MCP server '$server'")
+        resp.optJSONObject("error")?.let { err ->
+            return error(err.optString("message").ifBlank { "MCP call failed" })
+        }
+        return resp.optJSONObject("result") ?: json(resp)
     }
 
     private fun openFilesJson() = JSONObject().apply {

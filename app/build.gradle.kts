@@ -1,3 +1,8 @@
+import java.net.HttpURLConnection
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
 // ---------------------------------------------------------------------------------------------------- version.json
 // version.json has the stable release at the top level and, for testers, a beta in "beta" (version_code, version_name
 // like 2.0.4-beta.1, changelog). Every release, beta or stable, takes the next version_code: the biggest one in the
@@ -378,6 +383,9 @@ dependencies {
   implementation(libs.wire.runtime)
   implementation(libs.wire.grpc.client)
 
+  // Embedded Sherpa-ONNX Java API (VoiceStudio on-device Hindi/English TTS)
+  implementation(files(layout.buildDirectory.file("generated/sherpaOnnx/jar/classes.jar")).builtBy("prepareSherpaOnnx"))
+
   // Navigation
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
@@ -553,6 +561,73 @@ val copyScriptsToAssets = tasks.register<Copy>("copyScriptsToAssets") {
 tasks.named("preBuild") {
   dependsOn(compressAgyIdeBridge, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
 }
+
+// Embedded VoiceStudio TTS runtime (sherpa-onnx v1.13.8 AAR pinned from VoiceStudio mobile/native/pins.json)
+val sherpaOnnxUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar"
+val sherpaOnnxSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
+val sherpaOnnxOutDir = layout.buildDirectory.dir("generated/sherpaOnnx")
+val prepareSherpaOnnx by tasks.registering {
+  outputs.dir(sherpaOnnxOutDir)
+  doLast {
+    val cacheFile = File(System.getProperty("user.home"), ".cache/aisha-code/sherpa-onnx-1.13.8.aar")
+    cacheFile.parentFile.mkdirs()
+    fun sha256Hex(file: File): String {
+      val digest = MessageDigest.getInstance("SHA-256")
+      file.inputStream().use { input ->
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+          val n = input.read(buf)
+          if (n <= 0) break
+          digest.update(buf, 0, n)
+        }
+      }
+      return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+    if (!cacheFile.isFile || sha256Hex(cacheFile) != sherpaOnnxSha256) {
+      val tmp = File(cacheFile.parentFile, cacheFile.name + ".part")
+      val conn = (URI(sherpaOnnxUrl).toURL().openConnection() as HttpURLConnection).apply {
+        instanceFollowRedirects = true
+        connectTimeout = 30_000
+        readTimeout = 120_000
+      }
+      try {
+        conn.inputStream.use { input -> tmp.outputStream().use { out -> input.copyTo(out) } }
+      } finally {
+        conn.disconnect()
+      }
+      val actual = sha256Hex(tmp)
+      if (actual != sherpaOnnxSha256) {
+        tmp.delete()
+        throw GradleException("sherpa-onnx-1.13.8.aar SHA-256 mismatch: expected $sherpaOnnxSha256, got $actual")
+      }
+      if (!tmp.renameTo(cacheFile)) {
+        tmp.copyTo(cacheFile, overwrite = true)
+        tmp.delete()
+      }
+    }
+    val outRoot = sherpaOnnxOutDir.get().asFile
+    val jarTarget = File(outRoot, "jar/classes.jar").apply { parentFile.mkdirs() }
+    val jniRoot = File(outRoot, "jniLibs").apply { mkdirs() }
+    ZipFile(cacheFile).use { zip ->
+      zip.getEntry("classes.jar")?.let { entry ->
+        zip.getInputStream(entry).use { input -> jarTarget.outputStream().use { out -> input.copyTo(out) } }
+      } ?: throw GradleException("classes.jar missing in sherpa-onnx-1.13.8.aar")
+      val entries = zip.entries()
+      while (entries.hasMoreElements()) {
+        val e = entries.nextElement()
+        if (!e.isDirectory && e.name.startsWith("jni/") && e.name.endsWith(".so")) {
+          val rel = e.name.removePrefix("jni/")
+          val dst = File(jniRoot, rel)
+          dst.parentFile.mkdirs()
+          zip.getInputStream(e).use { input -> dst.outputStream().use { out -> input.copyTo(out) } }
+        }
+      }
+    }
+  }
+}
+android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/sherpaOnnx/jniLibs").get().asFile)
+tasks.named("preBuild").configure { dependsOn(prepareSherpaOnnx) }
+tasks.matching { it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(prepareSherpaOnnx) }
 
 
 

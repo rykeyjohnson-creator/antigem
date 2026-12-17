@@ -379,6 +379,39 @@ class AishaLiveWebSocket(
                 required = listOf("note")
             )
         )
+        put(
+            declareFunction(
+                name = "list_mcp_tools",
+                description = "Lists all built-in Aisha Code MCP servers (browser_mcp, terminal_mcp, android_automation_mcp, notes_mcp, theme_mcp, language_mcp, pet_mcp, mini_app_developer_mcp, custom_plugin_developer_mcp, google_flow_mcp, network_mcp) or lists the tools of one server.",
+                properties = mapOf(
+                    "server" to prop("STRING", "Optional MCP server name; omit to list all servers.")
+                ),
+                required = emptyList()
+            )
+        )
+        put(
+            declareFunction(
+                name = "call_mcp_tool",
+                description = "Executes a tool on any built-in Aisha Code MCP server (Browser, Terminal, Android Automation, Notes, Themes, Languages, Pet, Mini Apps, Plugins, Network).",
+                properties = mapOf(
+                    "server" to prop("STRING", "Target MCP server name."),
+                    "tool" to prop("STRING", "Tool name on that MCP server."),
+                    "arguments" to prop("STRING", "Optional JSON object string with tool arguments.")
+                ),
+                required = listOf("server", "tool")
+            )
+        )
+        put(
+            declareFunction(
+                name = "call_jarvis_tool",
+                description = "Calls any internal jarvis_mcp app/IDE/GitHub/settings/usage/timer/team tool directly by name.",
+                properties = mapOf(
+                    "tool" to prop("STRING", "jarvis_* tool name (e.g. jarvis_get_health, jarvis_get_usage, jarvis_set_setting)."),
+                    "arguments" to prop("STRING", "Optional JSON object string with tool arguments.")
+                ),
+                required = listOf("tool")
+            )
+        )
     }
 
     private fun declareFunction(

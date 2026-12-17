@@ -7,28 +7,29 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import ai.aishaai.i18n.L
 
-/** One of Antigravity's voice-mode voices (the same list the Antigravity desktop app offers), with its orb colours. */
+/** One of Antigravity's voice-mode voices (wire [name] matches the remote service, [label] is shown in the UI), with its orb colours. */
 data class AgyVoice(
     val name: String,
     val tone: String,
     /** Orb colours as 0xRRGGBB: the dark edge, the body and the highlight. */
     val deep: Int,
     val core: Int,
-    val glint: Int
+    val glint: Int,
+    val label: String = name
 )
 
 /** Settings of Antigravity voice calls (voice, speed, speaker, captions). Every value is live for the call screen. */
 object AgyVoicePreferences {
     val voices get() = listOf(
-        AgyVoice("Fola", L.voice.agyVoicePreferences.clearAndFriendly, 0x1E2E6C, 0x688EE4, 0xCEDEFA),
-        AgyVoice("Arlo", L.voice.agyVoicePreferences.confidentAndClear, 0x5C3C1C, 0xE4B468, 0xF8E4BC),
-        AgyVoice("Cleo", L.voice.agyVoicePreferences.warmAndEngaging, 0x50244E, 0xC87EC0, 0xF0D0EC),
-        AgyVoice("Finn", L.voice.agyVoicePreferences.warmAndApproachable, 0x1C4844, 0x68B0A2, 0xC8ECE2),
-        AgyVoice("Gero", L.voice.agyVoicePreferences.clearAndFriendly, 0x5E302E, 0xE29280, 0xF8D4C8),
-        AgyVoice("Lora", L.voice.agyVoicePreferences.clearAndFriendly, 0x1A445E, 0x72B6DC, 0xD0ECF8),
-        AgyVoice("Neno", L.voice.agyVoicePreferences.deepAndVelvety, 0x2A4026, 0x8CB274, 0xD8EAC8),
-        AgyVoice("Olin", L.voice.agyVoicePreferences.lightAndPrecise, 0x3A3068, 0x9E8EE2, 0xE0DAFA),
-        AgyVoice("Tari", L.voice.agyVoicePreferences.confidentAndClear, 0x4C481C, 0xC4BE60, 0xEEECC4)
+        AgyVoice("Fola", L.voice.agyVoicePreferences.clearAndFriendly, 0x1E2E6C, 0x688EE4, 0xCEDEFA, label = "Aanya"),
+        AgyVoice("Arlo", L.voice.agyVoicePreferences.confidentAndClear, 0x5C3C1C, 0xE4B468, 0xF8E4BC, label = "Aarav"),
+        AgyVoice("Cleo", L.voice.agyVoicePreferences.warmAndEngaging, 0x50244E, 0xC87EC0, 0xF0D0EC, label = "Meera"),
+        AgyVoice("Finn", L.voice.agyVoicePreferences.warmAndApproachable, 0x1C4844, 0x68B0A2, 0xC8ECE2, label = "Rohan"),
+        AgyVoice("Gero", L.voice.agyVoicePreferences.clearAndFriendly, 0x5E302E, 0xE29280, 0xF8D4C8, label = "Zoya"),
+        AgyVoice("Lora", L.voice.agyVoicePreferences.clearAndFriendly, 0x1A445E, 0x72B6DC, 0xD0ECF8, label = "Tara"),
+        AgyVoice("Neno", L.voice.agyVoicePreferences.deepAndVelvety, 0x2A4026, 0x8CB274, 0xD8EAC8, label = "Kabir"),
+        AgyVoice("Olin", L.voice.agyVoicePreferences.lightAndPrecise, 0x3A3068, 0x9E8EE2, 0xE0DAFA, label = "Naina"),
+        AgyVoice("Tari", L.voice.agyVoicePreferences.confidentAndClear, 0x4C481C, 0xC4BE60, 0xEEECC4, label = "Dev")
     )
 
     /** Playback speeds the voice service accepts. */

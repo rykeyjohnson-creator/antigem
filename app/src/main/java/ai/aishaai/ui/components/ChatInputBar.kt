@@ -684,18 +684,20 @@ fun ChatInputBar(
                 modifier = Modifier.padding(bottom = 6.dp)
             )
 
-            // Claude-style unified rounded input card
+            // Elevated Aisha capsule composer card
             val cardColor = AppColors.card
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (expanded) Modifier.weight(1f) else Modifier),
-                shape = RoundedCornerShape(24.dp),
-                color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.72f) else cardColor,
+                shape = RoundedCornerShape(28.dp),
+                color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.78f) else cardColor,
                 contentColor = contentColorFor(cardColor),
+                tonalElevation = 4.dp,
+                shadowElevation = 12.dp,
                 border = BorderStroke(
                     1.dp,
-                    if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                    AppColors.primary.copy(alpha = if (isDark) 0.34f else 0.26f)
                 )
             ) {
                 if (isRecordingAudio) {

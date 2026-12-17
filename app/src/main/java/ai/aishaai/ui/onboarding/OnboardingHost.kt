@@ -130,7 +130,7 @@ fun OnboardingHost(
         if (finishing) return
         finishing = true
         scope.launch {
-            val chosen = agents.ifEmpty { setOf(AgentKind.AGY) }
+            val chosen = agents.ifEmpty { setOf(AgentKind.AGY, AgentKind.OPENCODE) }
             prefs.setGemmyEnabled(gemmy)
             prefs.setHasSeenGemmyIntro(true)
             prefs.setTerminalLauncherEnabled(terminalIcon)

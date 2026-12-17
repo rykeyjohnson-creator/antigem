@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         instanceRef = java.lang.ref.WeakReference(this)
         ai.aishaai.data.jarvis.JarvisPreferences.init(this)
+        ai.aishaai.data.voicestudio.VoiceStudioPreferences.init(this)
         // new user (the first-launch setup shows) or not: read before the first frame
         ai.aishaai.ui.onboarding.FirstSetup.init(this)
         ai.aishaai.data.context.GlobalContext.init(this)

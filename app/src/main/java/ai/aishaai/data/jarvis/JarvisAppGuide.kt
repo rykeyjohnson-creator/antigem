@@ -18,16 +18,15 @@ object JarvisAppGuide {
 
     private val entries: List<Entry> by lazy {
         listOf(
-            Entry("overview", listOf("what is", "antigem", "app", "features", "can you", "overview"), """
-Aisha runs two coding agents on the phone: Antigravity (agy, Google) and Claude Code (Anthropic's claude CLI), each in normal chats.
-It also has a Linux terminal, a code editor (IDE) with Git, an in-app browser, notes and to-dos, built-in MCP servers, and custom
-plugins. Screens: chat, ide, terminal, browser, notes (jarvis_open_screen). Settings: open the chat list (the side drawer of the
-chat screen) and tap Settings at its bottom left, or ask Aisha to open a settings page (jarvis_open_settings).
+            Entry("overview", listOf("what is", "antigem", "aisha", "app", "features", "can you", "overview"), """
+Aisha Code runs five coding agents on the phone: Antigravity (agy), OpenCode, Claude Code, Codex, and DeepSeek Harness (dsh), plus on-device local models.
+It includes a full Linux terminal, IDE code editor with Git & GitHub, in-app browser, VoiceStudio built-in Hindi/English voice & 2D voiceovers, notes & to-dos, interactive pets, custom plugins, mini apps, network interceptor, Android automation, and 11+ built-in MCP servers.
+Screens: chat, ide, terminal, browser, notes, files (jarvis_open_screen). Settings: open the side drawer and tap Settings, or ask Aisha (jarvis_open_settings).
 """.trim()),
             Entry("settings", listOf("settings", "where", "find", "page", "menu", "option", "configure"), "Settings pages:\n" + settingsPages()),
-            Entry("agents", listOf("agent", "antigravity", "claude", "both", "turn on", "enable", "switch agent", "new chat agent"), """
-Settings → Agents turns Antigravity, Claude Code or both on. A turned-off agent does not run and its chats are hidden.
-Which agent new chats use is the new_chat_agent setting (also the agent chip on a new chat). Each chat keeps its own agent.
+            Entry("agents", listOf("agent", "antigravity", "claude", "opencode", "codex", "dsh", "deepseek", "both", "turn on", "enable", "switch agent", "new chat agent"), """
+Settings → Agents turns Antigravity, OpenCode, Claude Code, Codex, or DeepSeek Harness on or off.
+By default Antigravity and OpenCode are enabled. Which agent new chats use is set via new_chat_agent (or the agent chip). Aisha's 24x7 Call Agent can run on any enabled agent (auto-picks Antigravity or OpenCode if unset) and speaks via VoiceStudio.
 """.trim()),
             Entry("claude", listOf("claude", "sign in", "login", "install claude", "provider", "openrouter", "kimi", "deepseek", "effort", "thinking", "permission mode", "claude.md", "memory"), """
 Claude Code: Settings → Claude Code has the account (install or update the CLI, sign in with a Claude subscription or a Console
@@ -42,11 +41,11 @@ shows live quota. Settings → Antigravity → Commands & Permissions has the au
 are there too. MCP servers, skills and Google plugins are in Settings → Antigravity → MCP Servers and Skills & Plugins.
 """.trim()),
             Entry("mcp", listOf("mcp", "server", "tool", "jarvis mcp", "browser mcp", "terminal mcp", "android mcp", "notes mcp", "add mcp", "preset"), """
-MCP servers give the agents tools. Antigravity: Settings → Antigravity → MCP Servers. Claude Code: Settings → Claude Code → MCP. Both have
-one-tap presets for the built-in servers: Browser (open pages, click, type, read, screenshots), Terminal (sessions, commands,
-output), Android (see and control the phone; must be allowed in Settings → Android Automation), Notes & To-dos, Custom Plugin,
-Plugin Developer, Mini App Developer (build, test and sign mini apps), Theme, Stitch, and Aisha (this voice control). The Aisha server must be added to the agent that runs Aisha:
-Settings → Aisha → Setup has a one-tap Add button.
+MCP servers give agents full-system tools. Built-in servers: Browser (browser_mcp), Terminal (terminal_mcp), Android Phone Automation (android_automation_mcp), Notes & To-dos (notes_mcp), Theme (theme_mcp), Language (language_mcp), Pet (pet_mcp), Custom Plugin Developer (custom_plugin_developer_mcp), Mini App Developer (mini_app_developer_mcp), Network Interceptor (network_mcp), Google Flow (google_flow_mcp), Teams (team), and Aisha (jarvis_mcp).
+Aisha automatically has access to ALL 11+ built-in MCP servers through `jarvis_mcp_list_tools` and `jarvis_mcp_call`. Coding agents can also add individual presets in Settings → Antigravity / Claude / OpenCode / Codex / DeepSeek → MCP.
+""".trim()),
+            Entry("voicestudio", listOf("voice studio", "voicestudio", "tts", "voiceover", "piper", "hindi voice", "api key"), """
+Settings → VoiceStudio uses a built-in on-device Sherpa-ONNX (Piper Hindi & English) TTS engine by default — zero Server URL or API key required. It downloads compact (~21 MB) verified voice models (Priyamvada Hindi Female, Rohan Hindi Male, Amy English Female) automatically on first speak, or you can switch to Custom Server mode to connect a PC/LAN VoiceStudio FastAPI server.
 """.trim()),
             Entry("plugins", listOf("plugin", "extension", "skill", "install plugin", "/plu"), """
 Custom Aisha plugins (Settings → Custom Aisha Plugins) add MCP tools and skills. Install from a ZIP or a GitHub repository;

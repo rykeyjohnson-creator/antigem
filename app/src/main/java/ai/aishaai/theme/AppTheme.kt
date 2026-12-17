@@ -320,8 +320,9 @@ object ThemeTokens {
 
 /** The themes that come with the app. */
 object BuiltInThemes {
-    const val LIGHT_DEFAULT = "antigem_light"
-    const val DARK_DEFAULT = "discord"
+    const val LIGHT_DEFAULT = "aisha_sunset_peach"
+    const val DARK_DEFAULT = "aisha_sunset_obsidian"
+    private const val ANTIGEM_LIGHT = "antigem_light"
     /** The original Aisha dark look (no longer the default; the id stays so a saved choice still finds it). */
     private const val AISHA_DARK = "antigem_dark"
 
@@ -333,7 +334,7 @@ object BuiltInThemes {
 
     /** The original Aisha look, exactly as before themes existed (other Material slots stay at Material's defaults). */
     private fun antigem(dark: Boolean) = AppTheme(
-        id = if (dark) AISHA_DARK else LIGHT_DEFAULT,
+        id = if (dark) AISHA_DARK else ANTIGEM_LIGHT,
         name = if (dark) L.theme.appTheme.amberNight else L.theme.appTheme.porcelain,
         dark = dark, builtIn = true,
         about = if (dark) L.theme.appTheme.antigemsOriginalWarmDarkLookWith else L.theme.appTheme.antigemsOriginalCleanLightLookWith,
@@ -453,10 +454,137 @@ object BuiltInThemes {
         return AppTheme(id = id, name = name, dark = dark, about = about, builtIn = true, colors = m)
     }
 
+    private fun aishaSunsetPeach(): AppTheme {
+        val m = mutableMapOf(
+            "background" to 0xFFFBF1EC, "surface" to 0xFFFBF1EC, "card" to 0xFFFFF8F5, "surface_variant" to 0xFFF4E4DC,
+            "on_background" to 0xFF2A1C1A, "on_surface" to 0xFF2A1C1A, "on_surface_variant" to 0xFF6F5A56, "text_secondary" to 0xFF6F5A56,
+            "primary" to 0xFFE96436, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xFFFDE3D8, "on_primary_container" to 0xFF6E240B,
+            "secondary" to 0xFFC2415E, "on_secondary" to 0xFFFFFFFF, "secondary_container" to 0xFFFCE2E8, "on_secondary_container" to 0xFF6E142A,
+            "tertiary" to 0xFFD97706, "on_tertiary" to 0xFFFFFFFF, "tertiary_container" to 0xFFFEF0D6, "on_tertiary_container" to 0xFF6E3B04,
+            "accent_alt" to 0xFFD95B7A, "inverse_primary" to 0xFFFFB599,
+            "success" to 0xFF15803D, "warning" to 0xFFB45309, "danger" to 0xFFDC2626, "info" to 0xFF2563EB,
+            "surface_container_lowest" to 0xFFFFFFFF, "surface_container_low" to 0xFFFFF8F5, "surface_container" to 0xFFF7EBE5,
+            "surface_container_high" to 0xFFF1E0D8, "surface_container_highest" to 0xFFEAD5CC,
+            "outline" to 0xFFD9C0B5, "outline_variant" to 0xFFE9D7CF, "border" to 0xFFE7D5CC, "fill" to 0xFFF3E4DC,
+            "user_bubble" to 0xFFFCE3D7, "thinking_bg" to 0xFFF6E9E2,
+            "inverse_surface" to 0xFF2A1C1A, "inverse_on_surface" to 0xFFFBF1EC,
+            "accent_indigo" to 0xFF6366F1, "accent_teal" to 0xFF0D9488, "accent_pink" to 0xFFC2415E,
+            "code_bg" to 0xFF1F1616, "code_text" to 0xFFFAF0EB,
+            "syntax_keyword" to 0xFFFDA4AF, "syntax_type" to 0xFF5EEAD4, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFCD34D,
+            "syntax_comment" to 0xFF9E847E, "syntax_function" to 0xFF93C5FD, "syntax_annotation" to 0xFFF472B6,
+            "syntax_punctuation" to 0xFFE2CEC5, "syntax_tag" to 0xFFFF8A65, "syntax_attribute" to 0xFFFCD34D
+        )
+        ThemeTokens.derive(m, m.keys.toSet(), false)
+        return AppTheme(
+            id = "aisha_sunset_peach",
+            name = "Sunset Peach",
+            dark = false,
+            builtIn = true,
+            about = "Warm pastel peach with coral-orange and magenta twilight accents",
+            colors = m
+        ).whiteOnRedButtons()
+    }
+
+    private fun aishaSunsetObsidian(): AppTheme {
+        val m = mutableMapOf(
+            "background" to 0xFF130D11, "surface" to 0xFF181116, "card" to 0xFF21171D, "surface_variant" to 0xFF2D2027,
+            "on_background" to 0xFFFAF1ED, "on_surface" to 0xFFFAF1ED, "on_surface_variant" to 0xFFC4ABA5, "text_secondary" to 0xFFC4ABA5,
+            "primary" to 0xFFF47448, "on_primary" to 0xFF1E0904, "primary_container" to 0xFF4F2113, "on_primary_container" to 0xFFFFD8CB,
+            "secondary" to 0xFFFB7185, "on_secondary" to 0xFF24060D, "secondary_container" to 0xFF4A1926, "on_secondary_container" to 0xFFFFD6DD,
+            "tertiary" to 0xFFFBBF24, "on_tertiary" to 0xFF231602, "tertiary_container" to 0xFF422C08, "on_tertiary_container" to 0xFFFDE68A,
+            "accent_alt" to 0xFFF472B6, "inverse_primary" to 0xFFE96436,
+            "success" to 0xFF4ADE80, "warning" to 0xFFFBBF24, "danger" to 0xFFFB7185, "info" to 0xFF60A5FA,
+            "surface_container_lowest" to 0xFF0D080B, "surface_container_low" to 0xFF171014, "surface_container" to 0xFF21171D,
+            "surface_container_high" to 0xFF2A1E25, "surface_container_highest" to 0xFF35262F,
+            "outline" to 0xFF5C424D, "outline_variant" to 0xFF36252D, "border" to 0xFF3E2B34, "fill" to 0xFF2C1F26,
+            "user_bubble" to 0xFF3A2229, "thinking_bg" to 0xFF1A1217,
+            "inverse_surface" to 0xFFFAF1ED, "inverse_on_surface" to 0xFF130D11,
+            "accent_indigo" to 0xFF818CF8, "accent_teal" to 0xFF2DD4BF, "accent_pink" to 0xFFFB7185,
+            "code_bg" to 0xFF100B0E, "code_text" to 0xFFF6EBE7,
+            "syntax_keyword" to 0xFFFF9E7D, "syntax_type" to 0xFF5EEAD4, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFBBF24,
+            "syntax_comment" to 0xFF8D7279, "syntax_function" to 0xFF93C5FD, "syntax_annotation" to 0xFFFB7185,
+            "syntax_punctuation" to 0xFFD9C3BE, "syntax_tag" to 0xFFFB7185, "syntax_attribute" to 0xFFFBBF24
+        )
+        ThemeTokens.derive(m, m.keys.toSet(), true)
+        return AppTheme(
+            id = "aisha_sunset_obsidian",
+            name = "Sunset Obsidian",
+            dark = true,
+            builtIn = true,
+            about = "Deep twilight plum with warm coral, rose and golden highlights",
+            colors = m
+        ).whiteOnRedButtons()
+    }
+
+    private fun aishaObsidian(): AppTheme {
+        val m = mutableMapOf(
+            "background" to 0xFF090910, "surface" to 0xFF0E0F18, "card" to 0xFF151624, "surface_variant" to 0xFF1F2035,
+            "on_background" to 0xFFF4F3FF, "on_surface" to 0xFFF4F3FF, "on_surface_variant" to 0xFFA9A5C7, "text_secondary" to 0xFFA9A5C7,
+            "primary" to 0xFFA855F7, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xFF2D1E52, "on_primary_container" to 0xFFE9D5FF,
+            "secondary" to 0xFFF472B6, "on_secondary" to 0xFF1E0B18, "secondary_container" to 0xFF3E1932, "on_secondary_container" to 0xFFFBCFE8,
+            "tertiary" to 0xFFF59E0B, "on_tertiary" to 0xFF1F1303, "tertiary_container" to 0xFF3D280A, "on_tertiary_container" to 0xFFFDE68A,
+            "accent_alt" to 0xFFC084FC, "inverse_primary" to 0xFFC084FC,
+            "success" to 0xFF34D399, "warning" to 0xFFFBBF24, "danger" to 0xFFFB7185, "info" to 0xFF60A5FA,
+            "surface_container_lowest" to 0xFF06060B, "surface_container_low" to 0xFF0C0D16, "surface_container" to 0xFF151624,
+            "surface_container_high" to 0xFF1D1E30, "surface_container_highest" to 0xFF26273D,
+            "outline" to 0xFF474270, "outline_variant" to 0xFF222038, "border" to 0xFF2B2845, "fill" to 0xFF1E1F33,
+            "user_bubble" to 0xFF261E47, "thinking_bg" to 0xFF11121F,
+            "inverse_surface" to 0xFFF4F3FF, "inverse_on_surface" to 0xFF090910,
+            "accent_indigo" to 0xFF818CF8, "accent_teal" to 0xFF2DD4BF, "accent_pink" to 0xFFF472B6,
+            "code_bg" to 0xFF0A0B14, "code_text" to 0xFFEAE8FF,
+            "syntax_keyword" to 0xFFC084FC, "syntax_type" to 0xFF5EEAD4, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFBBF24,
+            "syntax_comment" to 0xFF6B688F, "syntax_function" to 0xFF93C5FD, "syntax_annotation" to 0xFFF472B6,
+            "syntax_punctuation" to 0xFFB8B4D9, "syntax_tag" to 0xFFFB7185, "syntax_attribute" to 0xFFFBBF24
+        )
+        ThemeTokens.derive(m, m.keys.toSet(), true)
+        return AppTheme(
+            id = "aisha_obsidian",
+            name = "Aisha Obsidian",
+            dark = true,
+            builtIn = true,
+            about = "Deep obsidian night with luminous violet, rose and warm gold aura",
+            colors = m
+        ).whiteOnRedButtons()
+    }
+
+    private fun aishaPearl(): AppTheme {
+        val m = mutableMapOf(
+            "background" to 0xFFF7F6FC, "surface" to 0xFFF7F6FC, "card" to 0xFFFFFFFF, "surface_variant" to 0xFFECE8F8,
+            "on_background" to 0xFF17132B, "on_surface" to 0xFF17132B, "on_surface_variant" to 0xFF5D567A, "text_secondary" to 0xFF5D567A,
+            "primary" to 0xFF7C3AED, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xFFEDE9FE, "on_primary_container" to 0xFF3B1A78,
+            "secondary" to 0xFFDB2777, "on_secondary" to 0xFFFFFFFF, "secondary_container" to 0xFFFCE7F3, "on_secondary_container" to 0xFF831843,
+            "tertiary" to 0xFFD97706, "on_tertiary" to 0xFFFFFFFF, "tertiary_container" to 0xFFFEF3C7, "on_tertiary_container" to 0xFF78350F,
+            "accent_alt" to 0xFF9333EA, "inverse_primary" to 0xFFC4B5FD,
+            "success" to 0xFF15803D, "warning" to 0xFFB45309, "danger" to 0xFFDC2626, "info" to 0xFF2563EB,
+            "surface_container_lowest" to 0xFFFFFFFF, "surface_container_low" to 0xFFFBF9FE, "surface_container" to 0xFFF2EFFA,
+            "surface_container_high" to 0xFFEAE5F6, "surface_container_highest" to 0xFFE2DCF2,
+            "outline" to 0xFFC7BEE6, "outline_variant" to 0xFFE3DDF2, "border" to 0xFFDED7F0, "fill" to 0xFFECE7F7,
+            "user_bubble" to 0xFFE8E1FA, "thinking_bg" to 0xFFF1EEF9,
+            "inverse_surface" to 0xFF1E1A33, "inverse_on_surface" to 0xFFF7F6FC,
+            "accent_indigo" to 0xFF6366F1, "accent_teal" to 0xFF0D9488, "accent_pink" to 0xFFDB2777,
+            "code_bg" to 0xFF161326, "code_text" to 0xFFF4F3FF,
+            "syntax_keyword" to 0xFFD8B4FE, "syntax_type" to 0xFF5EEAD4, "syntax_string" to 0xFF86EFAC, "syntax_number" to 0xFFFCD34D,
+            "syntax_comment" to 0xFF7E78A3, "syntax_function" to 0xFF93C5FD, "syntax_annotation" to 0xFFF472B6,
+            "syntax_punctuation" to 0xFFC5C0E3, "syntax_tag" to 0xFFFDA4AF, "syntax_attribute" to 0xFFFCD34D
+        )
+        ThemeTokens.derive(m, m.keys.toSet(), false)
+        return AppTheme(
+            id = "aisha_pearl",
+            name = "Aisha Pearl",
+            dark = false,
+            builtIn = true,
+            about = "Crisp pearl light with violet, rose and warm gold accents",
+            colors = m
+        ).whiteOnRedButtons()
+    }
+
+    /** The themes that come with the app. */
     val all: List<AppTheme> by lazy {
         listOf(
             // light, best first: the first is the default and the first RECOMMENDED_COUNT are marked as recommended. The
             // themes with a wallpaper come right after the default (TEST)
+            aishaSunsetPeach(),
+            aishaPearl(),
             antigem(false),
             seeded("lavender", L.theme.appTheme.lavender, L.theme.appTheme.softLilacWithAVioletAccent, false,
                 0xFFF8F6FD, 0xFFF8F6FD, 0xFFFFFFFF, 0xFFECE7F8, 0xFF241B3A, 0xFF655B7F,
@@ -523,6 +651,8 @@ object BuiltInThemes {
                 0xFF268BD2, 0xFF2AA198, 0xFF6C71C4, 0xFF859900, 0xFFB58900, 0xFFDC322F, 0xFF268BD2,
                 0xFF002B36, listOf(0xFF859900, 0xFFB58900, 0xFF2AA198, 0xFFD33682, 0xFF657B83, 0xFF268BD2, 0xFFCB4B16, 0xFF93A1A1)),
             // dark: the same
+            aishaSunsetObsidian(),
+            aishaObsidian(),
             discord(),
             seeded("obsidian", L.theme.appTheme.obsidian, L.theme.appTheme.refinedDeepBlackWithLayeredSurfaces, true,
                 0xFF0D0E12, 0xFF0D0E12, 0xFF16181D, 0xFF1F2229, 0xFFECEDF0, 0xFF9297A3,

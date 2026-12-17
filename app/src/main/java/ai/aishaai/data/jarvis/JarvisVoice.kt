@@ -169,11 +169,12 @@ object JarvisVoice {
         requestFocus()
         for (chunk in chunks(text)) {
             val engine = JarvisPreferences.ttsEngine.value
-            val ok = when (engine) {
-                "google_cloud", "openai" -> playOnline(engine, chunk)
-                else -> false
+            when (engine) {
+                // VoiceStudio must NEVER silently fall back to the mobile local Android TTS.
+                "voicestudio" -> playOnline(engine, chunk)
+                "google_cloud", "openai" -> if (!playOnline(engine, chunk)) speakAndroid(chunk)
+                else -> speakAndroid(chunk)
             }
-            if (!ok) speakAndroid(chunk)
         }
     }
 
@@ -290,6 +291,32 @@ object JarvisVoice {
     // ---- online voices
 
     private suspend fun playOnline(engine: String, text: String): Boolean {
+        if (engine == "voicestudio") {
+            return try {
+                ai.aishaai.data.voicestudio.VoiceStudioPreferences.ensureInit(app)
+                if (!ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) {
+                    _lastError.value = "VoiceStudio server URL is not set."
+                    return false
+                }
+                val res = ai.aishaai.data.voicestudio.VoiceStudioClient.synthesizeBytes(app, text)
+                val bytes = res.getOrNull()
+                if (bytes == null || bytes.isEmpty()) {
+                    val errMsg = res.exceptionOrNull()?.message ?: "Empty audio"
+                    Log.w(TAG, "voicestudio voice failed: $errMsg")
+                    _lastError.value = "VoiceStudio error: $errMsg"
+                    return false
+                }
+                _lastError.value = null
+                playBytes(bytes)
+                true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "voicestudio voice failed: ${e.message}")
+                _lastError.value = "VoiceStudio failed (${e.message})."
+                false
+            }
+        }
         val key = JarvisPreferences.ttsApiKey.value.trim()
         if (key.isBlank()) {
             _lastError.value = L.jarvis.voice.noApiKeySetForThe
@@ -360,7 +387,9 @@ object JarvisVoice {
     }
 
     private suspend fun playBytes(bytes: ByteArray) {
-        val file = File(app.cacheDir, "jarvis_tts_${System.nanoTime()}.mp3")
+        val isWav = bytes.size >= 4 && bytes[0] == 'R'.code.toByte() && bytes[1] == 'I'.code.toByte() && bytes[2] == 'F'.code.toByte() && bytes[3] == 'F'.code.toByte()
+        val ext = if (isWav) "wav" else "mp3"
+        val file = File(app.cacheDir, "jarvis_tts_${System.nanoTime()}.$ext")
         withContext(Dispatchers.IO) { file.writeBytes(bytes) }
         try {
             suspendCancellableCoroutine<Unit> { cont ->

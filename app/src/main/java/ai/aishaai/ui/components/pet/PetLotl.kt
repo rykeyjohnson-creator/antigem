@@ -1,78 +1,107 @@
 package ai.aishaai.ui.components.pet
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Lotl: a smiley axolotl with a wide head, three feathery gills on each side and a little fin tail. The gills wiggle
- * (fluff up when happy, flare when annoyed), bubbles rise while the agent works. Signature move: "Bubble" (blows a big
- * bubble that wobbles and pops into little ones).
+ * Beat (slot: lotl): Retro-Pop vinyl DJ designer toy with glossy rounded body, bouncy synth-bunny antennae,
+ * pastel pop stripes, side DJ speaker cups, glowing cheek dots, and floating music notes.
+ * Signature move: "Bass Drop" (crouches, drops the beat with a spin/jump, sonic bubble ring, and music note burst).
  */
 internal class LotlArt(d: Float, palette: Int) : PetArt(d) {
-    private val skin: List<Color>
-    private val gill: Color
-    private val gillDark: Color
-    private val bellyC: Color
+    private val vinyl: List<Color>
+    private val accent: Color
+    private val stripeA: Color
+    private val stripeB: Color
+    private val noteColor: Color
     private val ink: Color
-    private val spots: Boolean
 
     init {
         when (palette) {
-            1 -> { skin = listOf(Color(0xFFDDE8C8), Color(0xFFB7C99A), Color(0xFF8FA474)); gill = Color(0xFFD06C8C); gillDark = Color(0xFFA54766); bellyC = Color(0xFFEEF2DE); ink = Color(0xFF3A4A2A); spots = true }
-            2 -> { skin = listOf(Color(0xFFFFF3CC), Color(0xFFFFE39A), Color(0xFFF5C04A)); gill = Color(0xFFFF8A5B); gillDark = Color(0xFFD9603A); bellyC = Color(0xFFFFF8E0); ink = Color(0xFF6E4A12); spots = false }
-            3 -> { skin = listOf(Color(0xFFE4F2FF), Color(0xFFBFE0FF), Color(0xFF8FC0F5)); gill = Color(0xFF5C7BFF); gillDark = Color(0xFF3A55D0); bellyC = Color(0xFFF0F8FF); ink = Color(0xFF1E3A6E); spots = false }
-            else -> { skin = listOf(Color(0xFFFFE6EE), Color(0xFFFFC2D6), Color(0xFFFF9CBC)); gill = Color(0xFFFF5C8A); gillDark = Color(0xFFD93A6A); bellyC = Color(0xFFFFF0F5); ink = Color(0xFF7A2A4A); spots = false }
+            1 -> {
+                // Wild Neon Mint Pop
+                vinyl = listOf(Color(0xFFF4FFF7), Color(0xFFC8F7D4), Color(0xFF7CE09E))
+                accent = Color(0xFF14B896); stripeA = Color(0xFFFF7A6B); stripeB = Color(0xFFFFE259)
+                noteColor = Color(0xFF34E0A8); ink = Color(0xFF1A4731)
+            }
+            2 -> {
+                // Gold Retro Sunset
+                vinyl = listOf(Color(0xFFFFFBF0), Color(0xFFFFE4A0), Color(0xFFF5B642))
+                accent = Color(0xFFFF6E3A); stripeA = Color(0xFF56C8FF); stripeB = Color(0xFFFF62A8)
+                noteColor = Color(0xFFFFAD3B); ink = Color(0xFF57300E)
+            }
+            3 -> {
+                // Cyber Blue Pop
+                vinyl = listOf(Color(0xFFF2F8FF), Color(0xFFC6E0FF), Color(0xFF82B6FF))
+                accent = Color(0xFF4760FF); stripeA = Color(0xFF5CF5FF); stripeB = Color(0xFFFF7EB8)
+                noteColor = Color(0xFF5CF5FF); ink = Color(0xFF19295C)
+            }
+            else -> {
+                // Pink Bubblegum Pop
+                vinyl = listOf(Color(0xFFFFF5F9), Color(0xFFFFD4E6), Color(0xFFFF98C2))
+                accent = Color(0xFFFF4788); stripeA = Color(0xFF5CF2C8); stripeB = Color(0xFFFFE066)
+                noteColor = Color(0xFFFF5C9B); ink = Color(0xFF4A1836)
+            }
         }
     }
 
     override val face = FaceSpec(
-        eyeY = -0.14f, eyeDX = 0.5f, eyeW = 0.075f, eyeH = 0.09f, mouthY = 0.14f, mouthScale = 1.5f,
-        cheekY = 0.0f, cheekDX = 0.66f, plainEyes = true, headTop = -0.9f, pupil = Color(0xFF241B2B), cheek = Color(0xFFFF7FA8), ink = ink
+        eyeY = -0.14f, eyeDX = 0.34f, eyeW = 0.145f, eyeH = 0.175f,
+        mouthY = 0.16f, mouthScale = 1.0f,
+        cheekY = 0.04f, cheekDX = 0.54f, plainEyes = true, headTop = -0.95f,
+        pupil = Color(0xFF20162B), cheek = accent, ink = ink
     )
+    override val sparkleColor = noteColor
 
-    private val bubbleC = Color(0xFF8FD3FF)
-    private val skinMid = skin[1]
-    private val bodyBrush = Brush.verticalGradient(colors = skin, startY = -r, endY = r)
-    private val bubbleStroke = Stroke(width = 1.4f * d)
+    private val vinylMid = vinyl[1]
+    private val vinylDark = vinyl[2]
+    private val bodyBrush = Brush.verticalGradient(colors = vinyl, startY = -0.86f * r, endY = 0.94f * r)
 
     private val bodyPath = Path().apply {
         moveTo(0f, -0.82f * r)
-        cubicTo(0.72f * r, -0.82f * r, 1.08f * r, -0.45f * r, 1.08f * r, 0.12f * r)
-        cubicTo(1.08f * r, 0.72f * r, 0.65f * r, 0.96f * r, 0f, 0.96f * r)
-        cubicTo(-0.65f * r, 0.96f * r, -1.08f * r, 0.72f * r, -1.08f * r, 0.12f * r)
-        cubicTo(-1.08f * r, -0.45f * r, -0.72f * r, -0.82f * r, 0f, -0.82f * r)
+        cubicTo(0.68f * r, -0.82f * r, 0.98f * r, -0.46f * r, 0.98f * r, 0.12f * r)
+        cubicTo(0.98f * r, 0.70f * r, 0.62f * r, 0.94f * r, 0f, 0.94f * r)
+        cubicTo(-0.62f * r, 0.94f * r, -0.98f * r, 0.70f * r, -0.98f * r, 0.12f * r)
+        cubicTo(-0.98f * r, -0.46f * r, -0.68f * r, -0.82f * r, 0f, -0.82f * r)
         close()
     }
-    /** One gill pointing right from (0, 0): a stalk with a frilly edge. */
-    private val gillPath = Path().apply {
-        moveTo(0f, -0.07f * r)
-        quadraticTo(0.3f * r, -0.13f * r, 0.5f * r, -0.1f * r)
-        quadraticTo(0.62f * r, -0.04f * r, 0.56f * r, 0.04f * r)
-        quadraticTo(0.3f * r, 0.12f * r, 0f, 0.07f * r)
+    /** Vinyl synth-bunny ear antenna around its base (0, 0). */
+    private val earPath = Path().apply {
+        moveTo(-0.15f * r, 0.04f * r)
+        cubicTo(-0.18f * r, -0.35f * r, -0.06f * r, -0.66f * r, 0.06f * r, -0.66f * r)
+        cubicTo(0.18f * r, -0.66f * r, 0.22f * r, -0.32f * r, 0.15f * r, 0.04f * r)
         close()
     }
-    private val tailPath = Path()
-    private val shrimp = Path().apply {
-        moveTo(0.7f, -0.6f)
-        cubicTo(-0.4f, -1.0f, -1.0f, 0.2f, -0.2f, 0.75f)
-        lineTo(0.05f, 0.45f)
-        cubicTo(-0.5f, 0.1f, -0.2f, -0.55f, 0.55f, -0.25f)
+    private val earPad = Path().apply {
+        moveTo(-0.06f * r, -0.06f * r)
+        cubicTo(-0.08f * r, -0.30f * r, -0.02f * r, -0.50f * r, 0.05f * r, -0.50f * r)
+        cubicTo(0.10f * r, -0.50f * r, 0.12f * r, -0.28f * r, 0.07f * r, -0.06f * r)
+        close()
+    }
+    private val note = Path().apply {
+        addOval(Rect(-0.75f, 0.2f, 0.05f, 0.85f))
+        moveTo(-0.05f, 0.5f)
+        lineTo(-0.05f, -0.9f)
+        lineTo(0.62f, -0.6f)
+        lineTo(0.62f, -0.32f)
+        lineTo(0.05f, -0.58f)
+        lineTo(0.05f, 0.5f)
         close()
     }
 
     // ---- behaviour ----
 
-    override val specialDur = 2.3f
+    override val specialDur = 2.0f
 
     override fun poseTarget(s: PetSim, mood: Mood): Float = when (mood) {
         Mood.HAPPY, Mood.LOVE -> 1f
@@ -81,138 +110,135 @@ internal class LotlArt(d: Float, palette: Int) : PetArt(d) {
         else -> 0f
     }
 
+    override fun specialMood(s: PetSim): Mood = if (s.trickT < 0.55f) Mood.SURPRISED else Mood.HAPPY
+
     override fun specialStart(s: PetSim) {
-        s.say(s.lines.special(), 1.5f)
+        s.say(s.lines.special(), 1.3f)
+        s.squash.vel += 5f
     }
 
-    override fun specialMood(s: PetSim): Mood = if (s.trickT < 1.65f) Mood.NORMAL else Mood.HAPPY
-
-    /** The big bubble's radius (in r) while it grows, 0 when there is none. */
-    private fun bubbleR(t: Float): Float = if (t < 0.25f || t >= 1.65f) 0f else 0.85f * smooth(0.25f, 1.5f, t)
-
     override fun specialTick(s: PetSim, prev: Float, t: Float) {
-        s.mouthOpen = if (t in 0.2f..1.65f) 0.35f else 0f
-        if (crossed(prev, t, 1.65f)) {
-            s.say(s.lines.special2(), 1.2f)
+        if (t in 0.55f..1.45f) {
+            val p = smooth(0.55f, 1.45f, t)
+            s.spin = 360f * p
+        } else {
+            s.spin = 0f
+        }
+        if (crossed(prev, t, 0.55f)) {
+            s.say(s.lines.special2(), 1.3f)
+            s.jump(270f)
+            s.squash.vel -= 7f
             s.light()
-            s.squash.vel -= 5f
-            val br = 0.85f * s.r
-            val cx = s.x
-            val cy = s.y + s.hop + 0.35f * s.r // the bubble's center when it pops (see drawCharacter)
-            for (i in 0 until 9) {
-                val a = i * 2f * PI_F / 9f
-                s.fx(FX_BUBBLE, cx + cos(a) * br, cy + sin(a) * br, cos(a) * 110f, sin(a) * 110f - 30f, 1.1f, 3.5f + Random.nextFloat() * 2f, drag = 2f, wobble = 14f)
+            for (i in 0 until 6) {
+                val a = i * 2f * PI_F / 6f
+                s.fx(FX_NOTE, s.x, s.y + s.hop, cos(a) * 140f, sin(a) * 140f - 40f, 1.1f, 5f, drag = 1.8f, wobble = 14f, rot = (Random.nextFloat() - 0.5f) * 30f)
             }
+            s.fxBurst(FX_RING, 4, s.x, s.y + s.hop, 150f, 0.9f, 4.5f)
+            s.burst(P_SPARKLE, 5)
         }
     }
 
     override fun workTick(s: PetSim) {
-        s.fx(FX_BUBBLE, s.x + (Random.nextFloat() - 0.5f) * s.r * 0.8f, s.y - s.r * 0.6f, 0f, -42f, 1.7f, 3.5f + Random.nextFloat() * 1.5f, wobble = 24f, slow = true)
+        s.fx(FX_NOTE, s.x + (Random.nextFloat() - 0.5f) * s.r * 1.4f, s.y - s.r * 0.9f, (Random.nextFloat() - 0.5f) * 20f, -38f, 1.6f, 4.5f, wobble = 18f, slow = true)
     }
 
     override fun celebrate(s: PetSim) {
-        repeat(8) {
-            s.fx(FX_BUBBLE, s.x + (Random.nextFloat() - 0.5f) * s.r * 1.6f, s.y, (Random.nextFloat() - 0.5f) * 60f, -(90f + Random.nextFloat() * 90f), 1.2f, 3f + Random.nextFloat() * 3f, wobble = 18f)
-        }
+        s.fxBurst(FX_NOTE, 6, s.x, s.y - s.r * 0.4f, 160f, 1.1f, 5f, upBias = 70f)
     }
 
     override fun crumbs(s: PetSim) {
-        s.fxBurst(FX_BUBBLE, 3, s.x, s.y + s.hop, 60f, 0.7f, 3f, upBias = 40f)
+        s.fxBurst(FX_RING, 3, s.x, s.y + s.hop, 70f, 0.6f, 3.5f, upBias = 30f)
     }
 
     override fun angryTick(s: PetSim) {
-        s.fxBurst(FX_BUBBLE, 4, s.x, s.y - s.r * 0.5f, 120f, 0.7f, 3f)
+        s.fxBurst(FX_RING, 4, s.x, s.y - s.r * 0.5f, 130f, 0.7f, 4f)
     }
 
     // ---- drawing ----
 
     override fun DrawScope.drawFx(variant: Int, alpha: Float) {
-        if (variant == FX_BUBBLE) {
-            drawCircle(bubbleC.copy(alpha = alpha * 0.18f), radius = 1f, center = Offset.Zero)
-            drawCircle(bubbleC.copy(alpha = alpha * 0.9f), radius = 1f, center = Offset.Zero, style = unitThin)
-            drawCircle(Color.White.copy(alpha = alpha * 0.9f), radius = 0.25f, center = Offset(-0.38f, -0.38f))
-        } else {
-            drawPath(sparkle, sparkleColor.copy(alpha = alpha))
+        when (variant) {
+            FX_NOTE -> drawPath(note, noteColor.copy(alpha = alpha))
+            FX_RING -> {
+                drawCircle(stripeA.copy(alpha = alpha * 0.2f), radius = 1f, center = Offset.Zero)
+                drawCircle(noteColor.copy(alpha = alpha * 0.9f), radius = 1f, center = Offset.Zero, style = unitThin)
+                drawCircle(Color.White.copy(alpha = alpha * 0.85f), radius = 0.24f, center = Offset(-0.36f, -0.36f))
+            }
+            else -> drawPath(sparkle, sparkleColor.copy(alpha = alpha))
         }
     }
 
     override fun DrawScope.drawTreat() {
-        drawPath(shrimp, Color(0xFFFF9C8A))
-        drawPath(shrimp, Color(0xFFB4473A), style = unitOutline)
-        drawCircle(Color(0xFF241B2B), radius = 0.09f, center = Offset(0.45f, -0.52f))
+        // Retro Pop Vinyl Disc / Candy
+        drawCircle(Color(0xFF2B2440), radius = 0.88f, center = Offset.Zero)
+        drawCircle(accent, radius = 0.36f, center = Offset.Zero)
+        drawCircle(Color.White, radius = 0.12f, center = Offset.Zero)
+        drawArc(Color.White.copy(alpha = 0.45f), startAngle = 200f, sweepAngle = 55f, useCenter = false, topLeft = Offset(-0.68f, -0.68f), size = Size(1.36f, 1.36f), style = unitThin)
+        drawCircle(ink, radius = 0.88f, center = Offset.Zero, style = unitOutline)
     }
 
     override fun DrawScope.drawCharacter(s: PetSim, mood: Mood) {
         val t = s.animT
-        drawTail(s, t)
-        drawFeet(s, this@LotlArt, skin[2], ink, dx = 0.48f, y = 0.86f, w = 0.32f, h = 0.24f)
-        drawGills(s, mood, t)
+        drawFeet(s, this@LotlArt, vinylDark, ink, dx = 0.40f, y = 0.88f, w = 0.36f, h = 0.24f)
+        drawEars(s, mood, t)
         drawPath(bodyPath, bodyBrush)
-        drawOval(bellyC, topLeft = Offset(-0.62f * r, 0.32f * r), size = Size(1.24f * r, 0.6f * r))
-        if (spots) {
-            drawCircle(ink.copy(alpha = 0.3f), radius = 0.06f * r, center = Offset(-0.2f * r, -0.6f * r))
-            drawCircle(ink.copy(alpha = 0.3f), radius = 0.05f * r, center = Offset(0.25f * r, -0.52f * r))
-            drawCircle(ink.copy(alpha = 0.3f), radius = 0.04f * r, center = Offset(0.62f * r, -0.3f * r))
-            drawCircle(ink.copy(alpha = 0.3f), radius = 0.05f * r, center = Offset(-0.7f * r, -0.2f * r))
-        }
+        // colorful Pop racing stripes on torso bottom
+        drawRoundRect(stripeA, topLeft = Offset(-0.56f * r, 0.56f * r), size = Size(1.12f * r, 0.11f * r), cornerRadius = CornerRadius(0.05f * r))
+        drawRoundRect(stripeB, topLeft = Offset(-0.46f * r, 0.72f * r), size = Size(0.92f * r, 0.10f * r), cornerRadius = CornerRadius(0.05f * r))
         if (mood == Mood.ANGRY) drawPath(bodyPath, Color(0xFFFF3B3B).copy(alpha = 0.2f))
         drawPath(bodyPath, ink, style = outlineStroke)
-        drawOval(Color.White.copy(alpha = 0.55f), topLeft = Offset(-0.7f * r, -0.66f * r), size = Size(0.34f * r, 0.15f * r))
-        drawArms(s, this@LotlArt, mood, skinMid, ink, ax = 0.92f, ay = 0.38f, len = 0.3f, thick = 0.18f)
+        // vinyl gloss
+        drawOval(Color.White.copy(alpha = 0.65f), topLeft = Offset(-0.66f * r, -0.68f * r), size = Size(0.36f * r, 0.16f * r))
+        // DJ speaker cups on sides
+        drawSpeakers(s, mood, t)
+        drawArms(s, this@LotlArt, mood, vinylMid, ink, ax = 0.88f, ay = 0.28f, len = 0.32f, thick = 0.20f)
         drawFace(s, this@LotlArt, mood)
-        val br = if (s.trick == Trick.SPECIAL) bubbleR(s.trickT) else 0f
-        if (br > 0f) {
-            // the big bubble, growing in front of the mouth (see-through) and wobbling
-            val wob = 1f + 0.05f * sin(s.trickT * 14f)
-            val cy = (0.14f + 0.25f * br) * r
-            withTransform({ scale(wob, 2f - wob, Offset(0f, cy)) }) {
-                drawCircle(bubbleC.copy(alpha = 0.18f), radius = br * r, center = Offset(0f, cy))
-                drawCircle(bubbleC, radius = br * r, center = Offset(0f, cy), style = bubbleStroke)
-                drawCircle(Color.White.copy(alpha = 0.85f), radius = br * 0.22f * r, center = Offset(-br * 0.42f * r, cy - br * 0.42f * r))
+        // cute glowing cheek dots
+        for (sgn in SIDES) {
+            drawCircle(Color.White.copy(alpha = 0.75f), radius = 0.035f * r, center = Offset(sgn * 0.56f * r, 0.08f * r))
+        }
+        // floating mini music note while happy / dancing / thinking
+        if (mood == Mood.THINKING || mood == Mood.HAPPY || s.trick == Trick.DANCE) {
+            val bob = sin(t * 4f) * 0.08f * r
+            unit(0.95f * r, -0.78f * r + bob, 0.17f * r, rot = sin(t * 3f) * 12f) {
+                drawPath(note, noteColor)
+                drawPath(note, ink, style = unitOutline)
             }
         }
     }
 
-    private fun DrawScope.drawGills(s: PetSim, mood: Mood, t: Float) {
-        val p = s.pose.v
-        val fluff = 1f + 0.18f * p.coerceAtLeast(0f)
-        val spread = 1f + 0.3f * p
-        val color = if (mood == Mood.ANGRY) gillDark else gill
+    private fun DrawScope.drawEars(s: PetSim, mood: Mood, t: Float) {
+        val bounce = sin(t * 3.4f) * 5f + s.pose.v * 6f
+        val droop = if (mood == Mood.SLEEP) 20f else if (mood == Mood.ANGRY) 14f else 0f
         for (side in 0..1) {
             val sgn = if (side == 0) -1f else 1f
-            for (k in 0..2) {
-                val base = (-48f + k * 34f) * spread
-                val wig = sin(t * 4f + k * 1.1f + side * 0.6f) * 9f + s.antenna.v * 0.4f * sgn
-                withTransform({
-                    translate(sgn * 0.84f * r, (-0.34f + k * 0.16f) * r)
-                    scale(sgn * fluff, fluff, Offset.Zero)
-                    rotate(base + wig, Offset.Zero)
-                }) {
-                    drawPath(gillPath, color)
-                    drawLine(Color.White.copy(alpha = 0.35f), Offset(0.05f * r, 0f), Offset(0.45f * r, -0.04f * r), strokeWidth = 0.03f * r, cap = StrokeCap.Round)
-                    drawPath(gillPath, ink, style = thinStroke)
-                }
+            val ang = 12f + droop + bounce * (if (side == 0) 1f else -0.8f) + s.antenna.v * 0.45f * sgn
+            withTransform({
+                translate(sgn * 0.42f * r, -0.74f * r)
+                scale(sgn, 1f, Offset.Zero)
+                rotate(ang, Offset.Zero)
+            }) {
+                drawPath(earPath, vinylMid)
+                drawPath(earPad, if (side == 0) stripeA else stripeB)
+                drawPath(earPath, ink, style = outlineStroke)
             }
         }
     }
 
-    /** Mirrored toward the middle of the screen, so it never sticks out past the edge the pet is near. */
-    private fun DrawScope.drawTail(s: PetSim, t: Float) {
-        withTransform({ scale(s.facing(), 1f, Offset.Zero) }) { drawTailInner(s, t) }
-    }
-
-    private fun DrawScope.drawTailInner(s: PetSim, t: Float) {
-        val sway = sin(t * 2.6f) * 0.12f * r - s.antenna.v * 0.012f * r
-        tailPath.reset()
-        tailPath.moveTo(0.55f * r, 0.55f * r)
-        tailPath.quadraticTo(1.25f * r, 0.85f * r + sway * 0.5f, 1.5f * r, 0.3f * r + sway)
-        tailPath.quadraticTo(1.2f * r, 0.32f * r + sway * 0.5f, 0.7f * r, 0.2f * r)
-        tailPath.close()
-        drawPath(tailPath, skin[2])
-        drawPath(tailPath, ink, style = thinStroke)
+    private fun DrawScope.drawSpeakers(s: PetSim, mood: Mood, t: Float) {
+        val bass = if (s.trick == Trick.DANCE || s.trick == Trick.SPECIAL || mood == Mood.HAPPY) 1f + 0.12f * sin(t * 14f) else 1f
+        for (sgn in SIDES) {
+            val cx = sgn * 0.96f * r
+            val cy = -0.10f * r
+            drawCircle(accent, radius = 0.22f * r * bass, center = Offset(cx, cy))
+            drawCircle(stripeA, radius = 0.11f * r * bass, center = Offset(cx, cy))
+            drawCircle(ink, radius = 0.22f * r * bass, center = Offset(cx, cy), style = thinStroke)
+        }
     }
 
     private companion object {
-        const val FX_BUBBLE = 1
+        const val FX_NOTE = 1
+        const val FX_RING = 2
+        val SIDES = floatArrayOf(-1f, 1f)
     }
 }

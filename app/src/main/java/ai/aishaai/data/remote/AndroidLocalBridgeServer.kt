@@ -408,6 +408,26 @@ class AndroidLocalBridgeServer private constructor() {
         return runMcpRequest(request, endpoint)
     }
 
+    /** Returns every built-in MCP server Aisha can inspect and invoke across the app. */
+    internal fun mcpServerNames(): List<String> =
+        McpEndpoint.entries.filter { it != McpEndpoint.JARVIS }.map { it.serverName } + NETWORK_MCP_NAME
+
+    /**
+     * Runs one MCP JSON-RPC request in-process for Aisha / Jarvis (full-system control across all built-in MCPs
+     * including developer servers and network_mcp; excludes only JARVIS itself to avoid self-recursion).
+     */
+    internal suspend fun callMcpAsJarvis(context: Context, serverName: String, request: JSONObject): JSONObject? {
+        if (appContext == null) start(context)
+        if (serverName == NETWORK_MCP_NAME) {
+            val (_, _, text) = ai.aishaai.data.netcap.NetcapManager.proxyMcp(context, "POST", request.toString())
+            return if (text.isBlank()) JSONObject() else runCatching { JSONObject(text) }.getOrNull()
+        }
+        val endpoint = McpEndpoint.entries.firstOrNull {
+            it.serverName == serverName && it != McpEndpoint.JARVIS
+        } ?: return null
+        return runMcpRequest(request, endpoint)
+    }
+
     private suspend fun runMcpRequest(req: JSONObject, endpoint: McpEndpoint): JSONObject = try {
         handleMcpJsonRpc(req.toString(), endpoint)
     } catch (e: CancellationException) {

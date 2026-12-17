@@ -166,7 +166,7 @@ private fun statusLine(st: AgyVoiceCall.State, agentWorking: Boolean): String = 
     Phase.IDLE -> ""
     Phase.LIVE -> when {
         st.muted -> L.voice.agyVoiceCallUi.youreMuted
-        st.agentSpeaking -> L.voice.agyVoiceCallUi.voiceIsSpeakingTalkToInterrupt(st.voice)
+        st.agentSpeaking -> L.voice.agyVoiceCallUi.voiceIsSpeakingTalkToInterrupt(AgyVoicePreferences.voiceOf(st.voice).label)
         st.userSpeaking -> L.voice.agyVoiceCallUi.listening
         agentWorking -> L.voice.agyVoiceCallUi.theAgentIsWorkingOnIt
         else -> L.common.listening
@@ -238,7 +238,7 @@ private fun CallContent(st: AgyVoiceCall.State, agentWorking: Boolean, onOpenAgy
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                     Text(st.title.ifBlank { L.common.antigravity }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        L.voice.agyVoiceCallUi.antigravityVoiceNameValue(voice.name, (if (st.language != AgyVoicePreferences.LANGUAGE_AUTO) " · ${AgyVoicePreferences.languageLabel(st.language)}" else "")),
+                        L.voice.agyVoiceCallUi.antigravityVoiceNameValue(voice.label, (if (st.language != AgyVoicePreferences.LANGUAGE_AUTO) " · ${AgyVoicePreferences.languageLabel(st.language)}" else "")),
                         color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, maxLines = 1
                     )
                 }
@@ -627,7 +627,7 @@ private fun Captions(st: AgyVoiceCall.State, voice: AgyVoice, modifier: Modifier
             val user = line.role == AgyVoiceCall.Role.USER
             Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
                 Text(
-                    if (user) L.voice.agyVoiceCallUi.you else voice.name,
+                    if (user) L.voice.agyVoiceCallUi.you else voice.label,
                     color = if (user) Color.White.copy(alpha = 0.45f) else rgb(voice.glint).copy(alpha = 0.8f),
                     fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold
                 )
@@ -727,7 +727,7 @@ private fun VoicePanel(callVoice: String, callLanguage: String, inCall: Boolean,
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(18.dp).clip(CircleShape).background(Brush.radialGradient(listOf(rgb(v.glint), rgb(v.core), rgb(v.deep)))))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(v.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                                    Text(v.label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
                                     when {
                                         sampleLoading == v.name || samplePlaying == v.name ->
                                             Icon(Icons.Rounded.VolumeUp, L.voice.agyVoiceCallUi.playing, tint = rgb(v.glint), modifier = Modifier.size(15.dp))
@@ -814,7 +814,7 @@ private fun VoicePanel(callVoice: String, callLanguage: String, inCall: Boolean,
                     ) {
                         val target = when {
                             voiceChanged && languageChanged -> null
-                            voiceChanged -> marked
+                            voiceChanged -> AgyVoicePreferences.voiceOf(marked).label
                             else -> AgyVoicePreferences.languageLabel(markedLanguage)
                         }
                         Text(
@@ -1044,7 +1044,7 @@ fun AgyVoiceFloatingPanel(
                             st.title.ifBlank { L.common.antigravity }, color = Color.White, fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
-                        Text(L.voice.agyVoiceCallUi.antigravityVoiceName(voice.name), color = Color.White.copy(alpha = 0.55f), fontSize = 11.5.sp, maxLines = 1)
+                        Text(L.voice.agyVoiceCallUi.antigravityVoiceName(voice.label), color = Color.White.copy(alpha = 0.55f), fontSize = 11.5.sp, maxLines = 1)
                     }
                     if (clock != null) {
                         Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.08f)) {

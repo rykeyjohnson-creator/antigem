@@ -16,10 +16,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Cinder: a baby dragon with little horns, a belly plate, bat wings and a spade-tipped tail. The wings flap while it
- * flies (held, flung or hopping), smoke puffs from its nose while the agent works and when it's annoyed, and a tiny
- * fang shows when it grins. Signature move: "Fire puff" (it breathes in, then a stream of flames toward the middle of
- * the screen, then smoke).
+ * Drago (slot: cinder): upgraded pocket dragon with polished scale highlights, two-tone curved horns,
+ * scalloped bat wings, dorsal crest spike, and a spade-tipped tail.
+ * Signature move: "Fire puff" (breathes in, shoots flames toward center of screen, then puffs smoke).
  */
 internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
     private val scales: List<Color>
@@ -43,6 +42,7 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
     private val fireCore = Color(0xFFFFE27A)
     private val smoke = Color(0xFFB9B9C8)
     private val scaleMid = scales[1]
+    private val scaleLight = scales[0]
     private val bodyBrush = Brush.verticalGradient(colors = scales, startY = -r, endY = r)
     private val tailW = 0.2f * r
     private val tailOutline = Stroke(width = tailW + 2.6f * d, cap = StrokeCap.Round)
@@ -56,7 +56,12 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
         cubicTo(-0.98f * r, -0.4f * r, -0.58f * r, -0.98f * r, 0f, -0.98f * r)
         close()
     }
-    /** Right wing from its root (0, 0): two scallops along the trailing edge. */
+    private val crestPath = Path().apply {
+        moveTo(-0.11f * r, -0.95f * r)
+        lineTo(0f, -1.16f * r)
+        lineTo(0.11f * r, -0.95f * r)
+        close()
+    }
     private val wingPath = Path().apply {
         moveTo(0f, 0.05f * r)
         quadraticTo(0.35f * r, -0.62f * r, 0.98f * r, -0.62f * r)
@@ -72,7 +77,6 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
         moveTo(0.45f * r, -0.43f * r)
         lineTo(0.6f * r, -0.08f * r)
     }
-    /** Right horn from its base (0, 0). */
     private val hornPath = Path().apply {
         moveTo(-0.11f * r, 0.04f * r)
         quadraticTo(-0.02f * r, -0.2f * r, 0.12f * r, -0.36f * r)
@@ -119,7 +123,6 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
             s.squash.vel -= 5f
         }
         if (t in 0.6f..1.35f) {
-            // a flame every 1/20 s while breathing
             val k0 = (prev * 20f).toInt()
             val k1 = (t * 20f).toInt()
             if (k1 > k0) {
@@ -180,6 +183,9 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
         drawTail(s, mood, t)
         drawWings(s, mood, t)
         drawFeet(s, this@CinderArt, scales[2], ink, dx = 0.42f, y = 0.86f, w = 0.42f, h = 0.3f)
+        // crown dorsal spike
+        drawPath(crestPath, wing)
+        drawPath(crestPath, ink, style = thinStroke)
         for (side in 0..1) {
             val sgn = if (side == 0) -1f else 1f
             withTransform({
@@ -188,12 +194,15 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
                 rotate(8f + s.antenna.v * 0.15f, Offset.Zero)
             }) {
                 drawPath(hornPath, horn)
+                drawLine(Color.White.copy(alpha = 0.7f), Offset(0.02f * r, -0.06f * r), Offset(0.08f * r, -0.26f * r), strokeWidth = 1.2f * d, cap = StrokeCap.Round)
                 drawPath(hornPath, ink, style = thinStroke)
             }
         }
         withTransform({ scale(1f + inhale * 0.1f, 1f + inhale * 0.08f, Offset(0f, 0.9f * r)) }) {
             drawPath(bodyPath, bodyBrush)
-            // belly plate with its bands
+            // subtle cheek scale speckles
+            drawCircle(scaleLight.copy(alpha = 0.65f), radius = 0.045f * r, center = Offset(-0.74f * r, -0.06f * r))
+            drawCircle(scaleLight.copy(alpha = 0.65f), radius = 0.045f * r, center = Offset(0.74f * r, -0.06f * r))
             drawOval(belly, topLeft = Offset(-0.5f * r, 0.0f), size = Size(1.0f * r, 0.95f * r))
             for (k in 0..2) {
                 val y = 0.28f * r + k * 0.2f * r
@@ -201,14 +210,13 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
             }
             if (mood == Mood.ANGRY) drawPath(bodyPath, Color(0xFFFF3B3B).copy(alpha = 0.22f))
             drawPath(bodyPath, ink, style = outlineStroke)
-            drawOval(Color.White.copy(alpha = 0.5f), topLeft = Offset(-0.62f * r, -0.78f * r), size = Size(0.32f * r, 0.16f * r))
+            drawOval(Color.White.copy(alpha = 0.55f), topLeft = Offset(-0.62f * r, -0.78f * r), size = Size(0.34f * r, 0.16f * r))
             drawArms(s, this@CinderArt, mood, scaleMid, ink, ax = 0.84f, ay = 0.22f, len = 0.36f, thick = 0.22f)
-            // nostrils
             drawCircle(ink, radius = 0.03f * r, center = Offset(-0.08f * r, 0.12f * r))
             drawCircle(ink, radius = 0.03f * r, center = Offset(0.08f * r, 0.12f * r))
             drawFace(s, this@CinderArt, mood)
             if ((mood == Mood.HAPPY || mood == Mood.LOVE) && s.mouthOpen < 0.05f) {
-                drawPath(fang, Color.White) // a tiny fang
+                drawPath(fang, Color.White)
             }
         }
     }
@@ -237,7 +245,6 @@ internal class CinderArt(d: Float, palette: Int) : PetArt(d) {
         }
     }
 
-    /** Mirrored toward the middle of the screen, so it never sticks out past the edge the pet is near. */
     private fun DrawScope.drawTail(s: PetSim, mood: Mood, t: Float) {
         withTransform({ scale(s.facing(), 1f, Offset.Zero) }) { drawTailInner(s, mood, t) }
     }

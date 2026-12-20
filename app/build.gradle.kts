@@ -563,12 +563,15 @@ tasks.named("preBuild") {
 }
 
 // Embedded VoiceStudio TTS runtime (sherpa-onnx v1.13.8 AAR pinned from VoiceStudio mobile/native/pins.json)
-val sherpaOnnxUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar"
-val sherpaOnnxSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
-val sherpaOnnxOutDir = layout.buildDirectory.dir("generated/sherpaOnnx")
-val prepareSherpaOnnx by tasks.registering {
-  outputs.dir(sherpaOnnxOutDir)
-  doLast {
+abstract class PrepareSherpaOnnxTask : DefaultTask() {
+  @get:Input abstract val aarUrl: Property<String>
+  @get:Input abstract val aarSha256: Property<String>
+  @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+  @TaskAction
+  fun run() {
+    val expectedSha = aarSha256.get()
+    val url = aarUrl.get()
     val cacheFile = File(System.getProperty("user.home"), ".cache/aisha-code/sherpa-onnx-1.13.8.aar")
     cacheFile.parentFile.mkdirs()
     fun sha256Hex(file: File): String {
@@ -583,9 +586,9 @@ val prepareSherpaOnnx by tasks.registering {
       }
       return digest.digest().joinToString("") { "%02x".format(it) }
     }
-    if (!cacheFile.isFile || sha256Hex(cacheFile) != sherpaOnnxSha256) {
+    if (!cacheFile.isFile || sha256Hex(cacheFile) != expectedSha) {
       val tmp = File(cacheFile.parentFile, cacheFile.name + ".part")
-      val conn = (URI(sherpaOnnxUrl).toURL().openConnection() as HttpURLConnection).apply {
+      val conn = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
         instanceFollowRedirects = true
         connectTimeout = 30_000
         readTimeout = 120_000
@@ -596,16 +599,16 @@ val prepareSherpaOnnx by tasks.registering {
         conn.disconnect()
       }
       val actual = sha256Hex(tmp)
-      if (actual != sherpaOnnxSha256) {
+      if (actual != expectedSha) {
         tmp.delete()
-        throw GradleException("sherpa-onnx-1.13.8.aar SHA-256 mismatch: expected $sherpaOnnxSha256, got $actual")
+        throw GradleException("sherpa-onnx-1.13.8.aar SHA-256 mismatch: expected $expectedSha, got $actual")
       }
       if (!tmp.renameTo(cacheFile)) {
         tmp.copyTo(cacheFile, overwrite = true)
         tmp.delete()
       }
     }
-    val outRoot = sherpaOnnxOutDir.get().asFile
+    val outRoot = outputDir.get().asFile
     val jarTarget = File(outRoot, "jar/classes.jar").apply { parentFile.mkdirs() }
     val jniRoot = File(outRoot, "jniLibs").apply { mkdirs() }
     ZipFile(cacheFile).use { zip ->
@@ -624,6 +627,13 @@ val prepareSherpaOnnx by tasks.registering {
       }
     }
   }
+}
+
+val sherpaOnnxOutDir = layout.buildDirectory.dir("generated/sherpaOnnx")
+val prepareSherpaOnnx = tasks.register<PrepareSherpaOnnxTask>("prepareSherpaOnnx") {
+  aarUrl.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar")
+  aarSha256.set("633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96")
+  outputDir.set(sherpaOnnxOutDir)
 }
 android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/sherpaOnnx/jniLibs").get().asFile)
 tasks.named("preBuild").configure { dependsOn(prepareSherpaOnnx) }

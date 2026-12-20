@@ -5,14 +5,14 @@ import org.json.JSONObject
 
 /** Every pet. [id] is what Settings saves; [emoji] follows its name in "I'm …!", [treatEmoji] is on the menu's Treat chip. */
 enum class PetKind(val id: String, val emoji: String, val treatEmoji: String, val specialEmoji: String) {
-    GEMMY("gemmy", "💜", "⭐", "✨"),
+    GEMMY("gemmy", "👩🏻‍🎤", "🍪", "✨"),
     KITSU("kitsu", "🦊", "🍣", "🔥"),
-    FROST("frost", "🐻‍❄️", "🐟", "🪓"),
-    BEEP("beep", "🤖", "🔋", "📡"),
+    FROST("frost", "🧑🏽‍💻", "☕", "⚡"),
+    BEEP("beep", "🧑🏻‍🚀", "🌟", "🚀"),
     MOCHI("mochi", "🐱", "🥛", "😽"),
     CINDER("cinder", "🐉", "🌶️", "🔥"),
-    MIST("mist", "👻", "🍬", "🌫️"),
-    LOTL("lotl", "🦎", "🦐", "🫧"),
+    MIST("mist", "🧋", "🍡", "🫧"),
+    LOTL("lotl", "🎧", "💿", "🎵"),
     /** A picture pet from a pet pack ([PetSettings.packId]); its name, treat and move come from the pack. */
     PACK("pack", "🐾", "🍪", "✨");
 
@@ -464,6 +464,6 @@ internal class PetLines(
     fun failed(line: String): String = c("error") ?: line
 
     companion object {
-        val EMPTY get() = PetLines(PetKind.GEMMY, "Gemmy")
+        val EMPTY get() = PetLines(PetKind.GEMMY, "Nia")
     }
 }

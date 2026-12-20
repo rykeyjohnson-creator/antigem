@@ -183,6 +183,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     JARVIS_APPROVALS({ L.settings.dialog.jarvisApprovals }, { L.settings.dialog.approvalsByVoiceAndAppSetting }),
     JARVIS_SCREEN({ L.settings.dialog.jarvisScreenLook }, { L.settings.dialog.screenOnTheOrbAndWhat }),
     JARVIS_CHAT({ L.settings.dialog.jarvisJarvisChat }, { L.settings.dialog.liveContextFreshChatsAndJarvis }),
+    VOICESTUDIO({ L.voiceStudio.title }, { L.voiceStudio.subtitle }),
     DIAGNOSTICS({ L.settings.dialog.diagnosticsPerformance }, { L.settings.dialog.liveNetworkConnectionsActiveStreams }),
     UTILITIES({ L.settings.dialog.utilities }, { L.settings.dialog.handyDeviceTools }),
     GITHUB({ "GitHub" }, { L.settings.dialog.signInWithTheGithubCli }),
@@ -1039,6 +1040,11 @@ fun SettingsDialog(
                         cardBg = cardBg,
                         cardBorder = cardBorder
                     )
+                    SettingsSection.VOICESTUDIO -> ai.aishaai.ui.voicestudio.VoiceStudioSettingsScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder,
+                        onBack = { leave { currentSection = SettingsSection.MAIN } }
+                    )
                     SettingsSection.ANTIGRAVITY -> AntigravitySettingsMenu(
                         mcpServers = mcpServers,
                         allSkills = allSkills,
@@ -1433,7 +1439,9 @@ private fun MainSettingsMenu(
                 if (localOn) row(SettingsSection.LOCAL, Icons.Outlined.Memory, ai.aishaai.ui.components.LocalAccent) else null,
                 row(SettingsSection.TEAMS, Icons.Outlined.Groups, c.accentIndigo),
                 row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
-                    if (jarvisOn) QuotaGreen else null)
+                    if (jarvisOn) QuotaGreen else null),
+                row(SettingsSection.VOICESTUDIO, Icons.Outlined.GraphicEq, c.accentAlt,
+                    if (ai.aishaai.data.voicestudio.VoiceStudioClient.isConfigured()) L.common.on else null)
             ),
             listOf(
                 row(SettingsSection.WEBVIEW_EXTENSIONS, Icons.Outlined.Extension, c.accentAlt),

@@ -52,7 +52,7 @@ object JarvisPreferences {
 
     // ---- master switch and agent
     /** Jarvis is available (the Jarvis chip, the MCP server and the voice controls are active). */
-    val enabled = pref("enabled", false)
+    val enabled = pref("enabled", true)
     /**
      * The voice side of Jarvis: the floating button, the microphone, the wake phrase and replies read out loud. Off =
      * "chat only": Jarvis works only in the Jarvis chats the user opens from the chat list, silently.
@@ -73,9 +73,19 @@ object JarvisPreferences {
     /** The note Jarvis keeps across chats (jarvis_memory_write). */
     val memory = pref("memory", "")
 
+    // ---- Aisha Round 15 Live (optional Gemini Live; off by default so Antigravity/OpenCode + VoiceStudio runs 24x7 with no key)
+    val liveEnabled = pref("live_enabled", false)
+    val liveApiKey = pref("live_api_key", "")
+    val liveModel = pref("live_model", ai.aishaai.data.jarvis.live.AishaLiveConstants.DEFAULT_MODEL)
+    val liveVoice = pref("live_voice", ai.aishaai.data.jarvis.live.AishaLiveConstants.DEFAULT_VOICE)
+    val liveLanguage = pref("live_language", ai.aishaai.data.jarvis.live.AishaLiveConstants.DEFAULT_LANGUAGE)
+    val livePersonality = pref("live_personality", ai.aishaai.data.jarvis.live.AishaLiveConstants.PERSONALITY_ASSISTANT)
+    val live24x7 = pref("live_24x7", true)
+    val liveUserName = pref("live_user_name", "")
+
     // ---- voice output
-    /** "android" (device TTS), "google_cloud" or "openai" (any OpenAI-compatible /audio/speech API). */
-    val ttsEngine = pref("tts_engine", "android")
+    /** "voicestudio" (built-in Piper / custom server), "android" (device TTS), "google_cloud" or "openai". */
+    val ttsEngine = pref("tts_engine", "voicestudio")
     val ttsVoice = pref("tts_voice", "")
     val ttsLanguage = pref("tts_language", "")
     val ttsRate = pref("tts_rate", 1.0f)
@@ -118,14 +128,13 @@ object JarvisPreferences {
      * jarvis_speak listen_after, and a question always counts), "always" (after every answer while you are talking to
      * it) or "never" (only jarvis_ask still listens).
      */
-    val listenAfter = pref("listen_after", "auto")
+    val listenAfter = pref("listen_after", "always")
     /** How long the microphone waits for a reply after Jarvis spoke; no word at all in this time closes it (seconds). */
-    val followUpSeconds = pref("follow_up_s", 8)
+    val followUpSeconds = pref("follow_up_s", 10)
     /**
-     * Send by itself when you pause. Off (the default): what you say is sent only by a send phrase, the Send button, the
-     * headset button or the notification, so taking a break to think never sends half a sentence.
+     * Send by itself when you pause. On by default for natural hands-free 24x7 calls.
      */
-    val autoSend = pref("auto_send", false)
+    val autoSend = pref("auto_send", true)
     /** How the pause is judged when [autoSend] is on: "smart" (longer when the sentence sounds unfinished) or "pause" (fixed). */
     val sendMode = pref("send_mode", "smart")
     /**
@@ -257,6 +266,13 @@ object JarvisPreferences {
         sp = p
         all.forEach { it.load(p) }
         _chatIds.value = p.getStringSet("chat_ids", emptySet())?.toSet().orEmpty()
+        if (!p.getBoolean("vs_call_default_v1", false)) {
+            if (ttsEngine.value == "android") ttsEngine.set("voicestudio")
+            if (liveApiKey.value.isBlank() && liveEnabled.value) liveEnabled.set(false)
+            autoSend.set(true)
+            listenAfter.set("always")
+            p.edit().putBoolean("vs_call_default_v1", true).apply()
+        }
         JarvisAvatar.init(context)
     }
 

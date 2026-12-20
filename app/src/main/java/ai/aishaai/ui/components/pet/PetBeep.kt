@@ -16,61 +16,76 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Beep: a little robot whose face is a glowing screen. Every mood has its own screen face (^ ^, X X, heart eyes, a
- * loading bar while the agent works, a red screen when annoyed); the antenna LED blinks while it thinks.
- * Signature move: "Scan" (a scan line sweeps the screen, signal rings leave the antenna, then a check mark).
+ * Nova (slot: beep): slick glossy Astro Pop chibi vinyl astronaut figure with curved glass helmet visor,
+ * pastel space suit chest badge, glowing antenna star, and expressive LED visor eyes.
+ * Signature move: "Zero-G Orbit" (floats up in a 360° zero-G spin with cosmic star bursts and orbit rings).
  */
 internal class BeepArt(d: Float, palette: Int) : PetArt(d) {
-    private val shell: List<Color>
+    private val suit: List<Color>
     private val ink: Color
-    private val screen: Color
+    private val visor: Color
     private val glow: Color
-    private val led: Color
+    private val starLed: Color
+    private val suitTrim: Color
 
     init {
         when (palette) {
-            1 -> { shell = listOf(Color(0xFFE6FFF0), Color(0xFFB8EFCF), Color(0xFF7FD6A6)); ink = Color(0xFF23533B); screen = Color(0xFF0F2A1C); glow = Color(0xFF9DFF7A); led = Color(0xFFFFB347) }
-            2 -> { shell = listOf(Color(0xFFFFE9F1), Color(0xFFFFC4D8), Color(0xFFF59AB8)); ink = Color(0xFF6A2A45); screen = Color(0xFF2A1220); glow = Color(0xFFFFC2E0); led = Color(0xFF7AF0FF) }
-            3 -> { shell = listOf(Color(0xFFFFF4C8), Color(0xFFFFE08A), Color(0xFFE3B23C)); ink = Color(0xFF5E4512); screen = Color(0xFF2A1F0A); glow = Color(0xFFFFC94D); led = Color(0xFF7AF0FF) }
-            else -> { shell = listOf(Color(0xFFF4F7FB), Color(0xFFD9E0EA), Color(0xFFB5C0D0)); ink = Color(0xFF3A4556); screen = Color(0xFF1B2333); glow = Color(0xFF5CF2FF); led = Color(0xFFFF6B6B) }
+            1 -> {
+                // Retro Mint Space Cadet
+                suit = listOf(Color(0xFFF0FFF8), Color(0xFFC4F5DF), Color(0xFF88D4B2))
+                ink = Color(0xFF1F4E3C); visor = Color(0xFF102820); glow = Color(0xFF8AFF80)
+                starLed = Color(0xFFFFB84D); suitTrim = Color(0xFF38B88A)
+            }
+            2 -> {
+                // Stardust Rose
+                suit = listOf(Color(0xFFFFF0F6), Color(0xFFFFCCE0), Color(0xFFED98BC))
+                ink = Color(0xFF5E2240); visor = Color(0xFF281226); glow = Color(0xFFFF9EE0)
+                starLed = Color(0xFF7AF0FF); suitTrim = Color(0xFFE0609A)
+            }
+            3 -> {
+                // Solar Gold Explorer
+                suit = listOf(Color(0xFFFFF9DC), Color(0xFFFFE494), Color(0xFFDFB244))
+                ink = Color(0xFF563E10); visor = Color(0xFF241B0A); glow = Color(0xFFFFD24D)
+                starLed = Color(0xFF7AF0FF); suitTrim = Color(0xFFC98C1E)
+            }
+            else -> {
+                // Lunar Silver & Cyan
+                suit = listOf(Color(0xFFFFFFFF), Color(0xFFE0E6F4), Color(0xFFB5C1D9))
+                ink = Color(0xFF2C3652); visor = Color(0xFF161D36); glow = Color(0xFF5CF5FF)
+                starLed = Color(0xFFFFD84D); suitTrim = Color(0xFF6B7FB8)
+            }
         }
     }
 
-    override val face = FaceSpec(mouthY = 0.16f, headTop = -1.1f, ink = ink)
+    override val face = FaceSpec(mouthY = 0.12f, headTop = -1.1f, ink = ink)
     override val sparkleColor get() = glow
-    private val bolt = Color(0xFFFFD84D)
+    override val starColor get() = starLed
+    override val bobScale = 1.2f
 
-    private val shellBrush = Brush.verticalGradient(colors = shell, startY = -r, endY = r)
-    private val shellMid = shell[1]
-    private val shellDark = shell[2]
-    private val glowStroke = Stroke(width = 0.09f * 24f * d, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    private val glowThin = Stroke(width = 0.06f * 24f * d, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    private val ringStroke = Stroke(width = 2.4f * d, cap = StrokeCap.Round)
-    private val ringHalo = Stroke(width = 6f * d, cap = StrokeCap.Round)
+    private val suitMid = suit[1]
+    private val suitDark = suit[2]
+    private val helmetBrush = Brush.verticalGradient(colors = suit, startY = -0.88f * r, endY = 0.44f * r)
+    private val suitBrush = Brush.verticalGradient(colors = suit, startY = 0.28f * r, endY = 0.92f * r)
+    private val glowStroke = Stroke(width = 0.085f * 24f * d, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    private val glowThin = Stroke(width = 0.055f * 24f * d, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    private val ringStroke = Stroke(width = 2.0f * d, cap = StrokeCap.Round)
 
-    private val headTL = Offset(-0.98f * r, -0.86f * r)
-    private val headSize = Size(1.96f * r, 1.66f * r)
-    private val headCorner = CornerRadius(0.4f * r)
-    private val screenTL = Offset(-0.72f * r, -0.6f * r)
-    private val screenSize = Size(1.44f * r, 1.0f * r)
-    private val screenCorner = CornerRadius(0.24f * r)
-
-    private val check = Path().apply {
-        moveTo(-0.3f * r, -0.1f * r)
-        lineTo(-0.08f * r, 0.12f * r)
-        lineTo(0.32f * r, -0.3f * r)
-    }
-    private val zig = Path()
-    private val boltPath = Path().apply {
-        moveTo(0.15f, -1f)
-        lineTo(-0.45f, 0.1f)
-        lineTo(-0.02f, 0.1f)
-        lineTo(-0.2f, 1f)
-        lineTo(0.5f, -0.2f)
-        lineTo(0.06f, -0.2f)
-        lineTo(0.3f, -1f)
+    private val suitPath = Path().apply {
+        moveTo(-0.46f * r, 0.30f * r)
+        lineTo(0.46f * r, 0.30f * r)
+        cubicTo(0.64f * r, 0.34f * r, 0.70f * r, 0.56f * r, 0.64f * r, 0.86f * r)
+        quadraticTo(0f, 0.94f * r, -0.64f * r, 0.86f * r)
+        cubicTo(-0.70f * r, 0.56f * r, -0.64f * r, 0.34f * r, -0.46f * r, 0.30f * r)
         close()
     }
+    private val helmetTL = Offset(-0.92f * r, -0.86f * r)
+    private val helmetSize = Size(1.84f * r, 1.28f * r)
+    private val helmetCorner = CornerRadius(0.62f * r)
+    private val visorTL = Offset(-0.68f * r, -0.64f * r)
+    private val visorSize = Size(1.36f * r, 0.86f * r)
+    private val visorCorner = CornerRadius(0.38f * r)
+
+    private val zig = Path()
 
     // ---- behaviour ----
 
@@ -78,75 +93,106 @@ internal class BeepArt(d: Float, palette: Int) : PetArt(d) {
 
     override fun specialStart(s: PetSim) {
         s.say(s.lines.special(), 1.8f)
+        s.jump(250f)
     }
 
     override fun specialTick(s: PetSim, prev: Float, t: Float) {
-        if (crossed(prev, t, 0.3f) || crossed(prev, t, 0.75f) || crossed(prev, t, 1.2f)) s.light()
-        if (crossed(prev, t, 1.55f)) {
-            s.jump(220f)
-            s.fxBurst(FX_BOLT, 4, s.x, s.y - s.r, 170f, 0.7f, 5f)
+        s.spin = if (t in 0.15f..1.45f) 360f * smooth(0.15f, 1.45f, t) else 0f
+        if (crossed(prev, t, 0.35f) || crossed(prev, t, 0.95f)) {
+            s.light()
+            s.fxBurst(FX_STAR, 4, s.x, s.y - 0.5f * s.r + s.hop, 160f, 0.85f, 5f)
+        }
+        if (crossed(prev, t, 1.45f)) {
+            s.light()
+            s.squash.vel -= 5f
+            s.fxBurst(FX_PIXEL, 6, s.x, s.y + s.hop, 150f, 0.8f, 3.2f)
+            s.burst(P_SPARKLE, 5)
         }
     }
 
-    override fun specialMood(s: PetSim): Mood = if (s.trickT > 1.55f) Mood.HAPPY else Mood.NORMAL
+    override fun specialMood(s: PetSim): Mood = if (s.trickT > 1.35f) Mood.HAPPY else Mood.SURPRISED
 
     override fun workTick(s: PetSim) {
-        s.fx(FX_PIXEL, s.x + (Random.nextFloat() - 0.5f) * s.r * 0.6f, s.y - s.r * 1.5f, (Random.nextFloat() - 0.5f) * 30f, -38f, 1.3f, 3.2f, slow = true)
+        s.fx(FX_STAR, s.x + (Random.nextFloat() - 0.5f) * s.r * 1.2f, s.y - s.r * 1.3f, (Random.nextFloat() - 0.5f) * 24f, -34f, 1.4f, 4f, spin = 120f, slow = true)
     }
 
     override fun celebrate(s: PetSim) {
-        s.fxBurst(FX_BOLT, 5, s.x, s.y - s.r * 0.4f, 180f, 0.8f, 5.5f)
+        s.fxBurst(FX_STAR, 5, s.x, s.y - s.r * 0.4f, 180f, 0.9f, 5.5f)
         s.fxBurst(FX_PIXEL, 6, s.x, s.y - s.r * 0.4f, 150f, 0.8f, 3f)
     }
 
     override fun crumbs(s: PetSim) {
-        s.fxBurst(FX_PIXEL, 5, s.x, s.y + s.hop, 110f, 0.5f, 2.6f)
+        s.fxBurst(FX_STAR, 4, s.x, s.y + s.hop, 110f, 0.55f, 3.5f)
     }
 
     override fun angryTick(s: PetSim) {
-        s.fxBurst(FX_BOLT, 3, s.x, s.y - s.r * 1.2f, 120f, 0.6f, 4.5f)
+        s.fxBurst(FX_PIXEL, 5, s.x, s.y - s.r * 1.1f, 130f, 0.6f, 3.5f)
     }
 
     // ---- drawing ----
 
     override fun DrawScope.drawFx(variant: Int, alpha: Float) {
         when (variant) {
-            FX_BOLT -> drawPath(boltPath, bolt.copy(alpha = alpha))
-            FX_PIXEL -> drawRect(glow.copy(alpha = alpha), topLeft = Offset(-0.6f, -0.6f), size = Size(1.2f, 1.2f))
+            FX_STAR -> {
+                drawPath(star, starLed.copy(alpha = alpha))
+                drawPath(star, ink.copy(alpha = alpha), style = unitOutline)
+            }
+            FX_PIXEL -> drawCircle(glow.copy(alpha = alpha), radius = 0.7f, center = Offset.Zero)
             else -> drawPath(sparkle, glow.copy(alpha = alpha))
         }
     }
 
     override fun DrawScope.drawTreat() {
-        drawRoundRect(Color(0xFF5BD68A), topLeft = Offset(-0.5f, -0.8f), size = Size(1f, 1.6f), cornerRadius = CornerRadius(0.2f))
-        drawRect(Color(0xFF2E7D4F), topLeft = Offset(-0.18f, -0.98f), size = Size(0.36f, 0.2f))
-        withTransform({ scale(0.62f, 0.62f, Offset.Zero) }) { drawPath(boltPath, Color(0xFFFFF3A0)) }
-        drawRoundRect(Color(0xFF1E5235), topLeft = Offset(-0.5f, -0.8f), size = Size(1f, 1.6f), cornerRadius = CornerRadius(0.2f), style = unitOutline)
+        // Cosmic Star Candy
+        drawPath(star, starLed)
+        drawPath(star, ink, style = unitOutline)
+        drawCircle(Color.White.copy(alpha = 0.75f), radius = 0.22f, center = Offset(-0.12f, -0.12f))
     }
 
     override fun DrawScope.drawCharacter(s: PetSim, mood: Mood) {
         val t = s.animT
-        drawFeet(s, this@BeepArt, shellDark, ink, dx = 0.42f, y = 0.86f, w = 0.4f, h = 0.26f)
-        drawArms(s, this@BeepArt, mood, shellMid, ink, ax = 0.98f, ay = 0.18f, len = 0.42f, thick = 0.22f)
+        drawFeet(s, this@BeepArt, suitDark, ink, dx = 0.34f, y = 0.90f, w = 0.36f, h = 0.22f)
+        drawArms(s, this@BeepArt, mood, suitMid, ink, ax = 0.64f, ay = 0.44f, len = 0.36f, thick = 0.22f)
+        drawSuit(s, mood, t)
         drawAntenna(s, mood, t)
-        // side bolts
-        for (side in 0..1) {
-            val sgn = if (side == 0) -1f else 1f
-            drawCircle(shellDark, radius = 0.13f * r, center = Offset(sgn * 1.0f * r, -0.08f * r))
-            drawCircle(ink, radius = 0.13f * r, center = Offset(sgn * 1.0f * r, -0.08f * r), style = thinStroke)
-        }
-        drawRoundRect(brush = shellBrush, topLeft = headTL, size = headSize, cornerRadius = headCorner)
-        drawRoundRect(ink, topLeft = headTL, size = headSize, cornerRadius = headCorner, style = outlineStroke)
-        drawOval(Color.White.copy(alpha = 0.55f), topLeft = Offset(-0.78f * r, -0.8f * r), size = Size(0.34f * r, 0.13f * r))
-        // chest light under the screen
-        drawCircle(if (s.agentWorking && sin(t * 8f) > 0f) led else shellDark, radius = 0.06f * r, center = Offset(0f, 0.6f * r))
+        drawHelmet(s, mood, t)
+    }
 
-        drawRoundRect(screen, topLeft = screenTL, size = screenSize, cornerRadius = screenCorner)
-        if (mood == Mood.ANGRY) drawRoundRect(Color(0xFFFF3B3B).copy(alpha = 0.3f), topLeft = screenTL, size = screenSize, cornerRadius = screenCorner)
+    private fun DrawScope.drawSuit(s: PetSim, mood: Mood, t: Float) {
+        drawPath(suitPath, suitBrush)
+        if (mood == Mood.ANGRY) drawPath(suitPath, Color(0xFFFF3B3B).copy(alpha = 0.2f))
+        // pastel space belt & chest control badge
+        drawRoundRect(suitTrim, topLeft = Offset(-0.56f * r, 0.66f * r), size = Size(1.12f * r, 0.12f * r), cornerRadius = CornerRadius(0.05f * r))
+        drawRoundRect(Color.White.copy(alpha = 0.85f), topLeft = Offset(-0.26f * r, 0.43f * r), size = Size(0.52f * r, 0.20f * r), cornerRadius = CornerRadius(0.07f * r))
+        drawRoundRect(ink, topLeft = Offset(-0.26f * r, 0.43f * r), size = Size(0.52f * r, 0.20f * r), cornerRadius = CornerRadius(0.07f * r), style = thinStroke)
+        val badgeLit = if (s.agentWorking && sin(t * 8f) > 0f) starLed else glow
+        drawCircle(badgeLit, radius = 0.055f * r, center = Offset(-0.12f * r, 0.53f * r))
+        drawCircle(suitTrim, radius = 0.04f * r, center = Offset(0.05f * r, 0.53f * r))
+        drawCircle(suitTrim, radius = 0.04f * r, center = Offset(0.16f * r, 0.53f * r))
+        drawPath(suitPath, ink, style = outlineStroke)
+    }
+
+    private fun DrawScope.drawHelmet(s: PetSim, mood: Mood, t: Float) {
+        // side helmet comms pods
+        for (sgn in SIDES) {
+            drawCircle(suitTrim, radius = 0.16f * r, center = Offset(sgn * 0.92f * r, -0.20f * r))
+            drawCircle(ink, radius = 0.16f * r, center = Offset(sgn * 0.92f * r, -0.20f * r), style = thinStroke)
+        }
+        drawRoundRect(brush = helmetBrush, topLeft = helmetTL, size = helmetSize, cornerRadius = helmetCorner)
+        drawRoundRect(ink, topLeft = helmetTL, size = helmetSize, cornerRadius = helmetCorner, style = outlineStroke)
+        // helmet gloss
+        drawOval(Color.White.copy(alpha = 0.6f), topLeft = Offset(-0.68f * r, -0.80f * r), size = Size(0.42f * r, 0.14f * r))
+
+        // curved glass visor
+        drawRoundRect(visor, topLeft = visorTL, size = visorSize, cornerRadius = visorCorner)
+        if (mood == Mood.ANGRY) drawRoundRect(Color(0xFFFF3B3B).copy(alpha = 0.28f), topLeft = visorTL, size = visorSize, cornerRadius = visorCorner)
         drawScreenFace(s, mood, t)
-        drawRoundRect(ink, topLeft = screenTL, size = screenSize, cornerRadius = screenCorner, style = thinStroke)
-        // glass glare
-        drawLine(Color.White.copy(alpha = 0.12f), Offset(-0.55f * r, 0.3f * r), Offset(-0.2f * r, -0.5f * r), strokeWidth = 0.12f * r, cap = StrokeCap.Round)
+        drawRoundRect(ink, topLeft = visorTL, size = visorSize, cornerRadius = visorCorner, style = thinStroke)
+        // curved visor glass glare
+        drawArc(
+            Color.White.copy(alpha = 0.22f), startAngle = 200f, sweepAngle = 55f, useCenter = false,
+            topLeft = Offset(-0.60f * r, -0.58f * r), size = Size(1.20f * r, 0.66f * r), style = thinStroke
+        )
     }
 
     private fun DrawScope.drawAntenna(s: PetSim, mood: Mood, t: Float) {
@@ -155,108 +201,89 @@ internal class BeepArt(d: Float, palette: Int) : PetArt(d) {
             translate(0f, -0.86f * r)
             rotate(ang * 0.8f, Offset.Zero)
         }) {
-            drawLine(ink, Offset.Zero, Offset(0f, -0.4f * r), strokeWidth = 0.08f * r, cap = StrokeCap.Round)
-            val on = when {
-                mood == Mood.THINKING -> sin(t * 9f) > 0f
-                mood == Mood.SLEEP -> false
-                else -> true
+            drawLine(ink, Offset.Zero, Offset(0f, -0.34f * r), strokeWidth = 0.08f * r, cap = StrokeCap.Round)
+            val on = mood != Mood.SLEEP && (mood != Mood.THINKING || sin(t * 9f) > 0f)
+            val flare = if (s.trick == Trick.SPECIAL) sin(s.trickP() * PI_F) else 0f
+            if (on) drawCircle(starLed.copy(alpha = 0.35f + flare * 0.3f), radius = 0.24f * r, center = Offset(0f, -0.42f * r))
+            unit(0f, -0.42f * r, 0.17f * r * (1f + flare * 0.4f), rot = t * 30f + flare * 180f) {
+                drawPath(star, if (on) starLed else starLed.copy(alpha = 0.4f))
+                drawPath(star, ink, style = unitOutline)
             }
-            if (on) drawCircle(led.copy(alpha = 0.3f), radius = 0.22f * r, center = Offset(0f, -0.46f * r))
-            drawCircle(if (on) led else led.copy(alpha = 0.35f), radius = 0.11f * r, center = Offset(0f, -0.46f * r))
-            drawCircle(ink, radius = 0.11f * r, center = Offset(0f, -0.46f * r), style = thinStroke)
-            // Scan: signal rings leaving the antenna
             if (s.trick == Trick.SPECIAL && s.trickT < 1.5f) {
-                for (k in 0..2) {
-                    val ph = ((s.trickT * 1.6f) + k / 3f).let { it - it.toInt() }
-                    val rr = (0.25f + ph * 0.85f) * r
-                    val tl = Offset(-rr, -0.46f * r - rr)
-                    drawArc(glow.copy(alpha = 0.25f * (1f - ph)), startAngle = 210f, sweepAngle = 120f, useCenter = false, topLeft = tl, size = Size(2f * rr, 2f * rr), style = ringHalo)
-                    drawArc(glow.copy(alpha = 1f - ph), startAngle = 210f, sweepAngle = 120f, useCenter = false, topLeft = tl, size = Size(2f * rr, 2f * rr), style = ringStroke)
-                }
+                val ph = (s.trickT * 1.4f).let { it - it.toInt() }
+                val rr = (0.28f + ph * 0.75f) * r
+                drawArc(glow.copy(alpha = 1f - ph), startAngle = 210f, sweepAngle = 120f, useCenter = false, topLeft = Offset(-rr, -0.42f * r - rr), size = Size(2f * rr, 2f * rr), style = ringStroke)
             }
         }
     }
 
     private fun DrawScope.drawScreenFace(s: PetSim, mood: Mood, t: Float) {
         val g = if (mood == Mood.SLEEP) glow.copy(alpha = 0.45f) else glow
-        val ex = 0.3f * r
-        val ey = -0.16f * r
-        val lx = s.lookX * 0.09f * r
-        val ly = s.lookY * 0.06f * r
-        val scanning = s.trick == Trick.SPECIAL && s.trickT < 1.55f
+        val ex = 0.28f * r
+        val ey = -0.22f * r
+        val lx = s.lookX * 0.08f * r
+        val ly = s.lookY * 0.05f * r
         when {
-            scanning -> {
-                // a visor line and a sweeping scan beam
-                val sy = -0.5f * r + (0.5f - 0.5f * kotlin.math.cos(s.trickT * 4.2f)) * 0.8f * r
-                drawLine(g.copy(alpha = 0.25f), Offset(-0.66f * r, sy), Offset(0.66f * r, sy), strokeWidth = 0.18f * r)
-                drawLine(g, Offset(-0.66f * r, sy), Offset(0.66f * r, sy), strokeWidth = 0.04f * r)
-                drawLine(g, Offset(-0.42f * r, ey), Offset(0.42f * r, ey), strokeWidth = 0.1f * r, cap = StrokeCap.Round)
-            }
-            s.trick == Trick.SPECIAL -> drawPath(check, g, style = glowStroke)
             mood == Mood.HAPPY -> for (sgn in SIDES) {
-                drawLine(g, Offset(sgn * ex - 0.13f * r, ey + 0.06f * r), Offset(sgn * ex, ey - 0.08f * r), strokeWidth = 0.09f * r, cap = StrokeCap.Round)
-                drawLine(g, Offset(sgn * ex, ey - 0.08f * r), Offset(sgn * ex + 0.13f * r, ey + 0.06f * r), strokeWidth = 0.09f * r, cap = StrokeCap.Round)
+                drawArc(g, startAngle = 180f, sweepAngle = 180f, useCenter = false, topLeft = Offset(sgn * ex - 0.13f * r, ey - 0.06f * r), size = Size(0.26f * r, 0.20f * r), style = glowStroke)
             }
             mood == Mood.LOVE -> for (sgn in SIDES) {
-                val hs = 0.16f * r * (1f + 0.12f * sin(t * 10f))
+                val hs = 0.15f * r * (1f + 0.12f * sin(t * 10f))
                 unit(sgn * ex, ey, hs) { drawPath(heart, heartColor) }
             }
             mood == Mood.DIZZY -> for (sgn in SIDES) {
                 val c = Offset(sgn * ex, ey)
-                drawLine(g, c + Offset(-0.11f * r, -0.11f * r), c + Offset(0.11f * r, 0.11f * r), strokeWidth = 0.08f * r, cap = StrokeCap.Round)
-                drawLine(g, c + Offset(0.11f * r, -0.11f * r), c + Offset(-0.11f * r, 0.11f * r), strokeWidth = 0.08f * r, cap = StrokeCap.Round)
+                drawLine(g, c + Offset(-0.10f * r, -0.10f * r), c + Offset(0.10f * r, 0.10f * r), strokeWidth = 0.075f * r, cap = StrokeCap.Round)
+                drawLine(g, c + Offset(0.10f * r, -0.10f * r), c + Offset(-0.10f * r, 0.10f * r), strokeWidth = 0.075f * r, cap = StrokeCap.Round)
             }
             mood == Mood.SLEEP -> for (sgn in SIDES) {
-                drawLine(g, Offset(sgn * ex - 0.12f * r, ey), Offset(sgn * ex + 0.12f * r, ey), strokeWidth = 0.08f * r, cap = StrokeCap.Round)
+                drawLine(g, Offset(sgn * ex - 0.11f * r, ey), Offset(sgn * ex + 0.11f * r, ey), strokeWidth = 0.075f * r, cap = StrokeCap.Round)
             }
             mood == Mood.SURPRISED -> for (sgn in SIDES) {
-                drawCircle(g, radius = 0.13f * r, center = Offset(sgn * ex + lx, ey + ly), style = glowThin)
+                drawCircle(g, radius = 0.12f * r, center = Offset(sgn * ex + lx, ey + ly), style = glowThin)
                 drawCircle(g, radius = 0.04f * r, center = Offset(sgn * ex + lx, ey + ly))
             }
             mood == Mood.ANGRY -> for (sgn in SIDES) {
                 withTransform({ translate(sgn * ex, ey); rotate(-sgn * 20f, Offset.Zero) }) {
-                    drawRoundRect(g, topLeft = Offset(-0.15f * r, -0.05f * r), size = Size(0.3f * r, 0.12f * r), cornerRadius = CornerRadius(0.05f * r))
+                    drawRoundRect(g, topLeft = Offset(-0.14f * r, -0.05f * r), size = Size(0.28f * r, 0.11f * r), cornerRadius = CornerRadius(0.05f * r))
                 }
             }
             else -> {
                 val open = max(0.12f, (1f - s.blink) * (1f - s.yawn * 0.6f))
-                val h = 0.3f * r * open
+                val h = 0.26f * r * open
                 for (sgn in SIDES) {
-                    drawRoundRect(g.copy(alpha = 0.22f), topLeft = Offset(sgn * ex + lx - 0.13f * r, ey + ly - h / 2f - 0.04f * r), size = Size(0.26f * r, h + 0.08f * r), cornerRadius = CornerRadius(0.08f * r))
+                    drawRoundRect(g.copy(alpha = 0.22f), topLeft = Offset(sgn * ex + lx - 0.12f * r, ey + ly - h / 2f - 0.03f * r), size = Size(0.24f * r, h + 0.06f * r), cornerRadius = CornerRadius(0.07f * r))
                     drawRoundRect(g, topLeft = Offset(sgn * ex + lx - 0.08f * r, ey + ly - h / 2f), size = Size(0.16f * r, h), cornerRadius = CornerRadius(0.06f * r))
                 }
             }
         }
 
-        if (scanning || s.trick == Trick.SPECIAL) return
-        // mouth row
-        val my = 0.2f * r
+        // mouth row inside visor
+        val my = 0.06f * r
         val open = max(s.yawn, s.mouthOpen)
         when {
             mood == Mood.THINKING -> {
-                // loading bar: a block running along a track
-                drawRoundRect(g.copy(alpha = 0.3f), topLeft = Offset(-0.38f * r, my - 0.05f * r), size = Size(0.76f * r, 0.1f * r), cornerRadius = CornerRadius(0.05f * r))
+                drawRoundRect(g.copy(alpha = 0.28f), topLeft = Offset(-0.34f * r, my - 0.045f * r), size = Size(0.68f * r, 0.09f * r), cornerRadius = CornerRadius(0.045f * r))
                 val p = (t * 0.9f).let { it - it.toInt() }
-                drawRoundRect(g, topLeft = Offset(-0.38f * r + p * 0.52f * r, my - 0.05f * r), size = Size(0.24f * r, 0.1f * r), cornerRadius = CornerRadius(0.05f * r))
+                drawRoundRect(g, topLeft = Offset(-0.34f * r + p * 0.46f * r, my - 0.045f * r), size = Size(0.22f * r, 0.09f * r), cornerRadius = CornerRadius(0.045f * r))
             }
-            open > 0.05f -> drawRoundRect(g, topLeft = Offset(-0.12f * r, my - 0.04f * r), size = Size(0.24f * r, (0.06f + 0.18f * open) * r), cornerRadius = CornerRadius(0.06f * r))
-            mood == Mood.HAPPY || mood == Mood.LOVE -> drawArc(g, startAngle = 0f, sweepAngle = 180f, useCenter = true, topLeft = Offset(-0.18f * r, my - 0.12f * r), size = Size(0.36f * r, 0.26f * r))
-            mood == Mood.SURPRISED -> drawCircle(g, radius = 0.07f * r, center = Offset(0f, my + 0.02f * r), style = glowThin)
+            open > 0.05f -> drawRoundRect(g, topLeft = Offset(-0.11f * r, my - 0.04f * r), size = Size(0.22f * r, (0.05f + 0.15f * open) * r), cornerRadius = CornerRadius(0.05f * r))
+            mood == Mood.HAPPY || mood == Mood.LOVE -> drawArc(g, startAngle = 0f, sweepAngle = 180f, useCenter = true, topLeft = Offset(-0.16f * r, my - 0.10f * r), size = Size(0.32f * r, 0.22f * r))
+            mood == Mood.SURPRISED -> drawCircle(g, radius = 0.06f * r, center = Offset(0f, my + 0.01f * r), style = glowThin)
             mood == Mood.DIZZY || mood == Mood.ANGRY -> {
                 zig.reset()
-                zig.moveTo(-0.2f * r, my)
-                for (k in 1..4) zig.lineTo(-0.2f * r + k * 0.1f * r, my + (if (k % 2 == 1) -0.05f else 0.05f) * r)
+                zig.moveTo(-0.18f * r, my)
+                for (k in 1..4) zig.lineTo(-0.18f * r + k * 0.09f * r, my + (if (k % 2 == 1) -0.045f else 0.045f) * r)
                 drawPath(zig, g, style = glowThin)
             }
-            mood == Mood.SLEEP -> drawCircle(g, radius = 0.04f * r, center = Offset(0f, my))
-            else -> drawArc(g, startAngle = 20f, sweepAngle = 140f, useCenter = false, topLeft = Offset(-0.16f * r, my - 0.14f * r), size = Size(0.32f * r, 0.22f * r), style = glowThin)
+            mood == Mood.SLEEP -> drawCircle(g, radius = 0.035f * r, center = Offset(0f, my))
+            else -> drawArc(g, startAngle = 20f, sweepAngle = 140f, useCenter = false, topLeft = Offset(-0.14f * r, my - 0.11f * r), size = Size(0.28f * r, 0.18f * r), style = glowThin)
         }
-        // asleep: a "z" on the screen corner
-        if (mood == Mood.SLEEP) unit(0.48f * r, -0.42f * r, 0.08f * r) { drawPath(zPath, g, style = zStroke) }
+        if (mood == Mood.SLEEP) unit(0.46f * r, -0.44f * r, 0.075f * r) { drawPath(zPath, g, style = zStroke) }
     }
 
     private companion object {
-        const val FX_BOLT = 1
+        const val FX_STAR = 1
         const val FX_PIXEL = 2
         val SIDES = floatArrayOf(-1f, 1f)
     }

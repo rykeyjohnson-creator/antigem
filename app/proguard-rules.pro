@@ -92,6 +92,9 @@
 -keep class ai.aishaai.data.vscreen.VScreenService { <init>(...); }
 -keep class ai.aishaai.data.vscreen.VScreenMain { public static void main(java.lang.String[]); }
 
+# VoiceStudio on-device TTS (sherpa-onnx JNI accesses these classes/callbacks by signature)
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+
 # Keep CREATOR on every Parcelable, so view states saved by library or system views
 # (e.g. androidx ViewPager$SavedState) can be read back when the activity is recreated
 -keepclassmembers class * implements android.os.Parcelable {

@@ -1,178 +1,232 @@
 package ai.aishaai.ui.components.pet
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import kotlin.math.cos
+import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Mist: a small friendly ghost. It floats higher and bobs more than the others (and casts only a faint shadow), its
- * hem ripples, and it glows while the agent works. Signature move: "Vanish" (fades almost away, then pops back with
- * a "Boo!").
+ * Poppy (slot: mist): glossy kawaii Boba Milk-Tea Pop cup with sloshing milk-tea fill, gently bobbing chewy
+ * tapioca pearls, whipped cream dome cap, striped straw, and pastel feet/arms.
+ * Signature move: "Pop Fizz!" (shakes with fizz, then pops out pastel bubbles and boba sparkles).
  */
 internal class MistArt(d: Float, palette: Int) : PetArt(d) {
-    private val sheet: List<Color>
+    private val tea: List<Color>
+    private val pearl: Color
+    private val straw: Color
+    private val cream: Color
     private val ink: Color
     private val glow: Color
 
     init {
         when (palette) {
-            1 -> { sheet = listOf(Color(0xFFF2FFF9), Color(0xFFCFF7E6), Color(0xFFA2E9CE)); ink = Color(0xFF2F6B57); glow = Color(0xFFB8FFE6) }
-            2 -> { sheet = listOf(Color(0xFFF8F2FF), Color(0xFFE2D4FF), Color(0xFFC3ABFF)); ink = Color(0xFF4E3A7A); glow = Color(0xFFE0D0FF) }
-            3 -> { sheet = listOf(Color(0xFFFFF4E6), Color(0xFFFFDDB5), Color(0xFFFFB067)); ink = Color(0xFF7A4318); glow = Color(0xFFFFD08A) }
-            else -> { sheet = listOf(Color(0xFFFFFFFF), Color(0xFFF4F6FF), Color(0xFFDDE3FA)); ink = Color(0xFF5B5F8A); glow = Color(0xFFC8D2FF) }
+            1 -> {
+                // Mint Matcha Latte
+                tea = listOf(Color(0xFFDCFFE8), Color(0xFF9BE8B8), Color(0xFF56C284))
+                pearl = Color(0xFF28332B); straw = Color(0xFFFF85A6); cream = Color(0xFFFFFFFF)
+                ink = Color(0xFF215239); glow = Color(0xFFA8FFE0)
+            }
+            2 -> {
+                // Lilac Taro Milk Tea
+                tea = listOf(Color(0xFFF3E4FF), Color(0xFFD5B4FF), Color(0xFFAD82F0))
+                pearl = Color(0xFF33234D); straw = Color(0xFFFFD45E); cream = Color(0xFFFFF8FF)
+                ink = Color(0xFF472F6E); glow = Color(0xFFE6D0FF)
+            }
+            3 -> {
+                // Pumpkin / Thai Mango Tea
+                tea = listOf(Color(0xFFFFE6C4), Color(0xFFFFB670), Color(0xFFF0803E))
+                pearl = Color(0xFF3D2215); straw = Color(0xFF4AD9C8); cream = Color(0xFFFFFAF2)
+                ink = Color(0xFF6B3214); glow = Color(0xFFFFD49E)
+            }
+            else -> {
+                // Classic Brown Sugar Milk Tea
+                tea = listOf(Color(0xFFFFF0DC), Color(0xFFEBC092), Color(0xFFC98B56))
+                pearl = Color(0xFF2D1E22); straw = Color(0xFFFF7A9E); cream = Color(0xFFFFFFFF)
+                ink = Color(0xFF593424); glow = Color(0xFFFFE2B8)
+            }
         }
     }
 
     override val face = FaceSpec(
-        eyeY = -0.14f, eyeDX = 0.34f, eyeW = 0.12f, eyeH = 0.17f, mouthY = 0.24f, mouthScale = 0.85f,
-        cheekY = 0.06f, cheekDX = 0.58f, plainEyes = true, headTop = -1.0f, pupil = Color(0xFF26233D), ink = ink
+        eyeY = -0.06f, eyeDX = 0.29f, eyeW = 0.125f, eyeH = 0.155f,
+        mouthY = 0.22f, mouthScale = 0.88f,
+        cheekY = 0.10f, cheekDX = 0.49f, plainEyes = true, headTop = -1.05f,
+        pupil = Color(0xFF261C24), ink = ink
     )
-    override val bobScale = 2.2f
-    override val shadowAlpha = 0.45f
+    override val bobScale = 1.25f
     override val sparkleColor get() = glow
 
-    private val bodyBrush = Brush.verticalGradient(colors = sheet.map { it.copy(alpha = 0.95f) }, startY = -r, endY = r)
-    private val sheetMid = sheet[1]
-    private val bodyPath = Path()
-    private val wrapper = Path()
-    private val glowBrush = Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), glow.copy(alpha = 0.18f), Color.Transparent), center = Offset.Zero, radius = 1.5f * r)
-    private val layerPaint = Paint()
-    private val layerRect = Rect(-2.2f * r, -2.4f * r, 2.2f * r, 2.2f * r)
+    private val teaMid = tea[1]
+    private val teaBrush = Brush.verticalGradient(colors = tea, startY = -0.35f * r, endY = 0.88f * r)
+    private val cupColor = Color(0xFFFFFEFC).copy(alpha = 0.92f)
+
+    private val cupPath = Path().apply {
+        moveTo(-0.76f * r, -0.52f * r)
+        lineTo(0.76f * r, -0.52f * r)
+        lineTo(0.60f * r, 0.78f * r)
+        quadraticTo(0.56f * r, 0.90f * r, 0f, 0.90f * r)
+        quadraticTo(-0.56f * r, 0.90f * r, -0.60f * r, 0.78f * r)
+        close()
+    }
+    private val creamPath = Path().apply {
+        moveTo(-0.78f * r, -0.48f * r)
+        cubicTo(-0.84f * r, -0.70f * r, -0.58f * r, -0.82f * r, -0.42f * r, -0.76f * r)
+        cubicTo(-0.32f * r, -0.96f * r, -0.04f * r, -1.02f * r, 0.12f * r, -0.94f * r)
+        cubicTo(0.32f * r, -0.98f * r, 0.56f * r, -0.84f * r, 0.56f * r, -0.72f * r)
+        cubicTo(0.74f * r, -0.74f * r, 0.84f * r, -0.60f * r, 0.78f * r, -0.48f * r)
+        quadraticTo(0f, -0.38f * r, -0.78f * r, -0.48f * r)
+        close()
+    }
+    private val teaPath = Path()
+    private val strawberry = Path().apply {
+        moveTo(0f, -0.55f)
+        cubicTo(0.72f, -0.55f, 0.82f, 0.15f, 0f, 0.88f)
+        cubicTo(-0.82f, 0.15f, -0.72f, -0.55f, 0f, -0.55f)
+        close()
+    }
 
     // ---- behaviour ----
 
-    override val specialDur = 2.2f
+    override val specialDur = 1.9f
 
-    /** How visible it is during Vanish: 1 → almost gone → back. */
-    private fun visibility(s: PetSim): Float {
-        if (s.trick != Trick.SPECIAL) return 1f
-        val t = s.trickT
-        return when {
-            t < 0.6f -> 1f - 0.92f * smooth(0f, 0.6f, t)
-            t < 1.35f -> 0.08f + 0.04f * sin(t * 12f)
-            else -> 0.08f + 0.92f * smooth(1.35f, 1.5f, t)
-        }
-    }
-
-    override fun specialMood(s: PetSim): Mood = if (s.trickT < 1.35f) Mood.HAPPY else Mood.SURPRISED
+    override fun specialMood(s: PetSim): Mood = if (s.trickT < 1.05f) Mood.SURPRISED else Mood.HAPPY
 
     override fun specialStart(s: PetSim) {
-        s.say(s.lines.special(), 1.3f)
+        s.say(s.lines.special(), 1.2f)
     }
 
     override fun specialTick(s: PetSim, prev: Float, t: Float) {
-        if (crossed(prev, t, 0.3f) || crossed(prev, t, 0.7f) || crossed(prev, t, 1.1f)) {
-            s.fxBurst(FX_WISP, 2, s.x, s.y, 60f, 0.9f, 5f, upBias = 30f)
+        if (t < 1.05f) {
+            s.tilt.vel += sin(t * 55f) * 38f
         }
-        s.mouthOpen = if (t in 1.35f..1.95f) 1f - smooth(1.75f, 1.95f, t) else 0f
-        if (crossed(prev, t, 1.35f)) {
+        if (crossed(prev, t, 0.4f) || crossed(prev, t, 0.8f)) {
+            s.fxBurst(FX_FIZZ, 3, s.x, s.y - 0.6f * s.r + s.hop, 70f, 0.8f, 4f, upBias = 60f)
+        }
+        if (crossed(prev, t, 1.05f)) {
             s.say(s.lines.special2(), 1.4f)
-            s.jump(280f)
+            s.jump(260f)
             s.squash.vel -= 7f
             s.light()
-            s.fxBurst(FX_WISP, 6, s.x, s.y, 170f, 0.8f, 5f)
+            s.fxBurst(FX_FIZZ, 8, s.x, s.y - 0.6f * s.r + s.hop, 170f, 1.0f, 5f, upBias = 90f)
+            s.fxBurst(FX_PEARL, 4, s.x, s.y - 0.5f * s.r + s.hop, 140f, 0.9f, 4f, gravity = 320f, upBias = 110f)
+            s.burst(P_SPARKLE, 5)
         }
     }
 
     override fun workTick(s: PetSim) {
-        val a = Random.nextFloat() * 2f * PI_F
-        s.fx(FX_WISP, s.x + cos(a) * s.r * 1.1f, s.y + sin(a) * s.r * 0.6f, 0f, -28f, 1.5f, 4.5f, wobble = 20f, slow = true)
+        s.fx(FX_FIZZ, s.x + (Random.nextFloat() - 0.5f) * s.r * 0.9f, s.y - s.r * 0.9f, 0f, -34f, 1.5f, 4f, wobble = 16f, slow = true)
     }
 
     override fun celebrate(s: PetSim) {
-        s.fxBurst(FX_WISP, 8, s.x, s.y - s.r * 0.3f, 160f, 1.0f, 5f, upBias = 40f)
+        s.fxBurst(FX_FIZZ, 7, s.x, s.y - s.r * 0.4f, 150f, 1.0f, 4.5f, upBias = 70f)
+        s.burst(P_SPARKLE, 4)
     }
 
     override fun crumbs(s: PetSim) {
-        s.fxBurst(FX_WISP, 3, s.x, s.y + s.r * 0.3f + s.hop, 60f, 0.6f, 3.5f)
+        s.fxBurst(FX_FIZZ, 4, s.x, s.y + s.hop, 80f, 0.6f, 3.5f, upBias = 40f)
+    }
+
+    override fun angryTick(s: PetSim) {
+        s.fxBurst(FX_FIZZ, 4, s.x, s.y - s.r * 0.8f, 120f, 0.8f, 4f, upBias = 70f)
     }
 
     // ---- drawing ----
 
     override fun DrawScope.drawFx(variant: Int, alpha: Float) {
-        if (variant == FX_WISP) {
-            drawCircle(glow.copy(alpha = alpha * 0.45f), radius = 1f, center = Offset.Zero)
-            drawCircle(Color.White.copy(alpha = alpha * 0.85f), radius = 0.45f, center = Offset.Zero)
-        } else {
-            drawPath(sparkle, sparkleColor.copy(alpha = alpha))
+        when (variant) {
+            FX_FIZZ -> {
+                drawCircle(glow.copy(alpha = alpha * 0.25f), radius = 1f, center = Offset.Zero)
+                drawCircle(ink.copy(alpha = alpha * 0.6f), radius = 1f, center = Offset.Zero, style = unitThin)
+                drawCircle(Color.White.copy(alpha = alpha * 0.85f), radius = 0.28f, center = Offset(-0.34f, -0.34f))
+            }
+            FX_PEARL -> {
+                drawCircle(pearl.copy(alpha = alpha), radius = 0.85f, center = Offset.Zero)
+                drawCircle(Color.White.copy(alpha = alpha * 0.7f), radius = 0.24f, center = Offset(-0.28f, -0.28f))
+            }
+            else -> drawPath(sparkle, sparkleColor.copy(alpha = alpha))
         }
     }
 
     override fun DrawScope.drawTreat() {
-        // a wrapped candy
-        val c = Color(0xFFFF8FB8)
-        drawCircle(c, radius = 0.55f, center = Offset.Zero)
-        drawLine(Color.White.copy(alpha = 0.8f), Offset(-0.3f, -0.3f), Offset(0.3f, 0.3f), strokeWidth = 0.14f, cap = StrokeCap.Round)
-        for (sgn in SIDES) {
-            wrapper.reset()
-            wrapper.moveTo(sgn * 0.5f, 0f)
-            wrapper.lineTo(sgn * 1f, -0.4f)
-            wrapper.lineTo(sgn * 1f, 0.4f)
-            wrapper.close()
-            drawPath(wrapper, Color(0xFFFFD3E4))
-            drawPath(wrapper, ink, style = unitOutline)
-        }
-        drawCircle(ink, radius = 0.55f, center = Offset.Zero, style = unitOutline)
+        // Glossy sugar-glazed strawberry
+        drawPath(strawberry, Color(0xFFFF5C7C))
+        drawOval(Color(0xFFFFF5F8).copy(alpha = 0.85f), topLeft = Offset(-0.46f, -0.48f), size = Size(0.92f, 0.42f))
+        drawPath(strawberry, ink, style = unitOutline)
+        drawOval(Color(0xFF45B864), topLeft = Offset(-0.42f, -0.78f), size = Size(0.45f, 0.30f))
+        drawOval(Color(0xFF45B864), topLeft = Offset(-0.03f, -0.78f), size = Size(0.45f, 0.30f))
+        drawCircle(Color(0xFFFFE58F), radius = 0.06f, center = Offset(-0.20f, 0.14f))
+        drawCircle(Color(0xFFFFE58F), radius = 0.06f, center = Offset(0.18f, 0.22f))
+        drawCircle(Color(0xFFFFE58F), radius = 0.06f, center = Offset(0f, 0.48f))
     }
 
     override fun DrawScope.drawCharacter(s: PetSim, mood: Mood) {
-        val vis = visibility(s)
-        if (vis < 0.99f) {
-            layerPaint.alpha = vis
-            drawIntoCanvas { it.saveLayer(layerRect, layerPaint) }
-            drawGhost(s, mood)
-            drawIntoCanvas { it.restore() }
-        } else {
-            drawGhost(s, mood)
-        }
-    }
-
-    private fun DrawScope.drawGhost(s: PetSim, mood: Mood) {
         val t = s.animT
-        // glow while thinking or showing off
-        if (mood == Mood.THINKING || s.trick == Trick.SPECIAL) {
-            val pulse = 0.6f + 0.4f * sin(t * 4f)
-            drawCircle(glowBrush, radius = 1.5f * r, center = Offset.Zero, alpha = pulse)
-        }
-        drawArms(s, this@MistArt, mood, sheetMid, ink, ax = 0.86f, ay = 0.18f, len = 0.32f, thick = 0.22f)
-        buildBody(s, t)
-        drawPath(bodyPath, bodyBrush)
-        if (mood == Mood.ANGRY) drawPath(bodyPath, Color(0xFFFF3B3B).copy(alpha = 0.2f))
-        drawPath(bodyPath, ink, style = outlineStroke)
-        drawOval(Color.White.copy(alpha = 0.7f), topLeft = Offset(-0.6f * r, -0.78f * r), size = Size(0.3f * r, 0.16f * r))
+        drawFeet(s, this@MistArt, teaMid, ink, dx = 0.32f, y = 0.90f, w = 0.30f, h = 0.20f)
+        drawArms(s, this@MistArt, mood, teaMid, ink, ax = 0.68f, ay = 0.26f, len = 0.28f, thick = 0.18f)
+        drawStraw(s)
+        // translucent cup backing
+        drawPath(cupPath, cupColor)
+        // milk-tea sloshing fill
+        buildTeaFill(s, t)
+        drawPath(teaPath, teaBrush)
+        // bobbing boba pearls at the bottom
+        drawBobaPearls(t)
+        if (mood == Mood.ANGRY) drawPath(cupPath, Color(0xFFFF3B3B).copy(alpha = 0.18f))
+        // glossy glass highlight + rim + outline
+        drawLine(Color.White.copy(alpha = 0.55f), Offset(-0.56f * r, -0.34f * r), Offset(-0.46f * r, 0.68f * r), strokeWidth = 0.10f * r, cap = StrokeCap.Round)
+        drawPath(cupPath, ink, style = outlineStroke)
+        // whipped cream dome cap
+        drawPath(creamPath, cream)
+        drawPath(creamPath, ink, style = outlineStroke)
+        drawOval(Color.White.copy(alpha = 0.9f), topLeft = Offset(-0.36f * r, -0.84f * r), size = Size(0.28f * r, 0.14f * r))
+        // cute mini boba garnish / sparkle on cream
+        drawCircle(straw, radius = 0.07f * r, center = Offset(-0.28f * r, -0.62f * r))
         drawFace(s, this@MistArt, mood)
     }
 
-    /** Dome on top, a rippling four-scallop hem at the bottom that trails behind when it moves. */
-    private fun buildBody(s: PetSim, t: Float) {
-        val trail = (s.antenna.v * 0.012f).coerceIn(-0.35f, 0.35f) * r
-        val hemY = 0.78f * r
-        bodyPath.reset()
-        bodyPath.moveTo(-0.92f * r, 0.3f * r)
-        bodyPath.cubicTo(-0.92f * r, -0.6f * r, -0.5f * r, -0.98f * r, 0f, -0.98f * r)
-        bodyPath.cubicTo(0.5f * r, -0.98f * r, 0.92f * r, -0.6f * r, 0.92f * r, 0.3f * r)
-        bodyPath.lineTo(0.94f * r + trail, hemY + sin(t * 5f) * 0.05f * r)
-        for (k in 1..4) {
-            val x0 = 0.94f * r - (k - 1) * 0.47f * r + trail
-            val x1 = 0.94f * r - k * 0.47f * r + trail
-            val wob = sin(t * 5f + k * 1.3f) * 0.05f * r
-            bodyPath.quadraticTo((x0 + x1) / 2f, hemY + 0.26f * r + wob, x1, hemY + wob * 0.5f)
+    private fun DrawScope.drawStraw(s: PetSim) {
+        val tilt = 14f + s.antenna.v * 0.28f
+        withTransform({
+            translate(0.18f * r, -0.78f * r)
+            rotate(tilt, Offset.Zero)
+        }) {
+            drawRoundRect(straw, topLeft = Offset(-0.10f * r, -0.66f * r), size = Size(0.20f * r, 0.72f * r), cornerRadius = CornerRadius(0.06f * r))
+            drawLine(Color.White.copy(alpha = 0.75f), Offset(-0.08f * r, -0.48f * r), Offset(0.08f * r, -0.38f * r), strokeWidth = 0.06f * r)
+            drawLine(Color.White.copy(alpha = 0.75f), Offset(-0.08f * r, -0.26f * r), Offset(0.08f * r, -0.16f * r), strokeWidth = 0.06f * r)
+            drawRoundRect(ink, topLeft = Offset(-0.10f * r, -0.66f * r), size = Size(0.20f * r, 0.72f * r), cornerRadius = CornerRadius(0.06f * r), style = thinStroke)
         }
-        bodyPath.close()
+    }
+
+    private fun buildTeaFill(s: PetSim, t: Float) {
+        val slosh = (s.antenna.v * 0.004f + sin(t * 2.8f) * 0.04f).coerceIn(-0.12f, 0.12f) * r
+        teaPath.reset()
+        teaPath.moveTo(-0.70f * r, -0.32f * r - slosh)
+        teaPath.quadraticTo(0f, -0.25f * r + slosh * 0.4f, 0.70f * r, -0.32f * r + slosh)
+        teaPath.lineTo(0.58f * r, 0.76f * r)
+        teaPath.quadraticTo(0.54f * r, 0.87f * r, 0f, 0.87f * r)
+        teaPath.quadraticTo(-0.54f * r, 0.87f * r, -0.58f * r, 0.76f * r)
+        teaPath.close()
+    }
+
+    private fun DrawScope.drawBobaPearls(t: Float) {
+        for (i in 0 until 5) {
+            val px = (-0.38f + i * 0.19f) * r
+            val row = if (i % 2 == 0) 0.72f else 0.62f
+            val py = row * r + sin(t * 2.4f + i * 1.4f) * 0.035f * r
+            drawCircle(pearl, radius = 0.095f * r, center = Offset(px, py))
+            drawCircle(Color.White.copy(alpha = 0.55f), radius = 0.025f * r, center = Offset(px - 0.03f * r, py - 0.03f * r))
+        }
     }
 
     private companion object {
-        const val FX_WISP = 1
-        val SIDES = floatArrayOf(-1f, 1f)
+        const val FX_FIZZ = 1
+        const val FX_PEARL = 2
     }
 }

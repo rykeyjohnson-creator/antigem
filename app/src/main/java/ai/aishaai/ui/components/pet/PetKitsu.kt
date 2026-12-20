@@ -13,9 +13,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Kitsu: a fox spirit with up to nine tails. The tails are the show: gathered to one side when calm, fanned into a
- * halo when happy (or angry, puffed up), curled around it asleep, waving when it says hi. Head reactions: the ears
- * flatten, droop, perk up and twitch with each blink. Foxfire wisps circle it while the agent works.
+ * Kitsu (slot: kitsu): upgraded anime spirit fox with up to nine fluffy tails, forehead spirit crest, and foxfire shimmer.
  * Signature move: "Tail fan" (the tails flare and throw rings of foxfire).
  */
 internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt(d) {
@@ -51,8 +49,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         cubicTo(-1.0f * r, -0.48f * r, -0.62f * r, -0.95f * r, 0f, -0.95f * r)
         close()
     }
-
-    /** The cream cheeks and muzzle, rising to a point between the eyes. */
     private val maskPath = Path().apply {
         moveTo(0f, 0.0f)
         cubicTo(0.22f * r, -0.06f * r, 0.62f * r, -0.06f * r, 0.99f * r, 0.12f * r)
@@ -61,7 +57,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         cubicTo(-0.62f * r, -0.06f * r, -0.22f * r, -0.06f * r, 0f, 0.0f)
         close()
     }
-    /** A fluffy chest tuft under the chin. */
     private val chestPath = Path().apply {
         moveTo(-0.36f * r, 0.62f * r)
         quadraticTo(-0.2f * r, 0.74f * r, -0.12f * r, 0.66f * r)
@@ -71,8 +66,13 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         quadraticTo(-0.3f * r, 0.95f * r, -0.36f * r, 0.62f * r)
         close()
     }
-
-    /** Right ear around its base (0, 0); mirrored for the left one. */
+    private val crestPath = Path().apply {
+        moveTo(0f, -0.74f * r)
+        lineTo(0.08f * r, -0.60f * r)
+        lineTo(0f, -0.46f * r)
+        lineTo(-0.08f * r, -0.60f * r)
+        close()
+    }
     private val earPath = Path().apply {
         moveTo(-0.27f * r, 0.06f * r)
         quadraticTo(-0.08f * r, -0.5f * r, 0.12f * r, -0.74f * r)
@@ -90,7 +90,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
     private val tipPath = Path()
 
     init {
-        // One fluffy tail from its base (0, 0) up to a flicked tip at (0.1, -1.42); the white tip shares the edges.
         val lx = floatArrayOf(-0.16f, -0.6f, -0.5f, 0.1f).map { it * r }
         val ly = floatArrayOf(0f, -0.28f, -1.08f, -1.42f).map { it * r }
         val rx = floatArrayOf(0.1f, 0.42f, 0.6f, 0.16f).map { it * r }
@@ -99,8 +98,8 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         tailPath.cubicTo(lx[1], ly[1], lx[2], ly[2], lx[3], ly[3])
         tailPath.cubicTo(rx[1], ry[1], rx[2], ry[2], rx[3], ry[3])
         tailPath.close()
-        val left = splitCubic(lx, ly, 0.84f) // second half: from the tip boundary to the tip
-        val right = splitCubic(rx, ry, 0.2f) // first half: from the tip down to the boundary
+        val left = splitCubic(lx, ly, 0.84f)
+        val right = splitCubic(rx, ry, 0.2f)
         tipPath.moveTo(left[8], left[9])
         tipPath.cubicTo(left[10], left[11], left[12], left[13], lx[3], ly[3])
         tipPath.cubicTo(right[2], right[3], right[4], right[5], right[6], right[7])
@@ -168,7 +167,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
     }
 
     override fun DrawScope.drawTreat() {
-        // inari: a golden tofu pouch with rice peeking out
         drawOval(Color.White, topLeft = Offset(-0.8f, -0.78f), size = Size(1.6f, 0.62f))
         drawOval(Color(0xFFD9993A), topLeft = Offset(-1f, -0.55f), size = Size(2f, 1.25f))
         drawOval(Color(0xFFF0B85C), topLeft = Offset(-0.7f, -0.42f), size = Size(1.1f, 0.4f))
@@ -182,12 +180,15 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         drawPath(bodyPath, bodyBrush)
         drawPath(maskPath, cream)
         drawPath(chestPath, cream)
+        // spirit diamond forehead mark (shimmers when thinking/special)
+        val crestAlpha = if (mood == Mood.THINKING || s.trick == Trick.SPECIAL) 0.75f + 0.25f * sin(s.animT * 6f) else 0.7f
+        drawPath(crestPath, fire.copy(alpha = crestAlpha))
+        drawPath(crestPath, ink.copy(alpha = 0.5f), style = thinStroke)
         if (mood == Mood.ANGRY) drawPath(bodyPath, Color(0xFFFF3B3B).copy(alpha = 0.22f))
         drawPath(bodyPath, ink, style = outlineStroke)
-        drawOval(Color.White.copy(alpha = 0.45f), topLeft = Offset(-0.66f * r, -0.74f * r), size = Size(0.32f * r, 0.17f * r))
-        // nose
+        drawOval(Color.White.copy(alpha = 0.55f), topLeft = Offset(-0.66f * r, -0.74f * r), size = Size(0.34f * r, 0.17f * r))
         drawOval(ink, topLeft = Offset(-0.085f * r, 0.1f * r), size = Size(0.17f * r, 0.12f * r))
-        drawCircle(Color.White.copy(alpha = 0.7f), radius = 0.025f * r, center = Offset(-0.03f * r, 0.13f * r))
+        drawCircle(Color.White.copy(alpha = 0.75f), radius = 0.025f * r, center = Offset(-0.03f * r, 0.13f * r))
         drawFace(s, this@KitsuArt, mood)
         if (mood == Mood.THINKING) drawFoxfireRing(s)
     }
@@ -204,7 +205,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         }
         for (side in 0..1) {
             val sgn = if (side == 0) -1f else 1f
-            // a little flick on each blink, the right ear more
             val twitch = s.blink * (if (side == 1) 16f else 6f)
             val ang = base + twitch + s.antenna.v * 0.35f * sgn
             withTransform({
@@ -219,7 +219,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         }
     }
 
-    /** Mirrored toward the middle of the screen, so it never sticks out past the edge the pet is near. */
     private fun DrawScope.drawTails(s: PetSim, mood: Mood) {
         withTransform({ scale(s.facing(), 1f, Offset.Zero) }) { drawTailsInner(s, mood) }
     }
@@ -227,7 +226,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
     private fun DrawScope.drawTailsInner(s: PetSim, mood: Mood) {
         val t = s.animT
         val p = s.pose.v
-        // calm: one bushy bundle up to the right; happy: a full fan; asleep: wrapped around the front
         var spread = if (p >= 0f) 70f + 140f * p else 70f + 10f * p
         val center = if (p >= 0f) 48f * (1f - p) else 48f - 72f * p
         if (s.trick == Trick.SPECIAL) spread *= 1f + 0.12f * sin(s.trickP() * PI_F * 4f)
@@ -244,7 +242,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
             var ang = (if (n == 1) center + 10f else center - spread / 2f + spread * f) +
                 sin(t * 2.2f + i * 0.7f) * sway - s.antenna.v * 0.5f
             if (mood == Mood.ANGRY) ang += sin(t * 40f + i) * 2.5f
-            // the outermost right tail does the waving
             if (i == n - 1 && s.wave > 0f) ang += s.wave * (-30f + sin(t * 15f) * 28f)
             val len = 1.45f + (if (n > 1) 0.3f * (1f - kotlin.math.abs(f - 0.5f) * 2f) else 0.3f)
             withTransform({
@@ -254,6 +251,7 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
             }) {
                 drawPath(tailPath, furMid)
                 drawPath(tipPath, tip)
+                drawOval(Color.White.copy(alpha = 0.22f), topLeft = Offset(-0.22f * r, -0.95f * r), size = Size(0.24f * r, 0.45f * r))
                 drawPath(tailPath, ink, style = tailStroke)
             }
         }
@@ -270,10 +268,9 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
         }
     }
 
-    /** One foxfire in unit space: soft glow, the flame, a white-hot core. */
     private fun DrawScope.drawFoxfire(alpha: Float) {
-        drawCircle(fire.copy(alpha = alpha * 0.22f), radius = 1.15f, center = Offset(0f, 0.15f))
-        drawPath(flame, fire.copy(alpha = alpha * 0.92f))
+        drawCircle(fire.copy(alpha = alpha * 0.28f), radius = 1.25f, center = Offset(0f, 0.15f))
+        drawPath(flame, fire.copy(alpha = alpha * 0.95f))
         withTransform({ translate(0f, 0.3f); scale(0.5f, 0.5f, Offset.Zero) }) { drawPath(flame, Color.White.copy(alpha = alpha * 0.95f)) }
     }
 
@@ -282,10 +279,6 @@ internal class KitsuArt(d: Float, palette: Int, private val tails: Int) : PetArt
     }
 }
 
-/**
- * Splits the cubic Bézier ([xs], [ys]: 4 points) at [t]: returns 16 numbers, the first half's 4 points (x, y) then the
- * second half's 4 points.
- */
 internal fun splitCubic(xs: List<Float>, ys: List<Float>, t: Float): FloatArray {
     fun lerp(a: Float, b: Float) = a + (b - a) * t
     val x01 = lerp(xs[0], xs[1]); val y01 = lerp(ys[0], ys[1])

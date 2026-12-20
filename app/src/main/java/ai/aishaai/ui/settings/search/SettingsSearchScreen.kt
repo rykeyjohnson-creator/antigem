@@ -166,6 +166,7 @@ private fun topIcon(section: SettingsSection): Pair<ImageVector, Color> {
         SettingsSection.LOCAL -> Icons.Outlined.Memory to ai.aishaai.ui.components.LocalAccent
         SettingsSection.TEAMS -> Icons.Outlined.Groups to c.accentIndigo
         SettingsSection.JARVIS -> Icons.Outlined.RecordVoiceOver to c.accentTeal
+        SettingsSection.VOICESTUDIO -> Icons.Outlined.GraphicEq to c.accentAlt
         SettingsSection.WEBVIEW_EXTENSIONS -> Icons.Outlined.Extension to c.accentAlt
         SettingsSection.SLASH_COMMANDS -> Icons.Outlined.Bolt to c.warning
         SettingsSection.TERMINAL -> Icons.Outlined.Terminal to c.accentIndigo

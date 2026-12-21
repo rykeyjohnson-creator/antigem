@@ -2329,12 +2329,22 @@ object JarvisController {
         return bare in jarvisToolNames
     }
 
-    private val JARVIS_PREFIXES = listOf("mcp__jarvis_mcp__", "mcp_jarvis_mcp_", "jarvis_mcp__", "jarvis_mcp_", "jarvis_mcp/", "jarvis_mcp.")
+    private val JARVIS_PREFIXES = listOf(
+        "mcp__aisha_mcp__", "mcp_aisha_mcp_", "aisha_mcp__", "aisha_mcp_", "aisha_mcp/", "aisha_mcp.",
+        "mcp__jarvis_mcp__", "mcp_jarvis_mcp_", "jarvis_mcp__", "jarvis_mcp_", "jarvis_mcp/", "jarvis_mcp."
+    )
 
-    /** jarvis_mcp's tool names, from its own tool list. */
+    /** aisha_mcp / jarvis_mcp tool names, from both tool lists. */
     private val jarvisToolNames: Set<String> by lazy {
         val tools = JarvisMcp.tools()
-        (0 until tools.length()).mapNotNull { tools.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotBlank() } }.toSet()
+        val aishaTools = JarvisMcp.aishaTools()
+        buildSet {
+            for (arr in listOf(tools, aishaTools)) {
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+            }
+        }
     }
 
     private fun jstr(o: kotlinx.serialization.json.JsonObject, k: String) = (o[k] as? JsonPrimitive)?.contentOrNull

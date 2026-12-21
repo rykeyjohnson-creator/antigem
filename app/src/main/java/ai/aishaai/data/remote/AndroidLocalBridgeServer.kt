@@ -32,6 +32,8 @@ class AndroidLocalBridgeServer private constructor() {
         EXTENSION_DEVELOPER("custom_plugin_developer_mcp"),
         ANDROID("android_automation_mcp"),
         NOTES("notes_mcp"),
+        AISHA("aisha_mcp"),
+        /** Deprecated alias for [AISHA] (kept during M1–M3 migration). */
         JARVIS("jarvis_mcp"),
         THEME("theme_mcp"),
         LANGUAGE("language_mcp"),
@@ -45,6 +47,7 @@ class AndroidLocalBridgeServer private constructor() {
         const val LEGACY_DEVELOPER_MCP_NAME = "webview_extension_developer_mcp"
         const val ANDROID_AUTOMATION_MCP_NAME = "android_automation_mcp"
         const val NOTES_MCP_NAME = "notes_mcp"
+        const val AISHA_MCP_NAME = "aisha_mcp"
         const val JARVIS_MCP_NAME = "jarvis_mcp"
         const val THEME_MCP_NAME = "theme_mcp"
         const val LANGUAGE_MCP_NAME = "language_mcp"
@@ -273,6 +276,7 @@ class AndroidLocalBridgeServer private constructor() {
                     path == "/google_flow" -> handleMcpHttp(McpEndpoint.GOOGLE_FLOW, method, body, out)
                     path == "/android" -> handleMcpHttp(McpEndpoint.ANDROID, method, body, out)
                     path == "/notes" -> handleMcpHttp(McpEndpoint.NOTES, method, body, out)
+                    path == "/aisha" -> handleMcpHttp(McpEndpoint.AISHA, method, body, out, headers["mcp-session-id"])
                     path == "/jarvis" -> handleMcpHttp(McpEndpoint.JARVIS, method, body, out, headers["mcp-session-id"])
                     path == "/theme" -> handleMcpHttp(McpEndpoint.THEME, method, body, out)
                     path == "/language" -> handleMcpHttp(McpEndpoint.LANGUAGE, method, body, out)
@@ -319,7 +323,7 @@ class AndroidLocalBridgeServer private constructor() {
             if (out != null && req != null && !out.used) {
                 runCatching {
                     val path = req.rawPath.substringBefore("?")
-                    if (path == "/browser" || path == "/terminal" || path == "/google_flow" || path == "/extension_developer" || path == "/android" || path == "/notes" || path == "/jarvis" || path == "/theme" || path == "/mini_app_developer" || path == "/network" || path == "/team" || path.startsWith("/team/")) {
+                    if (path == "/browser" || path == "/terminal" || path == "/google_flow" || path == "/extension_developer" || path == "/android" || path == "/notes" || path == "/aisha" || path == "/jarvis" || path == "/theme" || path == "/mini_app_developer" || path == "/network" || path == "/team" || path.startsWith("/team/")) {
                         val id = runCatching { JSONObject(req.body).opt("id") }.getOrNull()
                         sendResponse(out, 200, "application/json", jsonRpcError(id, -32603, "Internal error: ${t.message ?: t.javaClass.simpleName}").toString())
                     } else {
@@ -346,8 +350,11 @@ class AndroidLocalBridgeServer private constructor() {
      * and passes it with each tool call as `_mcp_session`: Jarvis then knows which of its chats is calling, even when
      * several work at once (see JarvisManagers.resolveCaller).
      */
+    private fun isAishaOrJarvis(endpoint: McpEndpoint): Boolean =
+        endpoint == McpEndpoint.AISHA || endpoint == McpEndpoint.JARVIS
+
     private fun withJarvisSession(req: JSONObject, endpoint: McpEndpoint, session: String?): JSONObject {
-        if (endpoint != McpEndpoint.JARVIS || session.isNullOrBlank() || req.optString("method") != "tools/call") return req
+        if (!isAishaOrJarvis(endpoint) || session.isNullOrBlank() || req.optString("method") != "tools/call") return req
         val params = req.optJSONObject("params") ?: return req
         val args = params.optJSONObject("arguments") ?: JSONObject().also { params.put("arguments", it) }
         args.put("_mcp_session", session)
@@ -386,8 +393,8 @@ class AndroidLocalBridgeServer private constructor() {
             // a notification (e.g. notifications/initialized) has no id and gets no response
             !req.has("id") -> sendResponse(out, 202, "application/json", "")
             else -> {
-                // a new connection of Jarvis' endpoint gets its session id with the initialize answer
-                val newSession = if (endpoint == McpEndpoint.JARVIS && req.optString("method") == "initialize") java.util.UUID.randomUUID().toString() else null
+                // a new connection of Aisha/Jarvis' endpoint gets its session id with the initialize answer
+                val newSession = if (isAishaOrJarvis(endpoint) && req.optString("method") == "initialize") java.util.UUID.randomUUID().toString() else null
                 val result = runMcpRequest(withJarvisSession(req, endpoint, session), endpoint).toString()
                 sendResponse(out, 200, "application/json", result, extraHeaders = newSession?.let { mapOf("Mcp-Session-Id" to it) }.orEmpty())
             }
@@ -402,7 +409,7 @@ class AndroidLocalBridgeServer private constructor() {
     suspend fun callMcpInProcess(context: Context, serverName: String, request: JSONObject): JSONObject? {
         // Jarvis needs a session; the developer servers install plugins or script other apps: never for a mini app
         val endpoint = McpEndpoint.entries.firstOrNull {
-            it.serverName == serverName && it != McpEndpoint.JARVIS && it != McpEndpoint.MINI_APP_DEVELOPER && it != McpEndpoint.EXTENSION_DEVELOPER
+            it.serverName == serverName && it != McpEndpoint.AISHA && it != McpEndpoint.JARVIS && it != McpEndpoint.MINI_APP_DEVELOPER && it != McpEndpoint.EXTENSION_DEVELOPER
         } ?: return null
         if (appContext == null) start(context)
         return runMcpRequest(request, endpoint)
@@ -410,11 +417,11 @@ class AndroidLocalBridgeServer private constructor() {
 
     /** Returns every built-in MCP server Aisha can inspect and invoke across the app. */
     internal fun mcpServerNames(): List<String> =
-        McpEndpoint.entries.filter { it != McpEndpoint.JARVIS }.map { it.serverName } + NETWORK_MCP_NAME
+        McpEndpoint.entries.filter { it != McpEndpoint.AISHA && it != McpEndpoint.JARVIS }.map { it.serverName } + NETWORK_MCP_NAME
 
     /**
      * Runs one MCP JSON-RPC request in-process for Aisha / Jarvis (full-system control across all built-in MCPs
-     * including developer servers and network_mcp; excludes only JARVIS itself to avoid self-recursion).
+     * including developer servers and network_mcp; excludes AISHA/JARVIS to avoid self-recursion).
      */
     internal suspend fun callMcpAsJarvis(context: Context, serverName: String, request: JSONObject): JSONObject? {
         if (appContext == null) start(context)
@@ -423,7 +430,7 @@ class AndroidLocalBridgeServer private constructor() {
             return if (text.isBlank()) JSONObject() else runCatching { JSONObject(text) }.getOrNull()
         }
         val endpoint = McpEndpoint.entries.firstOrNull {
-            it.serverName == serverName && it != McpEndpoint.JARVIS
+            it.serverName == serverName && it != McpEndpoint.AISHA && it != McpEndpoint.JARVIS
         } ?: return null
         return runMcpRequest(request, endpoint)
     }
@@ -505,7 +512,7 @@ class AndroidLocalBridgeServer private constructor() {
                     put("protocolVersion", "2024-11-05")
                     if (endpoint == McpEndpoint.ANDROID) put("instructions", ai.aishaai.data.automation.AndroidAutomation.instructions(appContext!!))
                     if (endpoint == McpEndpoint.NOTES) put("instructions", ai.aishaai.data.notes.NotesMcp.INSTRUCTIONS)
-                    if (endpoint == McpEndpoint.JARVIS) put("instructions", ai.aishaai.data.jarvis.JarvisMcp.INSTRUCTIONS)
+                    if (endpoint == McpEndpoint.AISHA || endpoint == McpEndpoint.JARVIS) put("instructions", ai.aishaai.data.jarvis.JarvisMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.THEME) put("instructions", ai.aishaai.theme.ThemeMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.LANGUAGE) put("instructions", ai.aishaai.i18n.LanguageMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.PET) put("instructions", ai.aishaai.ui.components.pet.pack.PetMcp.INSTRUCTIONS)
@@ -561,6 +568,7 @@ class AndroidLocalBridgeServer private constructor() {
         if (endpoint == McpEndpoint.EXTENSION_DEVELOPER) return ai.aishaai.ui.browser.WebViewExtensionDeveloper.tools(appContext!!)
         if (endpoint == McpEndpoint.ANDROID) return ai.aishaai.data.automation.AndroidAutomation.tools(appContext!!)
         if (endpoint == McpEndpoint.NOTES) return ai.aishaai.data.notes.NotesMcp.tools()
+        if (endpoint == McpEndpoint.AISHA) return ai.aishaai.data.jarvis.JarvisMcp.aishaTools()
         if (endpoint == McpEndpoint.JARVIS) return ai.aishaai.data.jarvis.JarvisMcp.tools()
         if (endpoint == McpEndpoint.THEME) return ai.aishaai.theme.ThemeMcp.tools()
         if (endpoint == McpEndpoint.LANGUAGE) return ai.aishaai.i18n.LanguageMcp.tools()
@@ -674,7 +682,9 @@ class AndroidLocalBridgeServer private constructor() {
         if (toolName.startsWith("webview_extension_")) return ai.aishaai.ui.browser.WebViewExtensionDeveloper.call(appContext!!, toolName, args)
         if (toolName.startsWith("android_")) return ai.aishaai.data.automation.AndroidAutomation.call(appContext!!, toolName, args)
         if (toolName.startsWith("notes_")) return ai.aishaai.data.notes.NotesMcp.call(appContext!!, toolName, args)
-        if (toolName.startsWith("jarvis_")) return ai.aishaai.data.jarvis.JarvisMcp.call(appContext!!, toolName, args)
+        if (toolName.startsWith("aisha_") || toolName.startsWith("jarvis_") || toolName.startsWith("voicestudio_")) {
+            return ai.aishaai.data.jarvis.JarvisMcp.call(appContext!!, toolName, args)
+        }
         if (toolName.startsWith("theme_")) return ai.aishaai.theme.ThemeMcp.call(toolName, args)
         if (toolName.startsWith("language_")) return ai.aishaai.i18n.LanguageMcp.call(appContext!!, toolName, args)
         if (toolName.startsWith("pet_")) return ai.aishaai.ui.components.pet.pack.PetMcp.call(appContext!!, toolName, args)

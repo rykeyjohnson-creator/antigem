@@ -417,9 +417,28 @@ object JarvisMcp {
             "mode" to prop("string", "replace (default) or append", listOf("replace", "append"))))
     }
 
+    /** Primary M1 tool list: renames all `jarvis_*` tools to `aisha_*` while keeping schemas/parameters identical. */
+    fun aishaTools(): JSONArray = JSONArray().apply {
+        val base = tools()
+        for (i in 0 until base.length()) {
+            val orig = base.getJSONObject(i)
+            val copy = JSONObject(orig.toString())
+            val origName = copy.getString("name")
+            if (origName.startsWith("jarvis_")) {
+                copy.put("name", "aisha_" + origName.removePrefix("jarvis_"))
+            }
+            put(copy)
+        }
+    }
+
+    /** Normalize `aisha_*` tool calls onto the underlying `jarvis_*` dispatcher. */
+    private fun canonicalToolName(name: String): String =
+        if (name.startsWith("aisha_")) "jarvis_" + name.removePrefix("aisha_") else name
+
     // ---------------- dispatcher
 
-    suspend fun call(context: Context, name: String, args: JSONObject): JSONObject {
+    suspend fun call(context: Context, rawName: String, args: JSONObject): JSONObject {
+        val name = canonicalToolName(rawName)
         if (!JarvisController.isAttached) return error("The app is still starting. Try again in a moment.")
         if (!JarvisPreferences.enabled.value) return error("Jarvis is turned off. The user can turn it on in Settings → Jarvis.")
         JarvisController.onToolCall(name)
@@ -721,7 +740,7 @@ object JarvisMcp {
     private val vm get() = JarvisController.vm
 
     /** The card line for a tool, so the user sees progress even when the model forgets jarvis_status. */
-    private fun friendlyStatus(name: String, args: JSONObject): String? = when (name) {
+    private fun friendlyStatus(rawName: String, args: JSONObject): String? = when (canonicalToolName(rawName)) {
         "jarvis_speak", "jarvis_ask", "jarvis_status", "jarvis_stop_all", "jarvis_list_timers", "jarvis_ignore", "jarvis_help" -> null
         "jarvis_get_state" -> "Checking what's on screen"
         "jarvis_get_usage" -> "Checking your usage"

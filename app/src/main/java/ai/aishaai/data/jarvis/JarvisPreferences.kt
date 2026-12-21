@@ -112,6 +112,13 @@ object JarvisPreferences {
     // ---- voice input
     /** "auto" (the Jarvis agent's own dictation), "claude", "agy" or "android". */
     val sttEngine = pref("stt_engine", "auto")
+    /**
+     * M2: Android SpeechRecognizer / Android TextToSpeech emergency fallback.
+     * OFF by default so Android STT/TTS is never used silently instead of Gemini / VoiceStudio.
+     */
+    val androidFallbackEnabled = pref("android_fallback_enabled", false)
+    /** M2: Use offline Vosk strictly for the "Hey Aisha" wake phrase (never for command STT). */
+    val voskWakeEnabled = pref("vosk_wake_enabled", true)
     val sttLanguage = pref("stt_language", "en")
     /** How long a pause ends your sentence. */
     val silenceMs = pref("silence_ms", 1500)

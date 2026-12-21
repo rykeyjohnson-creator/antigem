@@ -386,6 +386,10 @@ dependencies {
   // Embedded Sherpa-ONNX Java API (VoiceStudio on-device Hindi/English TTS)
   implementation(files(layout.buildDirectory.file("generated/sherpaOnnx/jar/classes.jar")).builtBy("prepareSherpaOnnx"))
 
+  // Vosk offline wake-phrase engine (M2: used ONLY for offline "Hey Aisha" wake detection)
+  implementation("net.java.dev.jna:jna:5.13.0@aar")
+  implementation("com.alphacephei:vosk-android:0.3.75@aar")
+
   // Navigation
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)

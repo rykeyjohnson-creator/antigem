@@ -1203,19 +1203,26 @@ object JarvisController {
         (parts + tail).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
 
     private fun transcriber(): SpeechTranscriber {
-        if (sttFallback) return androidStt
+        if (sttFallback && JarvisPreferences.androidFallbackEnabled.value) return androidStt
         val chosen = JarvisPreferences.sttEngine.value.let {
             if (it == "auto") when (JarvisPreferences.agentKind) {
                 AgentKind.CLAUDE -> "claude"
                 AgentKind.AGY -> "agy"
-                // OpenCode has no speech-to-text of its own
-                else -> "android"
+                // M2: OpenCode/Codex/DSH use Gemini/agent dictation; Android STT only if emergency fallback is ON
+                else -> if (JarvisPreferences.androidFallbackEnabled.value) "android" else "agy"
             } else it
         }
         return when (chosen) {
             "claude" -> vm.claudeVoice
             "agy" -> vm.speechManager
-            else -> androidStt
+            "android" -> {
+                if (JarvisPreferences.androidFallbackEnabled.value) androidStt
+                else {
+                    showNotice("Android SpeechRecognizer emergency fallback is OFF. Use Gemini Live or enable fallback in Settings.")
+                    vm.speechManager
+                }
+            }
+            else -> vm.speechManager
         }
     }
 
@@ -1224,13 +1231,16 @@ object JarvisController {
         val wasAndroid = t === androidStt
         val origin = listenOrigin
         cancelListening()
-        if (!wasAndroid) {
-            // the agent's dictation is unavailable: say so and use the device recognizer from now on (this app session)
-            showNotice("Dictation unavailable ($err). Using the device recognizer.")
+        if (!wasAndroid && JarvisPreferences.androidFallbackEnabled.value) {
+            // Visible emergency fallback only (never silent)
+            showNotice("Primary dictation unavailable ($err). Using Android SpeechRecognizer emergency fallback.")
             sttFallback = true
             scope.launch { delay(300); startListening(origin = origin) }
         } else {
-            showNotice(err)
+            showNotice(
+                if (!wasAndroid) "Dictation unavailable ($err). Android emergency fallback is OFF."
+                else err
+            )
             inConversation = false
         }
     }
@@ -2258,6 +2268,37 @@ object JarvisController {
         wakeRunning = true
         wakeHit = false
         wakeText = ""
+        if (JarvisPreferences.voskWakeEnabled.value) {
+            if (AishaVoskWakeEngine.isModelInstalled(app)) {
+                AishaVoskWakeEngine.startListening(
+                    context = app,
+                    scope = scope,
+                    matchNameOnly = JarvisPreferences.wakeMatch.value == "name",
+                    onWakeDetected = {
+                        wakeRunning = false
+                        scope.launch {
+                            cue(1)
+                            if (JarvisPreferences.liveEnabled.value && JarvisPreferences.liveApiKey.value.isNotBlank()) {
+                                ai.aishaai.data.jarvis.live.AishaLiveController.start(app, scope)
+                            } else {
+                                startListening(origin = Origin.WAKE)
+                            }
+                        }
+                    },
+                    onError = { err ->
+                        wakeRunning = false
+                        showNotice("Offline 'Hey Aisha' wake error: $err")
+                    }
+                )
+                return
+            }
+            if (!JarvisPreferences.androidFallbackEnabled.value) {
+                wakeRunning = false
+                showNotice("Offline 'Hey Aisha' wake model (~40 MB) is not downloaded. Android wake fallback is OFF.")
+                return
+            }
+            showNotice("Offline 'Hey Aisha' model missing — using Android wake emergency fallback.")
+        }
         val regex = wakeRegex()
         val onText = { t: String ->
             if (wakeHit || regex.containsMatchIn(t)) {
@@ -2277,6 +2318,7 @@ object JarvisController {
     private fun stopWake() {
         if (!wakeRunning) return
         wakeRunning = false
+        AishaVoskWakeEngine.stopListening()
         runCatching { wakeStt.cancelTranscriptionSession() }
     }
 

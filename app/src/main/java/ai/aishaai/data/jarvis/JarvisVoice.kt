@@ -172,8 +172,27 @@ object JarvisVoice {
             when (engine) {
                 // VoiceStudio must NEVER silently fall back to the mobile local Android TTS.
                 "voicestudio" -> playOnline(engine, chunk)
-                "google_cloud", "openai" -> if (!playOnline(engine, chunk)) speakAndroid(chunk)
-                else -> speakAndroid(chunk)
+                "google_cloud", "openai" -> {
+                    if (!playOnline(engine, chunk)) {
+                        if (JarvisPreferences.androidFallbackEnabled.value) {
+                            _lastError.value = "Online TTS ($engine) failed; using Android TTS emergency fallback."
+                            JarvisController.showProblem(_lastError.value!!)
+                            speakAndroid(chunk)
+                        } else {
+                            _lastError.value = "TTS ($engine) failed. Enable Android emergency fallback in Settings if needed."
+                            JarvisController.showProblem(_lastError.value!!)
+                        }
+                    }
+                }
+                "android" -> {
+                    if (JarvisPreferences.androidFallbackEnabled.value) {
+                        speakAndroid(chunk)
+                    } else {
+                        _lastError.value = "Android TTS emergency fallback is OFF. Switch to Gemini Live or VoiceStudio."
+                        JarvisController.showProblem(_lastError.value!!)
+                    }
+                }
+                else -> playOnline("voicestudio", chunk)
             }
         }
     }

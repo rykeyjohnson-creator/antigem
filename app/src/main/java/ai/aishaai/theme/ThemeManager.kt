@@ -63,8 +63,9 @@ object ThemeManager {
 
     /** By id, or by name (any case, also part of a name). */
     fun find(idOrName: String?): AppTheme? {
-        val q = idOrName?.trim().orEmpty()
-        if (q.isEmpty()) return null
+        val raw = idOrName?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        val q = if (raw == "sunset") "aisha_sunset" else raw
         val list = all()
         val norm = q.lowercase().replace(' ', '_')
         return list.firstOrNull { it.id == q } ?: list.firstOrNull { it.id == norm }

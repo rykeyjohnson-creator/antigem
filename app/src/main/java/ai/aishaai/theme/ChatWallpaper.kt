@@ -39,7 +39,7 @@ class WallpaperImage(val sharp: ImageBitmap?, val soft: ImageBitmap, val average
  * shows instead), never a crash.
  */
 object ChatWallpaper {
-    enum class Mode { THEME, NONE, PICTURE }
+    enum class Mode { THEME, NONE, PICTURE, SUNSET, CHERRY_BLOSSOM }
 
     private const val KEY_MODE = "chat_wallpaper_mode"
     private const val KEY_FADE = "chat_wallpaper_fade"
@@ -71,6 +71,9 @@ object ChatWallpaper {
     /** The user's picture; null while none is set or it is loading. */
     var userImage by mutableStateOf<WallpaperImage?>(null)
         private set
+    /** Built-in preset wallpaper (Sunset / Cherry Blossom); null when not active or loading. */
+    var presetImage by mutableStateOf<WallpaperImage?>(null)
+        private set
     /** The picture of the custom theme with this id (only the theme on screen is kept). */
     private var themeImage by mutableStateOf<Pair<String, WallpaperImage>?>(null)
     private var themeImageLoading: String? = null
@@ -87,6 +90,7 @@ object ChatWallpaper {
         soften = p.getBoolean(KEY_BLUR, true)
         inTerminal = p.getBoolean(KEY_TERMINAL, true)
         if (mode == Mode.PICTURE) scope.launch { loadUser() }
+        if (mode == Mode.SUNSET || mode == Mode.CHERRY_BLOSSOM) scope.launch { loadPreset(mode) }
     }
 
     private fun userFile(): File? = appContext?.filesDir?.let { File(it, FILE) }
@@ -95,11 +99,9 @@ object ChatWallpaper {
 
     // ------------------------------------------------------------------------------------------------ pictures
 
-    /** Reads a saved picture and makes it ready to draw (the sharp one only when [keepSharp]); null when unreadable. */
-    private suspend fun readImage(f: File, keepSharp: Boolean): WallpaperImage? = withContext(Dispatchers.Default) {
+    private suspend fun readBitmap(bmp: Bitmap?, keepSharp: Boolean): WallpaperImage? = withContext(Dispatchers.Default) {
         try {
-            if (!f.isFile) return@withContext null
-            val bmp = BitmapFactory.decodeFile(f.absolutePath) ?: return@withContext null
+            if (bmp == null) return@withContext null
             val w = (bmp.width / SOFT_DIVISOR).coerceAtLeast(8)
             val h = (bmp.height / SOFT_DIVISOR).coerceAtLeast(8)
             // two steps down: each one averages its pixels (a smoother blur than one big step)
@@ -118,6 +120,32 @@ object ChatWallpaper {
             null
         }
     }
+
+    /** Reads a saved picture and makes it ready to draw (the sharp one only when [keepSharp]); null when unreadable. */
+    private suspend fun readImage(f: File, keepSharp: Boolean): WallpaperImage? = withContext(Dispatchers.Default) {
+        try {
+            if (!f.isFile) return@withContext null
+            readBitmap(BitmapFactory.decodeFile(f.absolutePath), keepSharp)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private suspend fun loadPreset(m: Mode) {
+        val ctx = appContext ?: return
+        val resId = when (m) {
+            Mode.SUNSET -> ai.aishaai.R.drawable.wallpaper_sunset
+            Mode.CHERRY_BLOSSOM -> ai.aishaai.R.drawable.wallpaper_cherry_blossom
+            else -> return
+        }
+        val img = withContext(Dispatchers.Default) {
+            runCatching { BitmapFactory.decodeResource(ctx.resources, resId) }.getOrNull()
+        }?.let { readBitmap(it, keepSharp = true) }
+        if (mode == m && img != null) presetImage = img
+    }
+
+    fun presetImageFor(m: Mode): WallpaperImage? =
+        if (m == Mode.SUNSET || m == Mode.CHERRY_BLOSSOM) presetImage else null
 
     private suspend fun loadUser() {
         val f = userFile() ?: return
@@ -331,6 +359,7 @@ object ChatWallpaper {
         mode = m
         sp?.edit()?.putString(KEY_MODE, m.name)?.apply()
         if (m == Mode.PICTURE && userImage == null) scope.launch { loadUser() }
+        if (m == Mode.SUNSET || m == Mode.CHERRY_BLOSSOM) scope.launch { loadPreset(m) }
     }
 
     fun changeFade(f: Float) {

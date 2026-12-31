@@ -111,6 +111,7 @@ fun themeHasWallpaper(t: AppTheme): Boolean = artFor(t) != null || t.wallpaper =
 fun hasThemeWallpaper(): Boolean = when (ChatWallpaper.mode) {
     ChatWallpaper.Mode.NONE -> false
     ChatWallpaper.Mode.PICTURE -> ChatWallpaper.pictureReady || themeHasWallpaper(ThemeManager.current)
+    ChatWallpaper.Mode.SUNSET, ChatWallpaper.Mode.CHERRY_BLOSSOM -> true
     ChatWallpaper.Mode.THEME -> themeHasWallpaper(ThemeManager.current)
 }
 
@@ -189,11 +190,22 @@ private fun wallpaper(base: Color, text: Color, artFade: Float, pictureBoost: Fl
     val mode = ChatWallpaper.mode
     if (mode == ChatWallpaper.Mode.NONE) return null
     val user = ChatWallpaper.userImage
+    val preset = ChatWallpaper.presetImageFor(mode)
     val own = ChatWallpaper.themeImageOf(theme)
-    val picture: WallpaperImage? = if (mode == ChatWallpaper.Mode.PICTURE && user != null) user else own
-    val image = picture?.let { if (ChatWallpaper.soften || it.sharp == null) it.soft else it.sharp }
+    val isPreset = preset != null
+    val picture: WallpaperImage? = when {
+        isPreset -> preset
+        mode == ChatWallpaper.Mode.PICTURE && user != null -> user
+        else -> own
+    }
+    val image = picture?.let { if (isPreset || (!ChatWallpaper.soften && it.sharp != null)) it.sharp ?: it.soft else it.soft }
+    val overlayBase = if (isPreset) Color.Black else base
     val chosenFade = if (picture != null && picture === user) ChatWallpaper.fade else (theme.wallpaperFade ?: 0.5f)
-    val fade = if (picture != null) min(0.95f, max(chosenFade + pictureBoost, ChatWallpaper.minFade(picture, base, text, contrast))) else artFade
+    val fade = when {
+        isPreset -> 0.60f
+        picture != null -> min(0.95f, max(chosenFade + pictureBoost, ChatWallpaper.minFade(picture, base, text, contrast)))
+        else -> artFade
+    }
     val art = if (picture == null) artFor(theme) else null
     if (image == null && art == null) return null
     // the screen's size: the same with the keyboard open or closed
@@ -202,7 +214,7 @@ private fun wallpaper(base: Color, text: Color, artFade: Float, pictureBoost: Fl
     val screen = if (!screenSized) null else with(density) {
         IntSize(config.screenWidthDp.dp.roundToPx(), config.screenHeightDp.dp.roundToPx())
     }
-    return remember(theme.id, theme.wallpaper, mode, image, fade, base, screen) {
+    return remember(theme.id, theme.wallpaper, mode, image, fade, overlayBase, screen) {
         Modifier.drawWithCache {
             val layer = obtainGraphicsLayer()
             // rendered once into its own buffer and reused while nothing here changes
@@ -211,9 +223,9 @@ private fun wallpaper(base: Color, text: Color, artFade: Float, pictureBoost: Fl
             val recordSize = screen?.let { IntSize(maxOf(it.width, size.width.toInt()), maxOf(it.height, size.height.toInt())) }
                 ?: IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
             layer.record(size = recordSize) {
-                drawRect(base)
+                drawRect(overlayBase)
                 if (image != null) {
-                    pictureWallpaper(image, base, fade)
+                    pictureWallpaper(image, overlayBase, fade)
                 } else if (art != null) {
                     art()
                     if (fade > 0f) drawRect(base.copy(alpha = fade))
@@ -415,13 +427,22 @@ private fun sharedWallpaperKey(): String? {
     val base = MaterialTheme.colorScheme.background
     val text = MaterialTheme.colorScheme.onBackground
     val user = ChatWallpaper.userImage
+    val preset = ChatWallpaper.presetImageFor(mode)
     val own = ChatWallpaper.themeImageOf(theme)
-    val picture: WallpaperImage? = if (mode == ChatWallpaper.Mode.PICTURE && user != null) user else own
-    val image = picture?.let { if (ChatWallpaper.soften || it.sharp == null) it.soft else it.sharp }
+    val isPreset = preset != null
+    val picture: WallpaperImage? = when {
+        isPreset -> preset
+        mode == ChatWallpaper.Mode.PICTURE && user != null -> user
+        else -> own
+    }
+    val image = picture?.let { if (isPreset || (!ChatWallpaper.soften && it.sharp != null)) it.sharp ?: it.soft else it.soft }
+    val overlayBase = if (isPreset) Color.Black else base
     val chosenFade = if (picture != null && picture === user) ChatWallpaper.fade else (theme.wallpaperFade ?: 0.5f)
-    val fade = if (picture != null) {
-        runCatching { min(0.95f, max(chosenFade, ChatWallpaper.minFade(picture, base, text, 7f))) }.getOrDefault(chosenFade)
-    } else 0f
+    val fade = when {
+        isPreset -> 0.60f
+        picture != null -> runCatching { min(0.95f, max(chosenFade, ChatWallpaper.minFade(picture, base, text, 7f))) }.getOrDefault(chosenFade)
+        else -> 0f
+    }
     val art = if (picture == null) artFor(theme) else null
     val density = androidx.compose.ui.platform.LocalDensity.current
     // the app window's size (from the chat); a window without the chat (the Network inspector on its own) its own
@@ -429,11 +450,11 @@ private fun sharedWallpaperKey(): String? {
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val area = if (published.width > 0 && published.height > 0) published else window
     val key = if ((image == null && art == null) || area.width <= 0 || area.height <= 0) null
-    else "${theme.id}|${theme.wallpaper}|$mode|${System.identityHashCode(image)}|$fade|${base.value}|${area.width}x${area.height}|${density.density}"
+    else "${theme.id}|${theme.wallpaper}|$mode|${System.identityHashCode(image)}|$fade|${overlayBase.value}|${area.width}x${area.height}|${density.density}"
     androidx.compose.runtime.LaunchedEffect(key) {
         if (key == null || PageWallpaperCache.image?.first == key) return@LaunchedEffect
         try {
-            PageWallpaperCache.request(key) { renderPageWallpaper(area, density, base, art, image, fade) }.await()
+            PageWallpaperCache.request(key) { renderPageWallpaper(area, density, overlayBase, art, image, fade) }.await()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Throwable) {

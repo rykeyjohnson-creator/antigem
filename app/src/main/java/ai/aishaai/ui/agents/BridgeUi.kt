@@ -186,8 +186,15 @@ fun AgyCliCard(modifier: Modifier = Modifier) {
                 else IconButton(onClick = { BridgeInfo.refreshAgyCli() }) { Icon(Icons.Outlined.Refresh, L.common.refresh) }
             }
             val running = job?.running == true
+            val context = LocalContext.current
             when {
-                error != null -> Text(error!!, fontSize = 12.sp, color = Color.Red, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                error != null -> {
+                    Text(error!!, fontSize = 12.sp, color = Color.Red, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(onClick = { BridgeInfo.updateAgy(context) }, enabled = !running) {
+                        Text("Retry")
+                    }
+                }
                 cli == null -> Text(L.common.checking, fontSize = 12.5.sp, color = subtle)
                 cli!!.installed -> {
                     Text(cli!!.version.ifBlank { L.agents.bridgeUi.installedVersionUnknown }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

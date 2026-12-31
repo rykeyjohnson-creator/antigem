@@ -162,11 +162,20 @@ object BridgeInfo {
     fun updateAgy(context: Context) {
         val app = context.applicationContext
         runAgyJob("update") { ok ->
-            // the bridge writes "Updated agy <old> -> <new>." only when the version changed
-            val to = _job.value?.log?.let { log ->
-                Regex("""^Updated agy (\S+) -> (\S+)\.$""", RegexOption.MULTILINE).findAll(log).lastOrNull()?.groupValues?.get(2)
+            val jobSnap = _job.value
+            if (!ok) {
+                val detail = jobSnap?.log?.lines()?.lastOrNull { it.isNotBlank() }?.trim()
+                _agyError.value = if (!detail.isNullOrBlank()) {
+                    "agy update failed: $detail"
+                } else {
+                    "agy update failed (exit ${jobSnap?.exitCode ?: -1})"
+                }
+                return@runAgyJob
             }
-            if (!ok || to == null) return@runAgyJob
+            // the bridge writes "Updated agy <old> -> <new>." only when the version changed
+            val to = jobSnap?.log?.let { log ->
+                Regex("""^Updated agy (\S+) -> (\S+)\.$""", RegexOption.MULTILINE).findAll(log).lastOrNull()?.groupValues?.get(2)
+            } ?: return@runAgyJob
             _agyUpdatedTo.value = to
             ai.aishaai.ui.components.AppToastHelper.showToast(
                 "agy updated to $to. Restarting the server to use it…",

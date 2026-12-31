@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
 
 @Serializable
 data class CheckpointSettings(
-    val mode: String = MODE_OFF,
+    val mode: String = MODE_ALL,
     @SerialName("retention_days") val retentionDays: Int = 30,
     @SerialName("max_per_chat") val maxPerChat: Int = 100,
     @SerialName("max_project_mb") val maxProjectMb: Int = 500,
@@ -51,7 +51,7 @@ data class CheckpointProjectState(
     val path: String = "",
     val exists: Boolean = false,
     @SerialName("is_git") val isGit: Boolean = false,
-    val mode: String = CheckpointSettings.MODE_OFF,
+    val mode: String = CheckpointSettings.MODE_ALL,
     val decision: String = "",
     val tracked: Boolean = false,
     @SerialName("should_ask") val shouldAsk: Boolean = false,
@@ -63,7 +63,7 @@ data class CheckpointProjectInfo(
     val path: String = "",
     val exists: Boolean = false,
     @SerialName("is_git") val isGit: Boolean = false,
-    val mode: String = CheckpointSettings.MODE_OFF,
+    val mode: String = CheckpointSettings.MODE_ALL,
     val decision: String = "",
     val tracked: Boolean = false,
     val reason: String? = null,

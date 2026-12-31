@@ -17,6 +17,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +59,7 @@ import ai.aishaai.ui.components.mergedIntoRow
  * none, or the user's picture: then a preview, Change picture, how much it fades (never below what keeps the text
  * readable, see [ChatWallpaper.minFade]) and Soften (a light blur).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChatWallpaperCard(cardBg: Color) {
     val context = LocalContext.current
@@ -85,8 +88,12 @@ fun ChatWallpaperCard(cardBg: Color) {
             Text(L.settings.chatWallpaper.hint, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             Spacer(Modifier.height(10.dp))
 
-            // Theme's · None · My picture
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Theme's · None · Sunset · Cherry Blossom · My picture
+            FlowRow(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 @Composable
                 fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
                     Text(
@@ -104,6 +111,8 @@ fun ChatWallpaperCard(cardBg: Color) {
                 }
                 Choice(L.settings.chatWallpaper.theme, mode == ChatWallpaper.Mode.THEME) { ChatWallpaper.select(ChatWallpaper.Mode.THEME) }
                 Choice(L.settings.chatWallpaper.none, mode == ChatWallpaper.Mode.NONE) { ChatWallpaper.select(ChatWallpaper.Mode.NONE) }
+                Choice("Sunset", mode == ChatWallpaper.Mode.SUNSET) { ChatWallpaper.select(ChatWallpaper.Mode.SUNSET) }
+                Choice("Cherry Blossom", mode == ChatWallpaper.Mode.CHERRY_BLOSSOM) { ChatWallpaper.select(ChatWallpaper.Mode.CHERRY_BLOSSOM) }
                 Choice(L.settings.chatWallpaper.picture, mode == ChatWallpaper.Mode.PICTURE) {
                     // no picture yet: pick one first (the mode switches once it is saved)
                     if (ChatWallpaper.pictureReady) ChatWallpaper.select(ChatWallpaper.Mode.PICTURE) else choosePicture()

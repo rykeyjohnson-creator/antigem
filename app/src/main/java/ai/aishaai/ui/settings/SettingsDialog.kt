@@ -10522,7 +10522,7 @@ private fun AboutSubScreen(
         }
 
         Text(
-            text = "Modified from AntiGem · 2026-12-11",
+            text = "Aisha Code · 2026-12-11",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),

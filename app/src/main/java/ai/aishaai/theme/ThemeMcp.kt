@@ -188,6 +188,8 @@ object ThemeMcp {
                     ChatWallpaper.Mode.THEME -> "theme's own wallpaper (shown)"
                     ChatWallpaper.Mode.NONE -> "none (no wallpaper shows; the user can pick Theme's in Settings → Themes)"
                     ChatWallpaper.Mode.PICTURE -> "the user's own picture (themes' wallpapers don't show)"
+                    ChatWallpaper.Mode.SUNSET -> "Aisha Sunset built-in wallpaper"
+                    ChatWallpaper.Mode.CHERRY_BLOSSOM -> "Aisha Cherry Blossom built-in wallpaper"
                 })
                 put("note", "Give a theme one with wallpaper=<id>, or its own picture with wallpaper_image (theme_create / theme_update). Built-in themes keep theirs; theme_duplicate keeps it too.")
             })

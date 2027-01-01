@@ -1387,7 +1387,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                                 createdAt = System.currentTimeMillis(),
                                 modelId = directEntry.modelId
                             )
-                            delivery?.delivered()
+                            delivery?.accepted()
                         }.onFailure { err ->
                             store.messages.value = store.messages.value + ChatMessage(
                                 id = UUID.randomUUID().toString(),

@@ -1362,38 +1362,40 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             if (!isOpenCodeActive && manualOverride != null) {
                 val directEntry = ai.aishaai.data.routing.AishaProviderSync.findDirectModel(manualOverride)
                 if (directEntry != null) {
+                    val convId = curConv?.id ?: rootId.orEmpty()
                     val userText = PromptExpansion.collapse(prompt)
                     val userMsg = ChatMessage(
                         id = delivery?.message?.id ?: UUID.randomUUID().toString(),
+                        conversationId = convId,
                         role = MessageRole.USER,
-                        text = userText,
-                        timestamp = System.currentTimeMillis(),
+                        content = userText,
+                        createdAt = System.currentTimeMillis(),
                         attachments = activeAttachments
                     )
-                    store.appendMessage(userMsg)
+                    store.messages.value = store.messages.value + userMsg
                     val history = messages.value.takeLast(12).map { m ->
-                        (if (m.role == MessageRole.USER) "user" else "assistant") to m.text
+                        (if (m.role == MessageRole.USER) "user" else "assistant") to m.content
                     }
                     viewModelScope.launch {
                         val res = ai.aishaai.data.routing.DirectFreeModelClient.chatCompletion(directEntry, history)
                         res.onSuccess { reply ->
-                            store.appendMessage(
-                                ChatMessage(
-                                    id = UUID.randomUUID().toString(),
-                                    role = MessageRole.ASSISTANT,
-                                    text = reply,
-                                    timestamp = System.currentTimeMillis()
-                                )
+                            store.messages.value = store.messages.value + ChatMessage(
+                                id = UUID.randomUUID().toString(),
+                                conversationId = convId,
+                                role = MessageRole.ASSISTANT,
+                                content = reply,
+                                createdAt = System.currentTimeMillis(),
+                                modelId = directEntry.modelId
                             )
                             delivery?.delivered()
                         }.onFailure { err ->
-                            store.appendMessage(
-                                ChatMessage(
-                                    id = UUID.randomUUID().toString(),
-                                    role = MessageRole.ASSISTANT,
-                                    text = "Direct ${directEntry.providerName} error: ${err.message ?: "Request failed"}",
-                                    timestamp = System.currentTimeMillis()
-                                )
+                            store.messages.value = store.messages.value + ChatMessage(
+                                id = UUID.randomUUID().toString(),
+                                conversationId = convId,
+                                role = MessageRole.ASSISTANT,
+                                content = "Direct ${directEntry.providerName} error: ${err.message ?: "Request failed"}",
+                                createdAt = System.currentTimeMillis(),
+                                modelId = directEntry.modelId
                             )
                             delivery?.rejected()
                         }

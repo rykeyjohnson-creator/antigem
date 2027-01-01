@@ -288,7 +288,7 @@ fun CodexProvidersPage(backend: CodexChatBackend) {
                                 id = toSave.id,
                                 name = toSave.name,
                                 baseUrl = toSave.base_url,
-                                apiKey = toSave.api_key,
+                                apiKey = toSave.api_key.orEmpty(),
                                 models = toSave.models.map { it.id }
                             )
                         )

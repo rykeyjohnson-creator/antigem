@@ -290,19 +290,12 @@ fun ModelSelectorBottomSheet(
                         }
 
                         items(directFreeModels, key = { "direct_${it.id}" }) { m ->
-                            val selected = m.id == currentModel.id
-                            ModelOptionCard(
+                            val active = !isAutoActive && m.id == selectedModelId
+                            FallbackCodingModelCard(
                                 model = m,
-                                quota = null,
-                                isSelected = selected,
-                                isDefault = false,
-                                isEnabled = true,
-                                isEditing = false,
-                                canToggleDefault = false,
-                                onToggleEnabled = {},
-                                onSetDefault = {},
+                                active = active,
                                 onClick = {
-                                    if (isGenerating) {
+                                    if (isRunning) {
                                         android.widget.Toast.makeText(
                                             context,
                                             "Wait for the reply to finish or stop it to switch models",
@@ -313,7 +306,7 @@ fun ModelSelectorBottomSheet(
                                         onDismiss()
                                     }
                                 },
-                                modifier = Modifier.padding(vertical = 3.dp).animateItem()
+                                modifier = Modifier.padding(vertical = 3.dp)
                             )
                         }
 

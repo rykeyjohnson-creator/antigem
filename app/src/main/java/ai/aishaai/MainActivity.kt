@@ -1387,7 +1387,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun AishaAnimatedSplashOverlay() {
-        var visible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+        var visible by remember { mutableStateOf(true) }
         if (!visible) return
         val logoScale = remember { androidx.compose.animation.core.Animatable(0.80f) }
         val textProgress = remember { androidx.compose.animation.core.Animatable(0f) }

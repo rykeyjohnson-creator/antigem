@@ -103,6 +103,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // chats opened before show their kept newest part at once while their agent loads them (see messages)
         ChatTails.init(application)
         ai.aishaai.data.routing.SmartRoutingPreferences.init(application)
+        ai.aishaai.data.routing.AishaProviderSync.init(application)
         ai.aishaai.data.routing.ChatContinuationStore.init(application)
         agyBackend.onQuotaExhaustedFallback = { convId, lastPrompt, rawErr ->
             handleAgyQuotaExhausted(convId, lastPrompt, rawErr)
@@ -1356,9 +1357,49 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         if (!isClaudeActive && !isCodexActive && !isLocalActive && !isDshActive && curConv?.isCloud != true) {
             val attCount = activeAttachments.size
-            // Manual selection of a free / OpenRouter coding model inside an Antigravity chat:
-            // execute directly inside the same chat without jumping to an OpenCode chat.
+            // Manual selection of a free / API model inside an Antigravity chat:
+            // run direct HTTP models without OpenCode.
             if (!isOpenCodeActive && manualOverride != null) {
+                val directEntry = ai.aishaai.data.routing.AishaProviderSync.findDirectModel(manualOverride)
+                if (directEntry != null) {
+                    val userText = PromptExpansion.collapse(prompt)
+                    val userMsg = ChatMessage(
+                        id = delivery?.message?.id ?: UUID.randomUUID().toString(),
+                        role = MessageRole.USER,
+                        text = userText,
+                        timestamp = System.currentTimeMillis(),
+                        attachments = activeAttachments
+                    )
+                    store.appendMessage(userMsg)
+                    val history = messages.value.takeLast(12).map { m ->
+                        (if (m.role == MessageRole.USER) "user" else "assistant") to m.text
+                    }
+                    viewModelScope.launch {
+                        val res = ai.aishaai.data.routing.DirectFreeModelClient.chatCompletion(directEntry, history)
+                        res.onSuccess { reply ->
+                            store.appendMessage(
+                                ChatMessage(
+                                    id = UUID.randomUUID().toString(),
+                                    role = MessageRole.ASSISTANT,
+                                    text = reply,
+                                    timestamp = System.currentTimeMillis()
+                                )
+                            )
+                            delivery?.delivered()
+                        }.onFailure { err ->
+                            store.appendMessage(
+                                ChatMessage(
+                                    id = UUID.randomUUID().toString(),
+                                    role = MessageRole.ASSISTANT,
+                                    text = "Direct ${directEntry.providerName} error: ${err.message ?: "Request failed"}",
+                                    timestamp = System.currentTimeMillis()
+                                )
+                            )
+                            delivery?.rejected()
+                        }
+                    }
+                    return
+                }
                 val chosenFreeModel = openCodeBackend.availableModels.value.firstOrNull { it.id == manualOverride }
                 if (chosenFreeModel != null) {
                     if (openCodeBackend.state.value.isBlocking) {

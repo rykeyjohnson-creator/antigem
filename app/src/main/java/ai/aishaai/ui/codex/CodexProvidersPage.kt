@@ -106,8 +106,12 @@ private val EFFORTS = listOf("none", "minimal", "low", "medium", "high", "xhigh"
 private class Preset(val label: String, val note: String, val provider: CodexProvider)
 
 private val PRESETS get() = listOf(
-    Preset("Sail", L.codex.providers.presetSail, CodexProvider(name = "Sail", base_url = "https://api.sailresearch.com/v1")),
+    Preset("GitHub Models", "GitHub PAT token (GPT-4o, DeepSeek-R1, Llama 3.3)", CodexProvider(name = "GitHub Models", base_url = "https://models.inference.ai.azure.com")),
+    Preset("FreeAI", "Free coding & chat models (freeai.com)", CodexProvider(name = "FreeAI", base_url = "https://freeai.com/v1")),
+    Preset("FreeLLM", "FreeLLM OpenAI-compatible API", CodexProvider(name = "FreeLLM", base_url = "https://apifreellm.com/api/v1")),
     Preset("OpenRouter", L.codex.providers.presetOpenrouter, CodexProvider(name = "OpenRouter", base_url = "https://openrouter.ai/api/v1")),
+    Preset("Groq", "Fast inference (Llama 3.3 70B, Qwen QwQ)", CodexProvider(name = "Groq", base_url = "https://api.groq.com/openai/v1")),
+    Preset("Sail", L.codex.providers.presetSail, CodexProvider(name = "Sail", base_url = "https://api.sailresearch.com/v1")),
     Preset("Ollama", L.codex.providers.presetOllama, CodexProvider(name = "Ollama", base_url = "http://127.0.0.1:11434/v1")),
     Preset("LM Studio", L.codex.providers.presetLmStudio, CodexProvider(name = "LM Studio", base_url = "http://127.0.0.1:1234/v1")),
     Preset(L.codex.providers.custom, L.codex.providers.presetCustom, CodexProvider())
@@ -277,8 +281,19 @@ fun CodexProvidersPage(backend: CodexChatBackend) {
                 if (err == null) {
                     editing = null
                     results.remove(toSave.id)
-                    // open chats keep the settings they were loaded with
-                    if (toSave.id.isNotBlank()) saved = toSave
+                    // sync to Antigravity Direct + open chats keep the settings they were loaded with
+                    if (toSave.id.isNotBlank()) {
+                        ai.aishaai.data.routing.AishaProviderSync.upsertProvider(
+                            ai.aishaai.data.routing.SyncedApiProvider(
+                                id = toSave.id,
+                                name = toSave.name,
+                                baseUrl = toSave.base_url,
+                                apiKey = toSave.api_key,
+                                models = toSave.models.map { it.id }
+                            )
+                        )
+                        saved = toSave
+                    }
                 }
             }
         }

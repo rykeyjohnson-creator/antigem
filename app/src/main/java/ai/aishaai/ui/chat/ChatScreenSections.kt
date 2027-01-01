@@ -189,7 +189,8 @@ internal fun rememberChatFreeEngineUi(
     val isAgyThreadChat = activeDisplayAgent == AgentKind.AGY
     val isNativeOpenCodeChat = isOpenCodeChat && !isAgyThreadChat
     val activeManualOverrideIsFreeEngine = activeManualOverride?.let { oid ->
-        openCodeAvailableModels.any { it.id == oid }
+        openCodeAvailableModels.any { it.id == oid } ||
+            ai.aishaai.data.routing.AishaProviderSync.findDirectModel(oid) != null
     } == true
     val isUsingFreeEngineInAgy = isAgyThreadChat && (isOpenCodeChat || activeManualOverrideIsFreeEngine)
 
@@ -234,8 +235,12 @@ internal fun rememberChatFreeEngineUi(
         )
         else -> {
             val overrideId = activeManualOverride ?: activeContinuationModelId
+            val directEntry = ai.aishaai.data.routing.AishaProviderSync.findDirectModel(overrideId)
             val manualModel = overrideId?.let { oid ->
-                openCodeAvailableModels.find { it.id == oid }
+                directEntry?.let {
+                    AiModel(id = it.modelId, displayName = it.displayName, family = ModelFamily.OTHER, isFree = it.isFree)
+                }
+                    ?: openCodeAvailableModels.find { it.id == oid }
                     ?: enabledModels.find { it.id == oid }
                     ?: viewModel.agyBackend.availableModels.value.find { it.id == oid }
             }
@@ -317,7 +322,7 @@ internal fun ChatAgentEmptySetupSection(
             onServerLogs = onShowServerLogs,
             serverStarting = serverRestarting
         )
-    } else if ((freeUi.isNativeOpenCodeChat || freeUi.isUsingFreeEngineInAgy) && openCodeState != OpenCodeState.READY) {
+    } else if ((freeUi.isNativeOpenCodeChat || (freeUi.isUsingFreeEngineInAgy && ai.aishaai.data.routing.AishaProviderSync.findDirectModel(freeUi.activeManualOverride) == null)) && openCodeState != OpenCodeState.READY) {
         ai.aishaai.ui.agents.AgentSetupPrompt(
             agent = if (freeUi.isUsingFreeEngineInAgy) AgentKind.AGY else AgentKind.OPENCODE,
             title = when (openCodeState) {
@@ -679,7 +684,7 @@ internal fun ChatComposerInputSection(
         isOnline = if (ai.aishaai.ui.local.isLocalChatOnScreen()) ai.aishaai.ui.local.localStateOnScreen() == ai.aishaai.data.agent.local.LocalState.READY
         else if (ai.aishaai.ui.dsh.isDshChatOnScreen()) !ai.aishaai.ui.dsh.dshStateOnScreen().isBlocking
         else if (isCodexChat) codexState != CodexState.OFFLINE && codexState != CodexState.NOT_INSTALLED && codexState != CodexState.DISABLED && codexState != CodexState.OUTDATED
-        else if (isOpenCodeChat || freeUi.isUsingFreeEngineInAgy) !openCodeState.isBlocking
+        else if (isOpenCodeChat || (freeUi.isUsingFreeEngineInAgy && ai.aishaai.data.routing.AishaProviderSync.findDirectModel(freeUi.activeManualOverride) == null)) !openCodeState.isBlocking
         else if (isClaudeChat) !claudeState.isBlocking
         else systemConnectionState.canSend,
         isAuth = if (needsApiModel || ai.aishaai.ui.local.isLocalChatOnScreen() || ai.aishaai.ui.dsh.isDshChatOnScreen()) true
@@ -698,7 +703,7 @@ internal fun ChatComposerInputSection(
             CodexState.NOT_INSTALLED -> L.chat.screen.codexIsNotInstalledOnThe
             CodexState.DISABLED, CodexState.OUTDATED -> L.chat.screen.restartTheServerToUseCodex
             else -> L.chat.screen.theServerIsOfflineStartIt
-        } else if (isOpenCodeChat || freeUi.isUsingFreeEngineInAgy) when (openCodeState) {
+        } else if (isOpenCodeChat || (freeUi.isUsingFreeEngineInAgy && ai.aishaai.data.routing.AishaProviderSync.findDirectModel(freeUi.activeManualOverride) == null)) when (openCodeState) {
             OpenCodeState.NOT_INSTALLED -> L.chat.screen.opencodeIsNotInstalledOnThe
             OpenCodeState.DISABLED, OpenCodeState.OUTDATED -> L.chat.screen.restartTheServerToUseOpencode
             else -> L.chat.screen.theServerIsOfflineStartIt

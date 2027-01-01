@@ -220,28 +220,42 @@ internal fun SetupPrimaryButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    color: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary
+    color: Color = Color(0xFFFF5FA2),
+    contentColor: Color = Color.White
 ) {
+    val gradient = Brush.horizontalGradient(
+        listOf(Color(0xFFFF5FA2), Color(0xFF9B6BFF))
+    )
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = color,
+            containerColor = if (enabled) Color.Transparent else AppColors.fill,
             contentColor = contentColor,
             disabledContainerColor = AppColors.fill,
             disabledContentColor = AppColors.textSecondary
         ),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .then(if (enabled) Modifier.background(gradient) else Modifier)
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        // a new label (e.g. after ticking an agent) fades in instead of jumping
-        AnimatedContent(targetState = text, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "primaryLabel") {
-            Text(it, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            // a new label (e.g. after ticking an agent) fades in instead of jumping
+            AnimatedContent(targetState = text, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "primaryLabel") {
+                Text(it, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -256,10 +270,11 @@ internal fun SetupTextButton(text: String, onClick: () -> Unit, modifier: Modifi
 /** A plain card of the setup (the app's card color, a thin border). [tint] colors it softly (success, warning). */
 @Composable
 internal fun SetupCard(modifier: Modifier = Modifier, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    val borderColor = tint?.copy(alpha = 0.45f) ?: Color(0xFF9B6BFF).copy(alpha = 0.28f)
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = tint?.copy(alpha = 0.08f) ?: AppColors.card,
-        border = BorderStroke(1.dp, tint?.copy(alpha = 0.35f) ?: AppColors.border.copy(alpha = 0.6f)),
+        shape = RoundedCornerShape(20.dp),
+        color = tint?.copy(alpha = 0.10f) ?: Color(0xFF1E1230).copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp), content = content)

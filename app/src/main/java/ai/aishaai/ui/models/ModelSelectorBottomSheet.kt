@@ -260,7 +260,10 @@ fun ModelSelectorBottomSheet(
                         }
                     }
 
-                    if (!editing && (freeFallbackModels.isNotEmpty() || openCodeState != ai.aishaai.data.agent.opencode.OpenCodeState.READY || onOpenProvidersSettings != null)) {
+                    val directFreeModels = ai.aishaai.data.routing.AishaProviderSync.directModels().map { d ->
+                        AiModel(id = d.modelId, displayName = d.displayName, family = ModelFamily.OTHER, isFree = d.isFree)
+                    }
+                    if (!editing && (directFreeModels.isNotEmpty() || freeFallbackModels.isNotEmpty() || openCodeState != ai.aishaai.data.agent.opencode.OpenCodeState.READY || onOpenProvidersSettings != null)) {
                         item(key = "h_free_openrouter") {
                             Spacer(Modifier.height(10.dp))
                             Row(
@@ -268,21 +271,50 @@ fun ModelSelectorBottomSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "ANTIGRAVITY FREE & OPENROUTER MODELS",
+                                    "ANTIGRAVITY DIRECT FREE & API MODELS",
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                     modifier = Modifier.weight(1f)
                                 )
-                                if (filteredFallbacks.isNotEmpty()) {
+                                val totalCount = directFreeModels.size + filteredFallbacks.size
+                                if (totalCount > 0) {
                                     Text(
-                                        "${filteredFallbacks.size} models",
+                                        "$totalCount models",
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                     )
                                 }
                             }
+                        }
+
+                        items(directFreeModels, key = { "direct_${it.id}" }) { m ->
+                            val selected = m.id == currentModel.id
+                            ModelOptionCard(
+                                model = m,
+                                quota = null,
+                                isSelected = selected,
+                                isDefault = false,
+                                isEnabled = true,
+                                isEditing = false,
+                                canToggleDefault = false,
+                                onToggleEnabled = {},
+                                onSetDefault = {},
+                                onClick = {
+                                    if (isGenerating) {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Wait for the reply to finish or stop it to switch models",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        onSelectModel(m.id)
+                                        onDismiss()
+                                    }
+                                },
+                                modifier = Modifier.padding(vertical = 3.dp).animateItem()
+                            )
                         }
 
                         if (openCodeState == ai.aishaai.data.agent.opencode.OpenCodeState.NOT_INSTALLED && onInstallFreeEngine != null) {

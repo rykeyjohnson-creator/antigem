@@ -1375,6 +1375,7 @@ class MainActivity : ComponentActivity() {
                     }
                     }
                     ai.aishaai.ui.vscreen.VScreenOverlay()
+                    AishaAnimatedSplashOverlay()
                 }
             }
             }
@@ -1383,6 +1384,90 @@ class MainActivity : ComponentActivity() {
         ai.aishaai.ui.components.SafeActionModeLayout.wrapContent(this)
     }
 
+
+    @Composable
+    private fun AishaAnimatedSplashOverlay() {
+        var visible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+        if (!visible) return
+        val logoScale = remember { androidx.compose.animation.core.Animatable(0.80f) }
+        val textProgress = remember { androidx.compose.animation.core.Animatable(0f) }
+        val shimmer = remember { androidx.compose.animation.core.Animatable(-0.6f) }
+        val overlayAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.coroutineScope {
+                launch {
+                    logoScale.animateTo(
+                        1f,
+                        androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                    )
+                }
+                launch {
+                    textProgress.animateTo(
+                        1f,
+                        androidx.compose.animation.core.tween(580, delayMillis = 120, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                    )
+                }
+                launch {
+                    shimmer.animateTo(
+                        1.6f,
+                        androidx.compose.animation.core.tween(720, delayMillis = 140, easing = androidx.compose.animation.core.LinearEasing)
+                    )
+                }
+            }
+            kotlinx.coroutines.delay(220)
+            overlayAlpha.animateTo(0f, androidx.compose.animation.core.tween(320))
+            visible = false
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = overlayAlpha.value }
+                .background(Color(0xFF140B22)),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            androidx.compose.foundation.layout.Column(
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(118.dp)
+                        .graphicsLayer {
+                            scaleX = logoScale.value
+                            scaleY = logoScale.value
+                        }
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                ) {
+                    ai.aishaai.ui.components.AppIconImage(
+                        contentDescription = "Aisha",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                        val x = size.width * shimmer.value
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0x66FF5FA2),
+                                    Color(0x88FFFFFF),
+                                    Color.Transparent
+                                ),
+                                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.35f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.35f, size.height)
+                            )
+                        )
+                    }
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(22.dp))
+                Text(
+                    text = "AISHA",
+                    fontSize = 20.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    letterSpacing = (14f - 9f * textProgress.value).sp,
+                    color = Color(0xFFF6ECFF).copy(alpha = textProgress.value)
+                )
+            }
+        }
+    }
 
     // A view the app does not own (e.g. one the system puts in the window) can leave state that
     // cannot be read back on recreate; drop the old view state instead of crashing. Compose

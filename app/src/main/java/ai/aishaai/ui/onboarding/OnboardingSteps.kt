@@ -167,17 +167,23 @@ internal fun WelcomeStep(updateInfo: AppUpdateInfo?, onOpenUpdate: () -> Unit, o
             Modifier.weight(1f).widthIn(max = SetupMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
             WelcomeLogo()
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Aisha",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.2.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center
-            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFFFF5FA2).copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, Color(0xFF9B6BFF).copy(alpha = 0.45f))
+            ) {
+                Text(
+                    text = "AISHA CODE",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.4.sp,
+                    color = Color(0xFFF6ECFF),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                )
+            }
             Spacer(Modifier.height(14.dp))
             Text(
                 L.onboarding.steps.welcomeTitle,

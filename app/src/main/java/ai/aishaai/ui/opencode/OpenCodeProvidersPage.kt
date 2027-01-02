@@ -480,6 +480,7 @@ private fun DirectProvidersNoOpenCodeCard() {
     }
 
     editingPreset?.let { preset ->
+        val scope = rememberCoroutineScope()
         val existing = synced.firstOrNull { it.id == preset.id }
         var name by remember(preset.id) { mutableStateOf(existing?.name ?: preset.name) }
         var baseUrl by remember(preset.id) { mutableStateOf(existing?.baseUrl ?: preset.baseUrl) }
@@ -493,6 +494,42 @@ private fun DirectProvidersNoOpenCodeCard() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(preset.note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                    if (preset.tokenUrl != null || preset.id == "github-models") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            preset.tokenUrl?.let { url ->
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Get Free Key", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (preset.id == "github-models") {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            val tok = ai.aishaai.data.routing.AishaProviderSync.tryReadLocalGitHubToken(context)
+                                            if (!tok.isNullOrBlank()) {
+                                                apiKey = tok
+                                                AppToastHelper.showToast("GitHub login token auto-filled!", ChatToastType.SUCCESS)
+                                            } else {
+                                                AppToastHelper.showToast("App me GitHub login nahi mila — 'Get Free Key' se token banayein", ChatToastType.INFO)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Outlined.Key, null, Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Use GH Login", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },

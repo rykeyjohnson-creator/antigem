@@ -415,7 +415,6 @@ private fun RenameAccountDialog(
     )
 }
 
-@Composable
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DirectProvidersNoOpenCodeCard() {
@@ -550,6 +549,7 @@ private fun DirectProvidersNoOpenCodeCard() {
     }
 }
 
+@Composable
 private fun DisconnectAccountDialog(
     backend: OpenCodeChatBackend,
     target: AccountTarget,

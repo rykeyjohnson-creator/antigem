@@ -320,13 +320,13 @@ fun ModelSelectorBottomSheet(
                                 ) {
                                     Column(Modifier.padding(14.dp)) {
                                         Text(
-                                            "Antigravity Free Coding Engine Install Karein",
+                                            "Optional: Antigravity Free Coding Engine",
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 13.5.sp
                                         )
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            "Free coding models aur OpenRouter models ko seedhe Antigravity chats me chalane ke liye runtime install karein.",
+                                            "Direct FreeAI aur API models bina OpenCode ke chal rahe hain. Extra server tools ke liye aap optional engine install kar sakte hain.",
                                             fontSize = 12.sp,
                                             lineHeight = 16.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
@@ -444,7 +444,7 @@ fun ModelSelectorBottomSheet(
                         ) {
                             Icon(Icons.Outlined.Settings, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("OpenRouter Key", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                            Text("Direct API / Keys", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
                         }
                     }
                     onOpenSmartRoutingSettings?.let { openSmart ->

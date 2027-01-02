@@ -170,6 +170,8 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
     LaunchedEffect(Unit) { reload() }
     val byId = integrations.associateBy { it.id }
 
+    DirectProvidersNoOpenCodeCard()
+
     ClaudeCard(Modifier.searchableSetting(
         SettingsSection.OPENCODE_PAGE, L.opencode.providers.yourProviders, keywords = "accounts sign in subscription credentials rename", page = "PROVIDERS"
     )) {
@@ -414,6 +416,140 @@ private fun RenameAccountDialog(
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DirectProvidersNoOpenCodeCard() {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { ai.aishaai.data.routing.AishaProviderSync.init(context) }
+    val synced by ai.aishaai.data.routing.AishaProviderSync.providers.collectAsState()
+    var editingPreset by remember { mutableStateOf<ai.aishaai.data.routing.AishaProviderPreset?>(null) }
+
+    ClaudeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Direct AI Providers (No OpenCode)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    "GitHub Models, OpenRouter, Groq, FreeAI ya koi bhi OpenAI API key yahan jodein—Antigravity me bina OpenCode ke seedhe chalega.",
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ai.aishaai.data.routing.AishaProviderSync.PRESETS.forEach { preset ->
+                val saved = synced.any { it.id == preset.id }
+                FilterChip(
+                    selected = saved,
+                    onClick = { editingPreset = preset },
+                    label = { Text(if (saved) "${preset.name} ✓" else "+ ${preset.name}", fontSize = 12.sp) }
+                )
+            }
+        }
+        if (synced.isNotEmpty()) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            synced.forEach { p ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.CheckCircle, null, tint = OpenCodeAccent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${p.models.size} models · ${p.baseUrl}",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(
+                        onClick = { ai.aishaai.data.routing.AishaProviderSync.removeProvider(p.id) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(Icons.Outlined.Delete, "Remove", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f), modifier = Modifier.size(17.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    editingPreset?.let { preset ->
+        val existing = synced.firstOrNull { it.id == preset.id }
+        var name by remember(preset.id) { mutableStateOf(existing?.name ?: preset.name) }
+        var baseUrl by remember(preset.id) { mutableStateOf(existing?.baseUrl ?: preset.baseUrl) }
+        var apiKey by remember(preset.id) { mutableStateOf(existing?.apiKey.orEmpty()) }
+        var modelsText by remember(preset.id) {
+            mutableStateOf((existing?.models?.takeIf { it.isNotEmpty() } ?: preset.defaultModels).joinToString(", "))
+        }
+        AlertDialog(
+            onDismissRequest = { editingPreset = null },
+            title = { Text("Connect ${preset.name}", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(preset.note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Provider Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = baseUrl,
+                        onValueChange = { baseUrl = it },
+                        label = { Text("API Base URL") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        label = { Text(if (preset.keyOptional) "API Key (Optional)" else "API Key") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = modelsText,
+                        onValueChange = { modelsText = it },
+                        label = { Text("Models (comma-separated)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val modelsList = modelsText.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                        .ifEmpty { preset.defaultModels }
+                    ai.aishaai.data.routing.AishaProviderSync.upsertProvider(
+                        ai.aishaai.data.routing.SyncedApiProvider(
+                            id = preset.id,
+                            name = name.trim().ifBlank { preset.name },
+                            baseUrl = baseUrl.trim().ifBlank { preset.baseUrl },
+                            apiKey = apiKey.trim(),
+                            models = modelsList
+                        )
+                    )
+                    AppToastHelper.showToast("${preset.name} saved — ab Antigravity Select Model me dikhega", ChatToastType.SUCCESS)
+                    editingPreset = null
+                }) {
+                    Text("Save & Sync")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingPreset = null }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
 private fun DisconnectAccountDialog(
     backend: OpenCodeChatBackend,
     target: AccountTarget,

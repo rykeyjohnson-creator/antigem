@@ -60,17 +60,9 @@ object AishaProviderSync {
         AishaProviderPreset(
             id = "freeai",
             name = "FreeAI",
-            note = "Free coding & chat models from freeai.com (no key or free API key)",
-            baseUrl = "https://freeai.com/v1",
-            defaultModels = listOf("auto/coding:free", "auto/chat:free", "auto/reasoning:free"),
-            keyOptional = true
-        ),
-        AishaProviderPreset(
-            id = "freellm",
-            name = "FreeLLM",
-            note = "FreeLLM OpenAI-compatible API endpoint",
-            baseUrl = "https://apifreellm.com/api/v1",
-            defaultModels = listOf("freellm-auto", "deepseek-r1"),
+            note = "Free keyless coding & chat models (Pollinations OpenAI-compatible)",
+            baseUrl = "https://text.pollinations.ai/openai",
+            defaultModels = listOf("openai", "openai-fast"),
             keyOptional = true
         ),
         AishaProviderPreset(
@@ -91,24 +83,31 @@ object AishaProviderSync {
             note = "Ultra-fast inference (Llama 3.3 70B, Qwen QwQ)",
             baseUrl = "https://api.groq.com/openai/v1",
             defaultModels = listOf("llama-3.3-70b-versatile", "qwen-qwq-32b")
+        ),
+        AishaProviderPreset(
+            id = "custom-openai",
+            name = "Custom OpenAI API",
+            note = "Any OpenAI-compatible endpoint (Ollama, Together, Fireworks, DeepSeek, etc.)",
+            baseUrl = "https://api.deepseek.com/v1",
+            defaultModels = listOf("deepseek-chat", "deepseek-reasoner")
         )
     )
 
     /** Built-in direct models available in Antigravity even without OpenCode installed. */
     val BUILTIN_FREE_DIRECT: List<DirectModelEntry> = listOf(
         DirectModelEntry(
-            modelId = "aisha-direct/freeai/auto/coding:free",
+            modelId = "aisha-direct/freeai/openai",
             displayName = "FreeAI Coding (Free)",
             providerName = "FreeAI",
-            baseUrl = "https://freeai.com/v1",
+            baseUrl = "https://text.pollinations.ai/openai",
             apiKey = "",
             isFree = true
         ),
         DirectModelEntry(
-            modelId = "aisha-direct/freellm/freellm-auto",
-            displayName = "FreeLLM Auto (Free)",
-            providerName = "FreeLLM",
-            baseUrl = "https://apifreellm.com/api/v1",
+            modelId = "aisha-direct/freeai/openai-fast",
+            displayName = "FreeAI Fast Reasoning (Free)",
+            providerName = "FreeAI",
+            baseUrl = "https://text.pollinations.ai/openai",
             apiKey = "",
             isFree = true
         )
@@ -226,7 +225,12 @@ object DirectFreeModelClient {
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val rawModel = entry.modelId.removePrefix("aisha-direct/").substringAfter('/')
-            val endpoint = entry.baseUrl.trimEnd('/') + "/chat/completions"
+            val cleanBase = entry.baseUrl.trimEnd('/')
+            val endpoint = when {
+                cleanBase.endsWith("/chat/completions") -> cleanBase
+                cleanBase == "https://text.pollinations.ai/openai" -> cleanBase
+                else -> "$cleanBase/chat/completions"
+            }
             val msgArr = JSONArray().apply {
                 for ((role, content) in messages) {
                     put(JSONObject().put("role", role).put("content", content))
@@ -248,7 +252,8 @@ object DirectFreeModelClient {
             client.newCall(reqBuilder.build()).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
-                    error("HTTP ${resp.code}: ${raw.take(240)}")
+                    val summary = if (raw.trimStart().startsWith("<")) "Endpoint returned HTML ${resp.code} ($endpoint)" else raw.take(240)
+                    error("HTTP ${resp.code}: $summary")
                 }
                 val json = JSONObject(raw)
                 val choices = json.optJSONArray("choices")
